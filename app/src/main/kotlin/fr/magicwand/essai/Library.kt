@@ -17,14 +17,19 @@ data class Media(
     val taken: Long,
 )
 
+/**
+ * [fidelity] is the lowest accepted [fr.magicwand.core.Quality.perceived] score of a photo.
+ * Optimal comes from measurements on a Pixel 9: no visible difference at 100 %. Light is not calibrated yet.
+ */
 enum class Level(val label: String, val fidelity: Double, val videoFactor: Double) {
-    Optimal("Optimal", 0.9945, 1.0),
-    Light("Plus léger", 0.990, 0.6),
+    Optimal("Optimal", 0.990, 1.0),
+    Light("Plus léger", 0.984, 0.6),
 }
 
-enum class Codec(val label: String, val mime: String) {
-    Hevc("HEVC", "video/hevc"),
-    Av1("AV1", "video/av01"),
+/** [bitrateFactor]: AV1 reaches the quality of HEVC with fewer bits. */
+enum class Codec(val label: String, val mime: String, val bitrateFactor: Double) {
+    Hevc("HEVC", "video/hevc", 1.0),
+    Av1("AV1", "video/av01", 0.75),
 }
 
 /** Ce qui a été comparé entre l'original et la copie. [ok] vaut null si l'original n'a pas l'information. */

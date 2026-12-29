@@ -8,6 +8,7 @@ import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.SystemClock
+import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
@@ -46,7 +47,7 @@ class VideoCompressor(private val context: Context, private val library: Library
         val start = SystemClock.elapsedRealtime()
         val source = library.original(media.uri)
         val before = withContext(Dispatchers.IO) { info(source) }
-        val target = Quality.videoBitrate(before.width, before.height, before.fps, level.videoFactor)
+        val target = Quality.videoBitrate(before.width, before.height, before.fps, level.videoFactor * codec.bitrateFactor)
         if (before.bitrate in 1 until (target * 1.25).toInt()) throw SkipException("déjà assez légère")
 
         val temp = withContext(Dispatchers.IO) { library.tempFile() }
@@ -64,14 +65,17 @@ class VideoCompressor(private val context: Context, private val library: Library
             }
             val millis = SystemClock.elapsedRealtime() - start
             return withContext(Dispatchers.IO) {
+                val quality = runCatching { quality(source, library.original(uri), before.durationMs) }
+                    .onFailure { Log.w("Essai", "Fidelity not measured", it) }
                 val after = info(library.original(uri))
                 Outcome(
                     source = media, output = uri, outputSize = temp.length(), millis = millis,
-                    quality = quality(source, library.original(uri), before.durationMs),
+                    quality = quality.getOrNull(),
                     settings = "${codec.label}, ${"%.1f".format(target / 8e6)} Mo/s visé, encodeur ${export.videoEncoderName ?: "?"}",
-                    notes = listOf(
+                    notes = listOfNotNull(
                         "${before.width}×${before.height}, ${"%.0f".format(before.fps)} images/s, ${before.durationMs / 1000} s",
                         "vitesse : ${"%.1f".format(before.durationMs.toDouble() / millis)}× le temps réel",
+                        quality.exceptionOrNull()?.let { "fidélité non mesurée : ${it.message ?: it.javaClass.simpleName}" },
                     ),
                     checks = compare(before, after),
                 )
@@ -184,25 +188,29 @@ class VideoCompressor(private val context: Context, private val library: Library
         Regex("([+-]\\d+(?:\\.\\d+)?)([+-]\\d+(?:\\.\\d+)?)").find(s)?.let { it.groupValues[1].toFloat() to it.groupValues[2].toFloat() }
 
     /** Compare trois images, au centre et à pleine définition. Garde la moins bonne. */
-    private fun quality(a: Uri, b: Uri, durationMs: Long): Double? = runCatching {
+    private fun quality(a: Uri, b: Uri, durationMs: Long): Double {
         val ra = MediaMetadataRetriever()
         val rb = MediaMetadataRetriever()
         try {
             ra.setDataSource(context, a)
             rb.setDataSource(context, b)
-            listOf(0.2, 0.5, 0.8).mapNotNull { at ->
+            // Ask for 8-bit frames: HDR videos may otherwise come in a heavier format.
+            val params = MediaMetadataRetriever.BitmapParams().apply { preferredConfig = Bitmap.Config.ARGB_8888 }
+            fun frame(r: MediaMetadataRetriever, us: Long) =
+                r.getFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST, params) ?: error("image illisible à ${us / 1000} ms")
+            return listOf(0.2, 0.5, 0.8).minOf { at ->
                 val us = (durationMs * 1000 * at).toLong()
-                val fa = ra.getFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST) ?: return@mapNotNull null
-                val fb = rb.getFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST) ?: return@mapNotNull null
-                if (fa.width != fb.width || fa.height != fb.height) return@mapNotNull null
+                val fa = frame(ra, us)
+                val fb = frame(rb, us)
+                check(fa.width == fb.width && fa.height == fb.height) { "tailles différentes" }
                 val size = minOf(768, fa.width, fa.height) / 2 * 2
                 Quality.perceived(listOf(center(fa, size)), listOf(center(fb, size)), size)
-            }.minOrNull()
+            }
         } finally {
             ra.release()
             rb.release()
         }
-    }.getOrNull()
+    }
 
     private fun center(frame: Bitmap, size: Int): IntArray {
         val px = IntArray(size * size)

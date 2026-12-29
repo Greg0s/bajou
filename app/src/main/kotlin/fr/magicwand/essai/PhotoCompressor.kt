@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.ColorSpace
 import android.graphics.Rect
 import android.os.SystemClock
+import android.util.Log
 import androidx.exifinterface.media.ExifInterface
 import fr.magicwand.core.JpegContainer
 import fr.magicwand.core.Quality
@@ -29,6 +30,8 @@ class PhotoCompressor(private val library: Library) {
         val bitmap = BitmapFactory.decodeByteArray(original, 0, original.size, BitmapFactory.Options().apply {
             inPreferredConfig = Bitmap.Config.ARGB_8888
         }) ?: throw SkipException("image illisible")
+        val decoded = SystemClock.elapsedRealtime()
+        val searched: Long
         val quality: Int
         val score: Double
         val result: ByteArray
@@ -38,10 +41,12 @@ class PhotoCompressor(private val library: Library) {
             val best = bestQuality(bitmap, level)
             quality = best.first
             score = best.second
+            searched = SystemClock.elapsedRealtime()
             result = supported { JpegContainer.replacePrimary(original, encode(bitmap, quality)) }
         } finally {
             bitmap.recycle()
         }
+        val encoded = SystemClock.elapsedRealtime()
         val parts = buildList {
             add("image ${formatSize(extras.primaryBytes)} → ${formatSize(JpegContainer.extras(result).primaryBytes)}, qualité $quality")
             if (extras.hasGainMap) add("HDR conservé : ${formatSize(file.size - extras.primaryBytes - extras.motionVideoBytes)}")
@@ -52,6 +57,7 @@ class PhotoCompressor(private val library: Library) {
 
         val uri = library.saveCopy(media, media.name, "image/jpeg") { it.write(result) }
         val millis = SystemClock.elapsedRealtime() - start
+        Log.i("Bench", "photo ms: decode ${decoded - start}, search ${searched - decoded}, encode ${encoded - searched}, check and save ${start + millis - encoded}")
         return Outcome(
             source = media, output = uri, outputSize = result.size.toLong(), millis = millis, quality = score,
             settings = "JPEG qualité $quality",

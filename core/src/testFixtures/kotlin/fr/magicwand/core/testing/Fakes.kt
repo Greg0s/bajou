@@ -1,0 +1,56 @@
+package fr.magicwand.core.testing
+
+import fr.magicwand.core.media.MediaItem
+import fr.magicwand.core.media.MediaKey
+import fr.magicwand.core.media.MediaKind
+import fr.magicwand.core.media.MediaLibrary
+import fr.magicwand.core.triage.DecisionStore
+import fr.magicwand.core.triage.TriageHistory
+import fr.magicwand.core.triage.Verdict
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneOffset
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+
+class FakeMediaLibrary(vararg items: MediaItem) : MediaLibrary {
+    override val items = MutableStateFlow(items.toList())
+    var refreshes = 0
+        private set
+
+    override fun refresh() { refreshes++ }
+    override suspend fun stillPresent(keys: Set<MediaKey>) = items.value.map { it.key }.filterTo(HashSet()) { it in keys }
+
+    fun add(item: MediaItem) = items.update { it + item }
+    fun remove(vararg gone: MediaItem) = items.update { it - gone.toSet() }
+}
+
+/** Follows the contract that `RoomDecisionStore` is tested against. */
+class FakeDecisionStore : DecisionStore {
+    override val history = MutableStateFlow(TriageHistory())
+    private val completedBy = HashMap<YearMonth, MediaKey>()
+
+    override suspend fun decide(key: MediaKey, verdict: Verdict, completes: YearMonth?) {
+        if (completes != null) completedBy.putIfAbsent(completes, key)
+        history.update { it.copy(verdicts = it.verdicts + (key to verdict), sortedMonths = completedBy.keys.toSet()) }
+    }
+
+    override suspend fun undo(key: MediaKey) {
+        completedBy.values.removeAll { it == key }
+        history.update { it.copy(verdicts = it.verdicts - key, sortedMonths = completedBy.keys.toSet()) }
+    }
+
+    override suspend fun forget(keys: Set<MediaKey>) = history.update { it.copy(verdicts = it.verdicts - keys) }
+}
+
+fun photo(id: Long, day: String = "2026-08-12", bytes: Long = 4_000_000, folder: String = "DCIM/Camera/") =
+    item(id, day, bytes, folder, MediaKind.Photo, "PXL_$id.jpg")
+
+fun video(id: Long, day: String = "2026-08-12", bytes: Long = 200_000_000, folder: String = "DCIM/Camera/") =
+    item(id, day, bytes, folder, MediaKind.Video, "PXL_$id.mp4")
+
+private fun item(id: Long, day: String, bytes: Long, folder: String, kind: MediaKind, name: String): MediaItem {
+    val noon: Instant = LocalDate.parse(day).atTime(12, 0).toInstant(ZoneOffset.UTC)
+    return MediaItem(id, name, kind, bytes, takenAt = noon, addedAt = noon, folder = folder, width = 4080, height = 3072)
+}

@@ -20,9 +20,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21, cache: gradle }
-      - run: ./gradlew :core:test :trial:lintDebug :trial:assembleRelease
+      - run: ./gradlew :core:test :data:testDebugUnitTest :app:verifyRoborazziDebug lintDebug assembleRelease
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: screenshot-differences, path: app/build/outputs/roborazzi/ }
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: trial/build/outputs/apk/release/*.apk }
+      - uses: actions/upload-artifact@v4
+        with: { name: app, path: app/build/outputs/apk/release/*.apk }
 
   emulator:
     name: Emulator tests
@@ -37,7 +42,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - run: ./gradlew :trial:pixelDebugAndroidTest -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+      - run: ./gradlew pixelDebugAndroidTest --continue -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
       - name: Print results
         if: always()
         run: python3 .github/print-emulator-results.py

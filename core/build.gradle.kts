@@ -1,4 +1,7 @@
-plugins { alias(libs.plugins.kotlin.jvm) }
+plugins {
+    alias(libs.plugins.kotlin.jvm)
+    `java-test-fixtures`
+}
 
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 java {
@@ -6,4 +9,8 @@ java {
     targetCompatibility = JavaVersion.VERSION_17
 }
 
-dependencies { testImplementation(libs.junit) }
+dependencies {
+    api(libs.coroutines.core)
+    testImplementation(libs.junit)
+    testImplementation(libs.coroutines.test)
+}

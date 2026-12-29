@@ -195,8 +195,8 @@ class VideoCompressor(private val context: Context, private val library: Library
                 val fa = ra.getFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST) ?: return@mapNotNull null
                 val fb = rb.getFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST) ?: return@mapNotNull null
                 if (fa.width != fb.width || fa.height != fb.height) return@mapNotNull null
-                val size = minOf(768, fa.width, fa.height)
-                Quality.ssim(center(fa, size), center(fb, size), size, size)
+                val size = minOf(768, fa.width, fa.height) / 2 * 2
+                Quality.perceived(listOf(center(fa, size)), listOf(center(fb, size)), size)
             }.minOrNull()
         } finally {
             ra.release()

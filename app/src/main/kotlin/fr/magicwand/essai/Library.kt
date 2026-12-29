@@ -17,9 +17,9 @@ data class Media(
     val taken: Long,
 )
 
-enum class Level(val label: String, val ssim: Double, val videoFactor: Double) {
-    Optimal("Optimal", 0.980, 1.0),
-    Light("Plus léger", 0.965, 0.6),
+enum class Level(val label: String, val fidelity: Double, val videoFactor: Double) {
+    Optimal("Optimal", 0.9945, 1.0),
+    Light("Plus léger", 0.990, 0.6),
 }
 
 enum class Codec(val label: String, val mime: String) {
@@ -44,7 +44,7 @@ class Outcome(
 )
 
 /** Fichier volontairement laissé tel quel, avec une raison lisible. */
-class SkipException(message: String) : Exception(message)
+class SkipException(message: String, val notes: List<String> = emptyList()) : Exception(message)
 
 /** Accès aux photos et vidéos. Cette version d'essai ne modifie ni ne supprime jamais un original. */
 class Library(private val context: Context) {

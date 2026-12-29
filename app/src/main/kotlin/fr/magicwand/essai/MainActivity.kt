@@ -64,6 +64,8 @@ class EssaiModel : ViewModel() {
     var items by mutableStateOf<List<Media>?>(null)
     var selection by mutableStateOf<List<Media>>(emptyList())
     var level by mutableStateOf(Level.Optimal)
+    var keepMotion by mutableStateOf(true)
+    var eyeTest by mutableStateOf(false)
     var codec by mutableStateOf(Codec.Hevc)
     var outcomes by mutableStateOf<List<Outcome>>(emptyList())
     var total by mutableIntStateOf(0)
@@ -93,11 +95,11 @@ class EssaiModel : ViewModel() {
                     current = m; progress = 0f
                     val o = try {
                         if (m.isVideo) videos.compress(m, level, codec) { progress = it }
-                        else withContext(Dispatchers.Default) { photos.compress(m, level) }
+                        else withContext(Dispatchers.Default) { photos.compress(m, level, keepMotion) }
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: SkipException) {
-                        Outcome(m, skipped = e.message)
+                        Outcome(m, skipped = e.message, notes = e.notes)
                     } catch (e: OutOfMemoryError) {
                         Outcome(m, skipped = "mémoire insuffisante")
                     } catch (e: Exception) {
@@ -159,6 +161,7 @@ private fun App(model: EssaiModel) {
     when {
         !granted -> Welcome(refused) { ask.launch(permissions) }
         shown != null -> Compare(library, shown) { compared = null }
+        model.eyeTest -> EyeTest(model.selection, library) { model.eyeTest = false }
         model.showResults -> Results(model, library) { compared = it }
         else -> Picker(model, library)
     }
@@ -217,11 +220,16 @@ private fun Picker(model: EssaiModel, library: Library) {
                         model.codec == Codec.Av1, { model.codec = if (model.codec == Codec.Av1) Codec.Hevc else Codec.Av1 }, { Text("Tester AV1") },
                     )
                 }
+                if (!model.video) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Garder l'animation des photos animées", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    Switch(model.keepMotion, { model.keepMotion = it })
+                }
                 Spacer(Modifier.height(8.dp))
                 val n = model.selection.size
                 Button({ model.start(library, context.applicationContext) }, Modifier.fillMaxWidth().height(52.dp), enabled = n > 0) {
                     Text(if (n == 0) "Sélectionne des fichiers" else "Compresser $n ${if (n > 1) "copies" else "copie"}, ${formatSize(model.selection.sumOf { it.size })}")
                 }
+                if (!model.video && n > 0) TextButton({ model.eyeTest = true }, Modifier.fillMaxWidth()) { Text("Régler la limite à l'œil") }
             }
         }
     }
@@ -306,6 +314,7 @@ private fun ResultCard(o: Outcome, onCompare: () -> Unit) = Surface(color = Mate
         Spacer(Modifier.height(4.dp))
         if (o.skipped != null) {
             Text("${formatSize(o.source.size)}, non compressée : ${o.skipped}")
+            if (o.notes.isNotEmpty()) Text(o.notes.joinToString("\n"), style = MaterialTheme.typography.bodySmall)
             return@Column
         }
         Text(
@@ -393,6 +402,10 @@ private fun decode(library: Library, uri: android.net.Uri): Bitmap {
     options.inSampleSize = if (maxOf(options.outWidth, options.outHeight) > 4200) 2 else 1
     val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
     val rotation = androidx.exifinterface.media.ExifInterface(bytes.inputStream()).rotationDegrees
+    return upright(bitmap, rotation)
+}
+
+fun upright(bitmap: Bitmap, rotation: Int): Bitmap {
     if (rotation == 0) return bitmap
     val m = android.graphics.Matrix().apply { postRotate(rotation.toFloat()) }
     return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, m, true)

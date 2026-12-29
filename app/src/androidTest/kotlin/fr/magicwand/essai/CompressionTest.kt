@@ -34,8 +34,8 @@ class CompressionTest {
         val original = library.open(source.uri).use { it.readBytes() }
         val o = PhotoCompressor(library).compress(source, Level.Optimal)
         verify(o)
-        assertTrue(o.quality!! >= 0.98)
-        assertEquals(2, o.notes.size)
+        assertTrue(o.quality!! >= Level.Optimal.fidelity)
+        assertEquals(3, o.notes.size)
         val copy = library.open(o.output!!).use { it.readBytes() }
         assertEquals(6, ExifInterface(copy.inputStream()).getAttributeInt(ExifInterface.TAG_ORIENTATION, 0))
         if (Build.VERSION.SDK_INT >= 34) {
@@ -43,6 +43,15 @@ class CompressionTest {
             assertTrue("HDR perdu", BitmapFactory.decodeByteArray(copy, 0, copy.size).hasGainmap())
         }
         assertArrayEquals("original modifié", original, library.open(source.uri).use { it.readBytes() })
+    }
+
+    @Test fun photoSansAnimation() {
+        val source = addMedia("photo.jpg", false)
+        val o = PhotoCompressor(library).compress(source, Level.Optimal, keepMotion = false)
+        verify(o)
+        val copy = library.open(o.output!!).use { it.readBytes() }
+        assertEquals(0L, fr.magicwand.core.JpegContainer.extras(copy).motionVideoBytes)
+        if (Build.VERSION.SDK_INT >= 34) assertTrue("HDR perdu", BitmapFactory.decodeByteArray(copy, 0, copy.size).hasGainmap())
     }
 
     @Test fun video() = runBlocking {

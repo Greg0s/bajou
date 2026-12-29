@@ -159,7 +159,7 @@ object JpegContainer {
         }
     }
 
-    class Extras(val hasGainMap: Boolean, val motionVideoBytes: Long)
+    class Extras(val hasGainMap: Boolean, val motionVideoBytes: Long, val primaryBytes: Long)
 
     /** Repère la carte de luminosité et la vidéo intégrée, d'après le XMP. */
     fun extras(b: ByteArray): Extras {
@@ -173,7 +173,28 @@ object JpegContainer {
             ?.let { Regex("Length=\"(\\d+)\"").find(it) }
             ?: Regex("MicroVideoOffset=\"(\\d+)\"").find(xmp)
         val video = motion?.groupValues?.get(1)?.toLongOrNull()?.takeIf { it in 1..tail } ?: 0
-        return Extras(items.any { it.contains("Semantic=\"GainMap\"") } && tail > 0, video)
+        return Extras(items.any { it.contains("Semantic=\"GainMap\"") } && tail > 0, video, p.end.toLong())
+    }
+
+    /**
+     * Retire la vidéo d'une photo animée. Le reste du fichier ne bouge pas : la mention de la vidéo
+     * dans le XMP est effacée par des espaces, pour que l'image reste une photo HDR ordinaire.
+     */
+    fun removeMotion(b: ByteArray): ByteArray {
+        val video = extras(b).motionVideoBytes.toInt()
+        if (video == 0) return b
+        val out = b.copyOf(b.size - video)
+        for (s in parse(b).segments) {
+            if (s.marker != 0xE1 || !matches(b, s.start + 4, XMP_ID)) continue
+            val from = s.start + 4 + XMP_ID.length
+            fun blank(m: MatchResult) = " ".repeat(m.value.length)
+            val text = String(b, from, s.end - from, Charsets.ISO_8859_1)
+                .replace(Regex("<rdf:li\\b[^>]*>\\s*<Container:Item\\b[^>]*Semantic=\"MotionPhoto\"[^>]*(/>|>\\s*</Container:Item>)\\s*</rdf:li>"), ::blank)
+                .replace(Regex("\\b\\w+:(MotionPhoto|MicroVideo)(Version|Offset|PresentationTimestampUs)?=\"[^\"]*\""), ::blank)
+            text.toByteArray(Charsets.ISO_8859_1).copyInto(out, from)
+        }
+        if (extras(out).motionVideoBytes != 0L) unsupported("animation impossible à retirer proprement")
+        return out
     }
 
     private const val XMP_ID = "http://ns.adobe.com/xap/1.0/\u0000"

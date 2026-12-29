@@ -47,9 +47,10 @@ class CoreTest {
 
     private fun phonePhoto(order: ByteOrder, progressive: Boolean = false): ByteArray {
         val plain = jpeg(0.98f, progressive)
-        val xmp = "http://ns.adobe.com/xap/1.0/\u0000<x><Container:Item Item:Semantic=\"Primary\"/>" +
-            "<Container:Item Item:Semantic=\"GainMap\" Item:Length=\"${gain.size}\"/>" +
-            "<Container:Item Item:Semantic=\"MotionPhoto\" Item:Length=\"${video.size}\"/></x>"
+        val xmp = "http://ns.adobe.com/xap/1.0/\u0000<x GCamera:MotionPhoto=\"1\" GCamera:MotionPhotoPresentationTimestampUs=\"5\">" +
+            "<rdf:li><Container:Item Item:Semantic=\"Primary\"/></rdf:li>" +
+            "<rdf:li><Container:Item Item:Semantic=\"GainMap\" Item:Length=\"${gain.size}\"/></rdf:li>" +
+            "<rdf:li rdf:parseType=\"Resource\">\n<Container:Item Item:Semantic=\"MotionPhoto\" Item:Length=\"${video.size}\"/>\n</rdf:li></x>"
         val before = app(0xE1, "Exif\u0000\u0000MM\u0000*lieu et date".toByteArray()) + app(0xE1, xmp.toByteArray())
         val mpfSize = app(0xE2, mpf(order, 0, 0, 0)).size
         val primary = plain.size + before.size + mpfSize
@@ -76,6 +77,30 @@ class CoreTest {
             assertArrayEquals(gain, result.copyOfRange(second, second + gain.size))
             assertNotNull(ImageIO.read(result.inputStream()))
         }
+    }
+
+    @Test fun `retire l'animation sans toucher au HDR`() {
+        val original = phonePhoto(ByteOrder.BIG_ENDIAN)
+        val still = JpegContainer.removeMotion(original)
+        assertEquals(original.size - video.size, still.size)
+        val extras = JpegContainer.extras(still)
+        assertTrue(extras.hasGainMap)
+        assertEquals(0L, extras.motionVideoBytes)
+        assertFalse(String(still, Charsets.ISO_8859_1).contains("MotionPhoto"))
+        assertArrayEquals(gain, still.copyOfRange(still.size - gain.size, still.size))
+        assertSame(still, JpegContainer.removeMotion(still))
+        assertNull(JpegContainer.findDifference(still, JpegContainer.replacePrimary(still, jpeg(0.5f))))
+    }
+
+    @Test fun `le bruit fin ne domine pas la mesure, une vraie degradation si`() {
+        val r = Random(3)
+        val scene = List(9) { IntArray(64 * 64) { i -> 60 + (i % 64 / 16 * 40) } }
+        val noisy = scene.map { t -> IntArray(t.size) { t[it] + r.nextInt(-5, 6) } }
+        val fine = Quality.perceived(noisy, scene, 64)
+        assertTrue(fine > noisy.indices.minOf { Quality.ssim(noisy[it], scene[it], 64, 64) })
+        val broken = scene.mapIndexed { i, t -> if (i == 4) IntArray(t.size) { 100 } else t }
+        assertTrue(Quality.perceived(scene, broken, 64) < 0.98)
+        assertEquals(1.0, Quality.perceived(scene, scene, 64), 1e-9)
     }
 
     @Test fun `refuse un fichier tronque ou d'une autre taille`() {

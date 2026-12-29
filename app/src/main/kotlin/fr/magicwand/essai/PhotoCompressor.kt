@@ -20,11 +20,12 @@ import java.io.ByteArrayOutputStream
  */
 class PhotoCompressor(private val library: Library) {
 
-    fun compress(media: Media, level: Level): Outcome {
+    fun compress(media: Media, level: Level, keepMotion: Boolean = true): Outcome {
         val start = SystemClock.elapsedRealtime()
         if (media.mime != "image/jpeg") throw SkipException("format ${media.mime.substringAfter('/')} laissé intact pour l'instant")
-        val original = library.open(media.uri).use { it.readBytes() }
-        val extras = try { JpegContainer.extras(original) } catch (e: UnsupportedJpegException) { throw SkipException(e.message!!) }
+        val file = library.open(media.uri).use { it.readBytes() }
+        val extras = supported { JpegContainer.extras(file) }
+        val original = if (keepMotion) file else supported { JpegContainer.removeMotion(file) }
         val bitmap = BitmapFactory.decodeByteArray(original, 0, original.size, BitmapFactory.Options().apply {
             inPreferredConfig = Bitmap.Config.ARGB_8888
         }) ?: throw SkipException("image illisible")
@@ -34,19 +35,19 @@ class PhotoCompressor(private val library: Library) {
         try {
             // Le profil d'origine est recopié : les pixels doivent rester dans son espace de couleur.
             if (bitmap.colorSpace !in KNOWN_SPACES) throw SkipException("espace de couleur non pris en charge")
-            val sample = sample(bitmap)
-            val scores = HashMap<Int, Double>()
-            fun score(q: Int) = scores.getOrPut(q) { score(sample, q) }
-            quality = Quality.lowestQuality(50..95, level.ssim, ::score)
-            score = score(quality)
-            sample.bitmap.recycle()
-            result = try {
-                JpegContainer.replacePrimary(original, encode(bitmap, quality))
-            } catch (e: UnsupportedJpegException) { throw SkipException(e.message!!) }
+            val best = bestQuality(bitmap, level)
+            quality = best.first
+            score = best.second
+            result = supported { JpegContainer.replacePrimary(original, encode(bitmap, quality)) }
         } finally {
             bitmap.recycle()
         }
-        if (result.size > original.size * 0.9) throw SkipException("déjà assez légère")
+        val parts = buildList {
+            add("image ${formatSize(extras.primaryBytes)} → ${formatSize(JpegContainer.extras(result).primaryBytes)}, qualité $quality")
+            if (extras.hasGainMap) add("HDR conservé : ${formatSize(file.size - extras.primaryBytes - extras.motionVideoBytes)}")
+            if (extras.motionVideoBytes > 0) add("animation ${if (keepMotion) "conservée" else "retirée"} : ${formatSize(extras.motionVideoBytes)}")
+        }
+        if (result.size > file.size * 0.9) throw SkipException("gain trop faible (${gain(file.size.toLong(), result.size.toLong())})", parts)
         JpegContainer.findDifference(original, result)?.let { throw SkipException("copie refusée, différence : $it") }
 
         val uri = library.saveCopy(media, media.name, "image/jpeg") { it.write(result) }
@@ -54,17 +55,32 @@ class PhotoCompressor(private val library: Library) {
         return Outcome(
             source = media, output = uri, outputSize = result.size.toLong(), millis = millis, quality = score,
             settings = "JPEG qualité $quality",
-            notes = buildList {
-                if (extras.hasGainMap) add("HDR conservé")
-                if (extras.motionVideoBytes > 0) add("animation conservée : ${formatSize(extras.motionVideoBytes)}")
-            },
+            notes = parts,
             checks = compare(media, uri),
         )
     }
 
+    /** Qualité JPEG la plus basse qui respecte [level], avec la fidélité obtenue. */
+    fun bestQuality(bitmap: Bitmap, level: Level): Pair<Int, Double> {
+        val sample = sample(bitmap)
+        val scores = HashMap<Int, Double>()
+        fun score(q: Int) = scores.getOrPut(q) { score(sample, q) }
+        val quality = Quality.lowestQuality(40..95, level.fidelity, ::score)
+        return (quality to score(quality)).also { sample.bitmap.recycle() }
+    }
+
+    /** Fidélité obtenue pour une qualité donnée. */
+    fun fidelity(bitmap: Bitmap, quality: Int): Double {
+        val sample = sample(bitmap)
+        return score(sample, quality).also { sample.bitmap.recycle() }
+    }
+
+    private inline fun <T> supported(block: () -> T): T =
+        try { block() } catch (e: UnsupportedJpegException) { throw SkipException(e.message!!) }
+
     private class Sample(val bitmap: Bitmap, val tile: Int, val luma: List<IntArray>)
 
-    /** Assemble neuf zones de l'image. Le score retenu est celui de la moins bonne. */
+    /** Assemble neuf zones réparties dans l'image. */
     private fun sample(source: Bitmap): Sample {
         val tile = (minOf(source.width, source.height) / 3).coerceAtMost(256) / 16 * 16
         if (tile < 16) throw SkipException("image trop petite")
@@ -89,10 +105,10 @@ class PhotoCompressor(private val library: Library) {
         val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
         val tiles = tiles(decoded, sample.tile)
         decoded.recycle()
-        return tiles.indices.minOf { Quality.ssim(sample.luma[it], tiles[it], sample.tile, sample.tile) }
+        return Quality.perceived(sample.luma, tiles, sample.tile)
     }
 
-    private fun encode(b: Bitmap, quality: Int): ByteArray {
+    fun encode(b: Bitmap, quality: Int): ByteArray {
         val out = ByteArrayOutputStream(b.width * b.height / 4)
         check(b.compress(Bitmap.CompressFormat.JPEG, quality, out)) { "encodage impossible" }
         return out.toByteArray()

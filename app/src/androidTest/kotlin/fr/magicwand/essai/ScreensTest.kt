@@ -47,4 +47,25 @@ class ScreensTest {
             screen.onNodeWithText("Sélectionne des fichiers").assertExists()
         }
     }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test fun reglerALOeil() {
+        val photo = addMedia("photo.jpg", false)
+        ActivityScenario.launch(MainActivity::class.java).use {
+            val tile = hasContentDescription(photo.name, substring = true)
+            screen.waitUntilAtLeastOneExists(tile, 15_000)
+            screen.onNode(tile).performClick()
+            screen.onNodeWithText("Régler la limite à l'œil").performClick()
+            screen.waitUntilAtLeastOneExists(hasText("Cette version me convient") and isEnabled(), 30_000)
+            screen.onNode(hasProgressBarRangeInfo(androidx.compose.ui.semantics.ProgressBarRangeInfo(0f, 0f..8f, 7)))
+                .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress) { it(5f) }
+            screen.waitUntilAtLeastOneExists(hasText("Cette version me convient") and isEnabled(), 30_000)
+            Thread.sleep(1500)
+            capture("4-reglage")
+            screen.onNodeWithText("Cette version me convient").performClick()
+            screen.waitUntilAtLeastOneExists(hasText("Partager mes choix"), 30_000)
+            Thread.sleep(500)
+            capture("5-choix")
+        }
+    }
 }

@@ -33,6 +33,28 @@ object Quality {
         return total / count
     }
 
+    /** Réduit l'image de moitié. */
+    fun half(a: IntArray, width: Int, height: Int): IntArray {
+        val w = width / 2
+        return IntArray(w * (height / 2)) {
+            val i = it / w * 2 * width + it % w * 2
+            (a[i] + a[i + 1] + a[i + width] + a[i + width + 1] + 2) / 4
+        }
+    }
+
+    /**
+     * Fidélité perçue de plusieurs zones carrées, de 0 à 1.
+     *
+     * La comparaison se fait à demi-définition : au pixel près, le bruit du capteur dominait la mesure
+     * et imposait une qualité bien trop haute. À cette échelle, une même valeur correspond à une même
+     * qualité perçue (SSIMULACRA2) d'une image à l'autre : 0,990 vers 70, 0,993 vers 75, 0,996 vers 80.
+     * La moyenne compte, sauf si une zone est nettement plus abîmée que les autres.
+     */
+    fun perceived(a: List<IntArray>, b: List<IntArray>, size: Int): Double {
+        val scores = a.indices.map { ssim(half(a[it], size, size), half(b[it], size, size), size / 2, size / 2) }
+        return minOf(scores.average(), scores.min() + 0.008)
+    }
+
     fun luma(argb: IntArray) = IntArray(argb.size) {
         val c = argb[it]
         (((c shr 16) and 0xFF) * 77 + ((c shr 8) and 0xFF) * 150 + (c and 0xFF) * 29) shr 8

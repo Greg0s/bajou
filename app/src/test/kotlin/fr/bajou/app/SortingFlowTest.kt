@@ -13,6 +13,7 @@ import androidx.compose.ui.test.swipeRight
 import android.app.Activity
 import android.app.PendingIntent
 import android.content.Intent
+import android.content.IntentSender
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.result.ActivityResultRegistry
@@ -28,6 +29,7 @@ import fr.bajou.core.testing.FakeDecisionStore
 import fr.bajou.core.testing.FakeMediaLibrary
 import fr.bajou.core.testing.photo
 import fr.bajou.core.triage.Verdict
+import fr.bajou.data.MediaRequests
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -61,10 +63,14 @@ class SortingFlowTest {
     private var requested = emptyList<MediaItem>()
 
     private fun start() = compose.setContent {
-        val services = Services(library, store, drawnImages) { items ->
-            requested = items
-            PendingIntent.getActivity(compose.activity, 0, Intent(), PendingIntent.FLAG_IMMUTABLE).intentSender
+        val requests = object : MediaRequests {
+            override fun trash(items: List<MediaItem>): IntentSender {
+                requested = items
+                return PendingIntent.getActivity(compose.activity, 0, Intent(), PendingIntent.FLAG_IMMUTABLE).intentSender
+            }
+            override fun edit(items: List<MediaItem>) = error("Sorting never edits a file")
         }
+        val services = Services(library, store, drawnImages, requests)
         CompositionLocalProvider(LocalActivityResultRegistryOwner provides system) { AppTheme { Navigation(services, false) {} } }
     }
     private fun tap(text: String) = compose.onNodeWithText(text).performClick()

@@ -22,6 +22,18 @@ The project is written mostly by AI, so the structure favours two things: a mist
 
 A sorted month is saved, because it must stay sorted when a photo is added to it later. `Overview.room` picks one of three pictures of the room. A room built from parts can use `sortedMonths` for the books and `lots` for the boxes.
 
+## Adding a feature
+
+A feature is a tile on the home screen and the screens behind it. Several are built at the same time, so each one stays in its own files:
+
+1. Rules in `core/<feature>`, access to files in `data`, screens in `app/ui/<feature>`, texts in `strings_<feature>.xml`.
+2. A function `fun myFeature(services: Services) = Feature(...)`, and one line in `features()` (`Features.kt`). The tile, the navigation and the extra pieces of the sorting screen follow from it.
+3. Changing files the app did not create needs the person's agreement: `services.requests.edit(items)` shown by `rememberSystemQuestion`. At most `MediaRequests.MAX_ITEMS` files at once.
+4. Rewrite a file in place, so that its `MediaKey` and the decisions about it stay valid. Then call `library.refresh()`.
+5. Something to remember goes in the feature's own database, never in `DecisionDatabase`: two branches must not fight over one schema version.
+
+`SelectableTile`, `MediaPicture`, `ScreenHeader`, `MainButton`, `BlurredRoom` and `Modifier.glass` cover most screens.
+
 ## Tests
 
 | What | Where | Runs |
@@ -42,4 +54,4 @@ A sorted month is saved, because it must stay sorted when a photo is added to it
 - **No dependency injection library**: `Services` is one small class. Reconsider Hilt when workers or many scopes appear.
 - **No image library**: thumbnails come from Android, and `MediaImages` is easy to replace.
 - **Haze** blurs the room behind the glass panes.
-- **Look**: provisional until the style guide is approved. Colors, glass and type live in `ui/Theme.kt`, the room in `ui/Room.kt`, texts and the name in `strings.xml`, pictures in `drawable-nodpi`. Font licenses are in `third_party/fonts`.
+- **Look**: colors, glass and type live in `ui/Theme.kt`, the room in `ui/Room.kt`, texts and the name in `strings.xml`, pictures in `drawable-nodpi`. Font licenses are in `third_party/fonts`.

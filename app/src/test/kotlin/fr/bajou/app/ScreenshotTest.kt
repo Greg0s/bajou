@@ -14,6 +14,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import fr.bajou.app.ui.AppTheme
+import fr.bajou.app.ui.FeatureTile
 import fr.bajou.app.ui.HomeScreen
 import fr.bajou.app.ui.LocalMediaImages
 import fr.bajou.app.ui.ReviewScreen
@@ -62,8 +63,8 @@ class ScreenshotTest {
         compose.onRoot().captureRoboImage("src/test/screenshots/$name.png", options)
     }
 
-    @Composable private fun Home(history: TriageHistory = TriageHistory(), partial: Boolean = false, empty: Boolean = false) =
-        HomeScreen(overview(if (empty) emptyList() else library, history, ZoneOffset.UTC), partial, {}, {}, {})
+    @Composable private fun Home(history: TriageHistory = TriageHistory(), partial: Boolean = false, empty: Boolean = false, tiles: List<FeatureTile> = emptyList()) =
+        HomeScreen(overview(if (empty) emptyList() else library, history, ZoneOffset.UTC), partial, tiles, {}, {}, {})
 
     private val sorting = SortState.Sorting(library[2], position = 3, total = 24, canUndo = true)
     @Composable private fun Sort(state: SortState = sorting) = SortScreen(LotId.Month(YearMonth.of(2026, 8)), state, { _, _ -> }, {}, {}, {})
@@ -73,11 +74,16 @@ class ScreenshotTest {
     @Test fun welcomeRefused() = check("welcome-refused") { WelcomeScreen(refused = true, {}, {}) }
     @Test fun home() = check("home") { Home(someDiscarded, partial = true) }
     @Test fun homeFresh() = check("home-fresh") { Home(TriageHistory(library.drop(3).associate { it.key to Verdict.Keep }, setOf(YearMonth.of(2026, 7)))) }
+    @Test fun homeWithFeatures() = check("home-with-features") {
+        // Stand-ins: each feature brings its own label and icon.
+        val counts = listOf(11_600_000_000 to "11,6 Go à gagner", 0L to "Rien en double", null to null)
+        Home(tiles = counts.map { (left, detail) -> FeatureTile(R.string.app_name, R.drawable.ic_back, left, detail) {} })
+    }
     @Test fun homeLargeText() = check("home-large-text", fontScale = 2f) { Home(someDiscarded) }
     @Test fun homeAllSorted() = check("home-all-sorted") { Home(TriageHistory(library.associate { it.key to Verdict.Keep }, setOf(YearMonth.of(2026, 8)))) }
     @Test fun sort() = check("sort") { Sort() }
     @Test fun sortVideoLargeText() = check("sort-video-large-text", fontScale = 2f) { Sort(sorting.copy(item = library.last())) }
-    @Test fun sortFinished() = check("sort-finished") { Sort(SortState.Finished(kept = 20, discarded = 4, canUndo = true)) }
+    @Test fun sortFinished() = check("sort-finished") { Sort(SortState.Finished(keptIds = List(20) { it.toLong() }, discarded = 4, canUndo = true)) }
     @Test fun review() = check("review") {
         ReviewScreen(ReviewState(library.take(8).mapIndexed { i, item -> ReviewState.Row(item, discard = i != 1) }), {}, {}, {})
     }

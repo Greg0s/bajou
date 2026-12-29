@@ -3,6 +3,7 @@ package fr.bajou.app.ui
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -83,8 +84,13 @@ import kotlinx.coroutines.withContext
 sealed interface SortState {
     data object Loading : SortState
     data class Sorting(val item: MediaItem, val position: Int, val total: Int, val canUndo: Boolean) : SortState
-    data class Finished(val kept: Int, val discarded: Int, val canUndo: Boolean) : SortState
+    data class Finished(val keptIds: List<Long>, val discarded: Int, val canUndo: Boolean) : SortState {
+        val kept get() = keptIds.size
+    }
 }
+
+/** What a feature offers to do with the files just kept. */
+class NextStep(@StringRes val label: Int, val open: (keptIds: List<Long>) -> Unit)
 
 class SortViewModel(private val triage: Triage, lot: LotId) : ViewModel() {
     private val session = MutableStateFlow<SortSession?>(null)
@@ -93,7 +99,7 @@ class SortViewModel(private val triage: Triage, lot: LotId) : ViewModel() {
         if (session == null) return@combine SortState.Loading
         val item = session.current(overview)
         val canUndo = session.history.isNotEmpty()
-        if (item == null) SortState.Finished(session.count(overview, Verdict.Keep), session.count(overview, Verdict.Discard), canUndo)
+        if (item == null) SortState.Finished(session.history.filter { overview.verdicts[it] == Verdict.Keep }.map { it.id }, session.count(overview, Verdict.Discard), canUndo)
         else SortState.Sorting(item, session.queue.indexOf(item) + 1, session.queue.size, canUndo)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SortState.Loading)
 
@@ -119,16 +125,17 @@ class SortViewModel(private val triage: Triage, lot: LotId) : ViewModel() {
 @Composable
 fun SortScreen(
     lot: LotId, state: SortState, onDecide: (MediaItem, Verdict) -> Unit, onUndo: () -> Unit, onBack: () -> Unit, onReview: () -> Unit,
+    whileSorting: List<@Composable (MediaItem) -> Unit> = emptyList(), next: NextStep? = null,
 ) = EveningTheme {
     if (state is SortState.Finished) RoomBackground(if (state.discarded > 0) Room.Fresh else Room.Tidy) { haze ->
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Header(lot, state.canUndo, onUndo, onBack)
-            Finished(state, haze, onBack, onReview)
+            Finished(state, haze, onBack, onReview, next)
         }
     } else BlurredRoom {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Header(lot, (state as? SortState.Sorting)?.canUndo ?: false, onUndo, onBack)
-            if (state is SortState.Sorting) Sorting(state, onDecide) else Loading()
+            if (state is SortState.Sorting) Sorting(state, onDecide, whileSorting) else Loading()
         }
     }
 }
@@ -141,7 +148,7 @@ private fun Header(lot: LotId, canUndo: Boolean, onUndo: () -> Unit, onBack: () 
 }
 
 @Composable
-private fun Sorting(state: SortState.Sorting, onDecide: (MediaItem, Verdict) -> Unit) = Column {
+private fun Sorting(state: SortState.Sorting, onDecide: (MediaItem, Verdict) -> Unit, extras: List<@Composable (MediaItem) -> Unit>) = Column {
     val item = state.item
     Progress(state)
     key(item.key) { SwipeCard(item, Modifier.weight(1f).fillMaxWidth().padding(16.dp)) { onDecide(item, it) } }
@@ -150,6 +157,7 @@ private fun Sorting(state: SortState.Sorting, onDecide: (MediaItem, Verdict) -> 
         Modifier.fillMaxWidth().padding(horizontal = 16.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium,
     )
     if (item.kind == MediaKind.Video) PlayButton(item, Modifier.align(Alignment.CenterHorizontally))
+    for (extra in extras) extra(item)
     Row(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(12.dp)) {
         val shape = Modifier.weight(1f).heightIn(min = 58.dp)
         val cream = ButtonDefaults.buttonColors(containerColor = Palette.Rug, contentColor = Palette.Ink)
@@ -227,7 +235,7 @@ private fun PlayButton(item: MediaItem, modifier: Modifier) {
 }
 
 @Composable
-private fun Finished(state: SortState.Finished, haze: HazeState, onBack: () -> Unit, onReview: () -> Unit) = Column(
+private fun Finished(state: SortState.Finished, haze: HazeState, onBack: () -> Unit, onReview: () -> Unit, next: NextStep?) = Column(
     Modifier.fillMaxSize().verticalScroll(rememberScrollState(), reverseScrolling = true).padding(12.dp), Arrangement.Bottom,
 ) {
     Column(Modifier.fillMaxWidth().glass(Glass.Evening, RoundedCornerShape(32.dp), haze).padding(20.dp)) {
@@ -236,6 +244,9 @@ private fun Finished(state: SortState.Finished, haze: HazeState, onBack: () -> U
         if (state.kept > 0) Text(plural(R.plurals.sort_kept, state.kept), style = MaterialTheme.typography.bodyLarge)
         if (state.discarded > 0) Text(plural(R.plurals.sort_discarded, state.discarded), style = MaterialTheme.typography.bodyLarge)
         Spacer(Modifier.height(24.dp))
+        if (next != null && state.kept > 0) TextButton(
+            { next.open(state.keptIds) }, Modifier.fillMaxWidth().heightIn(min = 48.dp), colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
+        ) { Text(stringResource(next.label)) }
         if (state.discarded > 0) {
             MainButton(stringResource(R.string.sort_review), onClick = onReview)
             Spacer(Modifier.height(8.dp))

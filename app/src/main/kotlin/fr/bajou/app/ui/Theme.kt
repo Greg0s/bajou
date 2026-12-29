@@ -16,7 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.em
 import fr.bajou.app.R
 
-/** Colors of the style guide. Provisional: the whole look is in this file, so that it can change in one place. */
+/** Colors of the style guide. */
 object Palette {
     val Honey = Color(0xFFF59A45)
     val Ink = Color(0xFF231C47)

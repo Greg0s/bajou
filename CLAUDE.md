@@ -21,6 +21,6 @@ Android app (Kotlin, Jetpack Compose, Media3) that sorts and compresses a person
 ## Git
 - Commits: `<gitmoji> <type>(<scope>): <description>`, imperative. ✨ feat, 🐛 fix, ♻ refactor, ✅ test, 📝 docs, 🔧 chore, ⚡ perf, 👷 ci, 💄 style, 🔥 remove.
 - One logical change per commit. The body says why.
-- One branch per task from `main`, named after the subject (`feat/...`, `fix/...`), one pull request per task. Greg reviews and merges. Never push to `main` directly.
+- One branch per task from `main`, named after the subject (`feat/...`, `fix/...`), one pull request per task. Merge it yourself once every check has passed, never before. Never push to `main` directly.
 - Never mention Claude or link to it in commits, pull requests or branch names: no co-author, session link or "Generated with" line.
 - Never commit secrets or personal media.

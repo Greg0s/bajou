@@ -51,7 +51,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -93,18 +92,7 @@ class EssaiModel : ViewModel() {
                 val videos = VideoCompressor(app, library)
                 for (m in todo) {
                     current = m; progress = 0f
-                    val o = try {
-                        if (m.isVideo) videos.compress(m, level, codec) { progress = it }
-                        else withContext(Dispatchers.Default) { photos.compress(m, level, keepMotion) }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: SkipException) {
-                        Outcome(m, skipped = e.message, notes = e.notes)
-                    } catch (e: OutOfMemoryError) {
-                        Outcome(m, skipped = "mémoire insuffisante")
-                    } catch (e: Exception) {
-                        Outcome(m, skipped = "erreur : ${e.message ?: e.javaClass.simpleName}")
-                    }
+                    val o = compressOrSkip(m, level, codec, keepMotion, photos, videos) { progress = it }
                     outcomes = outcomes + o
                 }
             } finally {

@@ -11,7 +11,7 @@ fun grantMedia(): GrantPermissionRule = GrantPermissionRule.grant(
 )
 
 /** Ajoute un fichier de test à la photothèque du téléphone. */
-fun addMedia(asset: String, video: Boolean): Media {
+fun addMedia(asset: String, video: Boolean, folder: String? = null): Media {
     val instrumentation = InstrumentationRegistry.getInstrumentation()
     val resolver = instrumentation.targetContext.contentResolver
     val bytes = instrumentation.context.assets.open(asset).use { it.readBytes() }
@@ -21,6 +21,7 @@ fun addMedia(asset: String, video: Boolean): Media {
     val uri = resolver.insert(base, ContentValues().apply {
         put(MediaStore.MediaColumns.DISPLAY_NAME, name)
         put(MediaStore.MediaColumns.MIME_TYPE, mime)
+        folder?.let { put(MediaStore.MediaColumns.RELATIVE_PATH, it) }
     })!!
     resolver.openOutputStream(uri)!!.use { it.write(bytes) }
     return Media(uri, name, bytes.size.toLong(), mime, video, 0)

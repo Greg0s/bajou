@@ -48,10 +48,10 @@ fun App(services: Services) {
         refused = access == MediaAccess.None
         services.library.refresh()
     }
-    // The person can change the access in the system settings, then come back.
+    // The person can come back from the system settings with another access, or from an app that changed files.
     LifecycleResumeEffect(Unit) {
-        val now = MediaAccess.current(context)
-        if (now != access) { access = now; services.library.refresh() }
+        access = MediaAccess.current(context)
+        services.library.refresh()
         onPauseOrDispose {}
     }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {

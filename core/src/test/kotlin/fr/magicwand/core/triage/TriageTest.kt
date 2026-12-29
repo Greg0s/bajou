@@ -62,4 +62,13 @@ class TriageTest {
         library.add(a)
         assertEquals("a file restored from the trash has to be sorted again", listOf(a), state().nextLot!!.items)
     }
+
+    @Test fun `a trashed file does not come back to sort when Android announces nothing`() = runTest {
+        triage.decide(a, Verdict.Discard); triage.decide(b, Verdict.Keep)
+        library.announces = false
+        library.remove(a)
+        assertEquals(1, triage.settleTrashed(setOf(a.key)))
+        assertEquals(emptyList<Lot>(), state().lots)
+        assertEquals(1, state().itemCount)
+    }
 }

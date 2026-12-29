@@ -95,9 +95,14 @@ class TrashTest {
             waitFor("1 élément est dans la corbeille"); capture("app-3-trashed")
             assertEquals(listOf(false, true), photos().values.sorted())
             tap("Terminer")
+            capture("app-4-home")
             waitFor("Tout est trié")
+
+            Thread.sleep(2_000) // Every reading is over: only an announcement from Android can bring the next photo.
+            addPhoto("trash-test-3.jpg")
+            waitFor("Trier les photos")
         }
-        val kept = photos().filterValues { !it }.keys.single()
+        val kept = photos().filterValues { !it }.keys.first()
         val now = context.contentResolver.openInputStream(MediaStore.setRequireOriginal(kept))!!.use { it.readBytes() }
         assertArrayEquals("the kept photo is untouched", bytes, now)
     }

@@ -15,15 +15,19 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
 class FakeMediaLibrary(vararg items: MediaItem) : MediaLibrary {
-    override val items = MutableStateFlow(items.toList())
-    var refreshes = 0
-        private set
+    /** What is really on the phone. [items] shows it late when [announces] is false. */
+    private var actual = items.toList()
+    override val items = MutableStateFlow(actual)
 
-    override fun refresh() { refreshes++ }
-    override suspend fun stillPresent(keys: Set<MediaKey>) = items.value.map { it.key }.filterTo(HashSet()) { it in keys }
+    /** Android sometimes tells nobody that a file moved: the list then stays stale until [refresh]. */
+    var announces = true
 
-    fun add(item: MediaItem) = items.update { it + item }
-    fun remove(vararg gone: MediaItem) = items.update { it - gone.toSet() }
+    override fun refresh() { items.value = actual }
+    override suspend fun stillPresent(keys: Set<MediaKey>) = actual.map { it.key }.filterTo(HashSet()) { it in keys }
+
+    fun add(item: MediaItem) = change(actual + item)
+    fun remove(vararg gone: MediaItem) = change(actual - gone.toSet())
+    private fun change(now: List<MediaItem>) { actual = now; if (announces) refresh() }
 }
 
 /** Follows the contract that `RoomDecisionStore` is tested against. */

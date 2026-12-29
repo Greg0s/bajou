@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Sorting, from the person's choices to the state of the phone. Nothing here can modify or delete a file. */
 class Triage(
@@ -37,6 +38,9 @@ class Triage(
      */
     suspend fun settleTrashed(requested: Set<MediaKey>): Int = writes.withLock {
         val gone = requested - library.stillPresent(requested)
+        // The list must lose the files before their decisions go, or they would come back as files to sort.
+        library.refresh()
+        withTimeoutOrNull(5_000) { library.items.first { items -> items.none { it.key in gone } } }
         store.forget(gone)
         gone.size
     }

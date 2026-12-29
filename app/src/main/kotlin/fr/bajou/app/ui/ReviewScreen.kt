@@ -1,5 +1,6 @@
 package fr.bajou.app.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -7,17 +8,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -102,9 +104,7 @@ fun ReviewScreen(state: ReviewState?, onToggle: (ReviewState.Row) -> Unit, onBac
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     val size = formatSize(state.toDiscard.sumOf { it.sizeBytes })
                     Text(stringResource(R.string.review_trash_info, size), style = MaterialTheme.typography.bodyMedium)
-                    Button(onConfirm, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = state.toDiscard.isNotEmpty()) {
-                        Text(plural(R.plurals.review_confirm, state.toDiscard.size))
-                    }
+                    MainButton(plural(R.plurals.review_confirm, state.toDiscard.size), enabled = state.toDiscard.isNotEmpty(), onClick = onConfirm)
                 }
             }
         }
@@ -130,11 +130,12 @@ private fun Tile(row: ReviewState.Row, onToggle: () -> Unit) {
 
 @Composable
 private fun Nothing(trashed: Int, onBack: () -> Unit) = Column(
-    Modifier.fillMaxSize().padding(24.dp), Arrangement.spacedBy(32.dp, Alignment.CenterVertically),
+    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
 ) {
+    Image(painterResource(R.drawable.hamster_light), null, Modifier.size(180.dp))
     Text(
         if (trashed > 0) plural(R.plurals.review_trashed, trashed) else stringResource(R.string.review_nothing),
         style = MaterialTheme.typography.headlineSmall,
     )
-    Button(onBack, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(stringResource(R.string.done)) }
+    MainButton(stringResource(R.string.done), onClick = onBack)
 }

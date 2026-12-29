@@ -63,6 +63,13 @@ class OverviewTest {
         assertEquals(0, overview(listOf(item.copy(sizeBytes = 1)), TriageHistory(mapOf(item.key to Verdict.Keep)), utc).pendingCount)
     }
 
+    @Test fun `the room stays tidy behind the new files`() {
+        val items = List(10) { photo(it.toLong()) }
+        fun room(sorted: Int) = overview(items, TriageHistory(items.take(sorted).associate { it.key to Verdict.Keep }), utc).room
+        assertEquals(listOf(Room.Messy, Room.Messy, Room.Fresh, Room.Tidy), listOf(0, 7, 8, 10).map(::room))
+        assertEquals(Room.Tidy, overview(emptyList(), TriageHistory(), utc).room)
+    }
+
     @Test fun `lot codes survive a round trip`() {
         for (id in listOf(LotId.HeavyVideos, LotId.Screenshots, LotId.Month(YearMonth.of(2026, 8)))) assertEquals(id, LotId.parse(id.code))
         assertNull(LotId.parse("unknown"))

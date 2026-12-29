@@ -106,7 +106,7 @@ class SortingFlowTest {
         waitFor("1 élément est dans la corbeille. Tu peux le récupérer pendant 30 jours.")
         assertEquals(listOf(first), requested)
         tap("Terminer")
-        waitFor("Tout est trié. Il n’y a rien à faire pour l’instant.")
+        waitFor("Tout est trié")
     }
 
     @Test fun aShortSwipeDecidesNothing() {

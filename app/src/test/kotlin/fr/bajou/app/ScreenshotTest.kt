@@ -72,7 +72,7 @@ class ScreenshotTest {
 
     @Test fun welcomeRefused() = check("welcome-refused") { WelcomeScreen(refused = true, {}, {}) }
     @Test fun home() = check("home") { Home(someDiscarded, partial = true) }
-    @Test fun homeDark() = check("home-dark", dark = true) { Home(someDiscarded) }
+    @Test fun homeFresh() = check("home-fresh") { Home(TriageHistory(library.drop(3).associate { it.key to Verdict.Keep }, setOf(YearMonth.of(2026, 7)))) }
     @Test fun homeLargeText() = check("home-large-text", fontScale = 2f) { Home(someDiscarded) }
     @Test fun homeAllSorted() = check("home-all-sorted") { Home(TriageHistory(library.associate { it.key to Verdict.Keep }, setOf(YearMonth.of(2026, 8)))) }
     @Test fun sort() = check("sort") { Sort() }
@@ -80,6 +80,9 @@ class ScreenshotTest {
     @Test fun sortFinished() = check("sort-finished") { Sort(SortState.Finished(kept = 20, discarded = 4, canUndo = true)) }
     @Test fun review() = check("review") {
         ReviewScreen(ReviewState(library.take(8).mapIndexed { i, item -> ReviewState.Row(item, discard = i != 1) }), {}, {}, {})
+    }
+    @Test fun reviewDark() = check("review-dark", dark = true) {
+        ReviewScreen(ReviewState(library.take(8).map { ReviewState.Row(it, discard = true) }), {}, {}, {})
     }
     @Test fun reviewDone() = check("review-done") { ReviewScreen(ReviewState(emptyList(), trashed = 7), {}, {}, {}) }
 }

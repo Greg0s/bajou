@@ -38,6 +38,7 @@ android {
             device = "Pixel 6"
             apiLevel = 34
             systemImageSource = "aosp-atd"
+            testedAbi = "x86_64"
         }
     }
     compileOptions {

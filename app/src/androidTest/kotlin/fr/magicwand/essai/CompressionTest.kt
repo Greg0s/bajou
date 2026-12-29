@@ -50,6 +50,14 @@ class CompressionTest {
         val original = library.open(source.uri).use { it.readBytes() }
         val o = VideoCompressor(context, library).compress(source, Level.Optimal, Codec.Hevc) {}
         verify(o)
+        assertNotNull("fidélité non mesurée", o.quality)
         assertArrayEquals("original modifié", original, library.open(source.uri).use { it.readBytes() })
+    }
+
+    /** Une hauteur de 362 n'est pas gérée par l'encodeur du simulateur. */
+    @Test fun videoDontLaTailleChangerait() = runBlocking {
+        val source = addMedia("video-taille-rare.mp4", true)
+        val error = runCatching { VideoCompressor(context, library).compress(source, Level.Optimal, Codec.Hevc) {} }.exceptionOrNull()
+        assertTrue("attendu : refus, obtenu : $error", error is SkipException && "définition" in error.message!!)
     }
 }

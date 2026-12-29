@@ -52,6 +52,11 @@ class VideoCompressor(private val context: Context, private val library: Library
         val temp = withContext(Dispatchers.IO) { library.tempFile() }
         try {
             val export = export(source, temp, target, codec, before.location, progress)
+            // Media3 réduit la définition sans prévenir quand l'encodeur ne gère pas celle d'origine.
+            val encoded = withContext(Dispatchers.IO) { info(Uri.fromFile(temp)) }
+            if (display(encoded) != display(before)) {
+                throw SkipException("l'encodeur ${codec.label} aurait changé la définition en ${encoded.width}×${encoded.height}")
+            }
             if (temp.length() > media.size * 0.9) throw SkipException("gain trop faible")
             val name = media.name.substringBeforeLast('.') + ".mp4"
             val uri = withContext(Dispatchers.IO) {

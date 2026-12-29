@@ -16,4 +16,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "magicwand"
-include(":core", ":data", ":trial")
+include(":core", ":data", ":app", ":trial")

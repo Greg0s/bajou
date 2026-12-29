@@ -1,0 +1,77 @@
+<resources>
+    <!-- Provisional name: change it here only. -->
+    <string name="app_name">Magicwand</string>
+    <style name="Theme.App" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <string name="back">Retour</string>
+    <string name="undo">Annuler</string>
+    <string name="keep">Garder</string>
+    <string name="discard">Jeter</string>
+    <string name="done">Terminer</string>
+
+    <string name="welcome_title">Range tes photos et tes vidéos</string>
+    <string name="welcome_text">Tout se passe sur ton téléphone. Rien n’est envoyé, et rien n’est jeté sans ton accord.</string>
+    <string name="welcome_allow">Autoriser l’accès aux photos</string>
+    <string name="welcome_refused">L’accès a été refusé. Tu peux l’autoriser dans les réglages, à la ligne Autorisations.</string>
+    <string name="welcome_settings">Ouvrir les réglages</string>
+
+    <string name="home_library">Photos et vidéos</string>
+    <plurals name="home_items">
+        <item quantity="one">%1$s élément</item>
+        <item quantity="other">%1$s éléments</item>
+    </plurals>
+    <plurals name="home_pending">
+        <item quantity="one">%1$s à trier</item>
+        <item quantity="other">%1$s à trier</item>
+    </plurals>
+    <plurals name="home_sorted_months">
+        <item quantity="one">%1$s mois déjà trié</item>
+        <item quantity="other">%1$s mois déjà triés</item>
+    </plurals>
+    <string name="home_all_sorted">Tout est trié. Il n’y a rien à faire pour l’instant.</string>
+    <string name="home_empty">Aucune photo ni vidéo sur ce téléphone.</string>
+    <string name="home_partial">Tu as donné accès à une partie de tes photos seulement. Les autres n’apparaissent pas ici.</string>
+    <string name="home_partial_action">Changer l’accès</string>
+    <plurals name="home_review">
+        <item quantity="one">Vérifier %1$s élément à jeter</item>
+        <item quantity="other">Vérifier %1$s éléments à jeter</item>
+    </plurals>
+    <string name="home_lots">À trier</string>
+
+    <string name="lot_heavy_videos">Vidéos lourdes</string>
+    <string name="lot_screenshots">Captures d’écran</string>
+    <string name="sort_heavy_videos">Trier les vidéos lourdes</string>
+    <string name="sort_screenshots">Trier les captures d’écran</string>
+    <!-- The month comes with its article: "d’août 2026", "de juin 2026". -->
+    <string name="sort_month">Trier les photos %1$s</string>
+    <string name="lot_detail">%1$s, %2$s</string>
+
+    <string name="sort_position">%1$d sur %2$d</string>
+    <string name="sort_play">Lire la vidéo</string>
+    <string name="sort_no_player">Aucune application ne peut lire cette vidéo.</string>
+    <string name="sort_photo_description">Photo du %1$s</string>
+    <string name="sort_video_description">Vidéo du %1$s</string>
+    <string name="sort_finished">C’est trié</string>
+    <plurals name="sort_kept">
+        <item quantity="one">%1$s élément gardé</item>
+        <item quantity="other">%1$s éléments gardés</item>
+    </plurals>
+    <plurals name="sort_discarded">
+        <item quantity="one">%1$s élément à jeter, encore sur le téléphone</item>
+        <item quantity="other">%1$s éléments à jeter, encore sur le téléphone</item>
+    </plurals>
+    <string name="sort_review">Vérifier avant de jeter</string>
+
+    <string name="review_title">À jeter</string>
+    <string name="review_help">Touche un élément pour le garder.</string>
+    <plurals name="review_confirm">
+        <item quantity="one">Mettre %1$s élément à la corbeille</item>
+        <item quantity="other">Mettre %1$s éléments à la corbeille</item>
+    </plurals>
+    <string name="review_trash_info">%1$s. Récupérables pendant 30 jours, puis la place se libère.</string>
+    <string name="review_nothing">Il n’y a rien à jeter.</string>
+    <plurals name="review_trashed">
+        <item quantity="one">%1$s élément est dans la corbeille. Tu peux le récupérer pendant 30 jours.</item>
+        <item quantity="other">%1$s éléments sont dans la corbeille. Tu peux les récupérer pendant 30 jours.</item>
+    </plurals>
+</resources>

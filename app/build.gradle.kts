@@ -1,0 +1,86 @@
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.roborazzi)
+}
+
+android {
+    namespace = "fr.magicwand.app"
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
+    defaultConfig {
+        // Provisional: the product name is not chosen. It can change freely until the first Play Store upload.
+        applicationId = "fr.magicwand.app"
+        minSdk = 31
+        targetSdk = 36
+        versionCode = 1
+        versionName = "0.1"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+    signingConfigs {
+        // Worthless test key, shared so that each new build installs over the previous one.
+        // The Play Store key must never be here.
+        getByName("debug") {
+            storeFile = rootProject.file("trial/trial.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+    buildTypes {
+        release {
+            // To turn on before the Play Store, together with emulator tests that run on the shrunk build.
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+    buildFeatures { compose = true }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        managedDevices.localDevices {
+            create("pixel") {
+                device = "Pixel 6"
+                apiLevel = 34
+                systemImageSource = "aosp"
+                testedAbi = "x86_64"
+            }
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+roborazzi { outputDir.set(file("src/test/screenshots")) }
+
+dependencies {
+    implementation(project(":core"))
+    implementation(project(":data"))
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.ui)
+    implementation(libs.compose.material3)
+    implementation(libs.activity.compose)
+    implementation(libs.lifecycle.compose)
+    implementation(libs.lifecycle.viewmodel.compose)
+    implementation(libs.lifecycle.viewmodel.navigation3)
+    implementation(libs.navigation3.runtime)
+    implementation(libs.navigation3.ui)
+    implementation(libs.serialization.core)
+    testImplementation(testFixtures(project(":core")))
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.test)
+    testImplementation(libs.coroutines.test)
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.test.junit)
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.test)
+    androidTestImplementation(libs.test.junit)
+    androidTestImplementation(libs.test.rules)
+    androidTestImplementation(libs.test.runner)
+    androidTestImplementation(libs.test.uiautomator)
+    debugImplementation(libs.compose.test.manifest)
+}

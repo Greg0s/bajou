@@ -1,0 +1,109 @@
+package fr.magicwand.app.ui
+
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
+import fr.magicwand.app.Services
+import fr.magicwand.core.triage.LotId
+import fr.magicwand.data.MediaAccess
+import kotlinx.serialization.Serializable
+
+@Serializable data object HomeRoute : NavKey
+@Serializable data class SortRoute(val lot: String) : NavKey
+@Serializable data object ReviewRoute : NavKey
+
+/** Shows the welcome screen until the person gives access to photos, then the app. */
+@Composable
+fun App(services: Services) {
+    val context = LocalContext.current
+    var access by remember { mutableStateOf(MediaAccess.current(context)) }
+    var refused by rememberSaveable { mutableStateOf(false) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        access = MediaAccess.current(context)
+        refused = access == MediaAccess.None
+        services.library.refresh()
+    }
+    // The person can change the access in the system settings, then come back.
+    LifecycleResumeEffect(Unit) {
+        val now = MediaAccess.current(context)
+        if (now != access) { access = now; services.library.refresh() }
+        onPauseOrDispose {}
+    }
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        if (access == MediaAccess.None) WelcomeScreen(
+            refused, onAllow = { ask.launch(MediaAccess.permissions().toTypedArray()) },
+            onSettings = { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))) },
+        ) else Navigation(services, access == MediaAccess.Partial) { ask.launch(MediaAccess.permissions().toTypedArray()) }
+    }
+}
+
+@Composable
+fun Navigation(services: Services, partialAccess: Boolean, onChangeAccess: () -> Unit) {
+    val stack = rememberNavBackStack(HomeRoute)
+    CompositionLocalProvider(LocalMediaImages provides services.images) {
+        NavDisplay(
+            backStack = stack,
+            onBack = { stack.pop() },
+            entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
+            entryProvider = entryProvider {
+                entry<HomeRoute> {
+                    val model = viewModel { HomeViewModel(services.triage) }
+                    val overview by model.state.collectAsStateWithLifecycle()
+                    HomeScreen(overview, partialAccess, onSort = { stack.open(SortRoute(it.code)) }, onReview = { stack.open(ReviewRoute) }, onChangeAccess)
+                }
+                entry<SortRoute> { route ->
+                    val lot = LotId.parse(route.lot)!!
+                    val model = viewModel { SortViewModel(services.triage, lot) }
+                    val state by model.state.collectAsStateWithLifecycle()
+                    SortScreen(
+                        lot, state, model::decide, model::undo, onBack = { stack.pop() },
+                        onReview = { stack.pop(); stack.open(ReviewRoute) },
+                    )
+                }
+                entry<ReviewRoute> {
+                    val model = viewModel { ReviewViewModel(services.triage) }
+                    val state by model.state.collectAsStateWithLifecycle()
+                    val confirm = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { model.trashAnswered() }
+                    ReviewScreen(
+                        state, model::toggle, onBack = { stack.pop() },
+                        onConfirm = {
+                            val items = model.requestTrash()
+                            if (items.isNotEmpty()) confirm.launch(IntentSenderRequest.Builder(services.trashRequest(items)).build())
+                        },
+                    )
+                }
+            },
+        )
+    }
+}
+
+/** A double tap must not open the same screen twice. */
+private fun NavBackStack<NavKey>.open(route: NavKey) { if (lastOrNull() != route) add(route) }
+
+/** Home always stays, whatever the number of taps on "back". */
+private fun NavBackStack<NavKey>.pop() { if (size > 1) removeAt(lastIndex) }

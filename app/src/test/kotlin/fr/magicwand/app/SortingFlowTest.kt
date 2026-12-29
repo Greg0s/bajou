@@ -1,0 +1,91 @@
+package fr.magicwand.app
+
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasStateDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
+import androidx.activity.ComponentActivity
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import fr.magicwand.app.ui.AppTheme
+import fr.magicwand.app.ui.Navigation
+import fr.magicwand.core.testing.FakeDecisionStore
+import fr.magicwand.core.testing.FakeMediaLibrary
+import fr.magicwand.core.testing.photo
+import fr.magicwand.core.triage.Verdict
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Goes through the real screens and models like a person, on an in-memory library. */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "fr-w412dp-h915dp-420dpi")
+class SortingFlowTest {
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val first = photo(3, "2026-08-20")
+    private val second = photo(2, "2026-08-10")
+    private val third = photo(1, "2026-08-01")
+    private val library = FakeMediaLibrary(third, first, second)
+    private val store = FakeDecisionStore()
+    private val verdicts get() = store.history.value.verdicts
+
+    private fun start() = compose.setContent {
+        AppTheme { Navigation(Services(library, store, drawnImages) { error("The system trash is only tested on a device") }, false) {} }
+    }
+    private fun tap(text: String) = compose.onNodeWithText(text).performClick()
+    private fun picture(day: Int) = compose.onNodeWithContentDescription("Photo du $day août 2026")
+    private fun waitFor(text: String) = compose.waitUntil(5_000) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+
+    @Test fun sortUndoAndReview() {
+        start()
+        waitFor("Trier les photos d’août 2026")
+        tap("Trier les photos d’août 2026")
+        waitFor("1 sur 3")
+        compose.onNodeWithText("Annuler").assertIsNotEnabled()
+        tap("Jeter"); waitFor("2 sur 3")
+        tap("Garder"); waitFor("3 sur 3")
+        tap("Annuler"); waitFor("2 sur 3")
+        assertEquals(mapOf(first.key to Verdict.Discard), verdicts)
+        tap("Jeter"); waitFor("3 sur 3")
+        tap("Garder"); waitFor("C’est trié")
+        tap("Vérifier avant de jeter")
+        waitFor("Mettre 2 éléments à la corbeille")
+        compose.onAllNodes(hasStateDescription("Jeter"))[0].performClick()
+        waitFor("Mettre 1 élément à la corbeille")
+        assertEquals("taken back from the review", Verdict.Keep, verdicts[first.key])
+        compose.onNodeWithContentDescription("Retour").performClick()
+        waitFor("Vérifier 1 élément à jeter")
+        compose.onNodeWithText("1 mois déjà trié").assertExists()
+    }
+
+    @Test fun aShortSwipeDecidesNothing() {
+        start()
+        waitFor("Trier les photos d’août 2026")
+        tap("Trier les photos d’août 2026")
+        waitFor("1 sur 3")
+        picture(20).performTouchInput { swipeRight(startX = centerX, endX = centerX + width * 0.2f, durationMillis = 1_000) }
+        compose.waitForIdle()
+        compose.onNodeWithText("1 sur 3").assertExists()
+        assertEquals(emptyMap<Any, Any>(), verdicts)
+    }
+
+    @Test fun swipeRightKeepsAndLeftDiscards() {
+        start()
+        waitFor("Trier les photos d’août 2026")
+        tap("Trier les photos d’août 2026")
+        waitFor("1 sur 3")
+        picture(20).performTouchInput { swipeRight() }; waitFor("2 sur 3")
+        picture(10).performTouchInput { swipeLeft() }; waitFor("3 sur 3")
+        assertEquals(mapOf(first.key to Verdict.Keep, second.key to Verdict.Discard), verdicts)
+    }
+}

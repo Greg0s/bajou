@@ -19,6 +19,9 @@ class ScreensTest {
         screen.waitForIdle()
         val shot = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
         File(dir, "$name.png").apply { parentFile?.mkdirs() }.outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        // Aperçu léger, recopié dans le journal pour être visible sans télécharger les résultats.
+        val small = Bitmap.createScaledBitmap(shot.copy(Bitmap.Config.ARGB_8888, false), 400, 400 * shot.height / shot.width, true)
+        File(dir, "$name.apercu.jpg").outputStream().use { small.compress(Bitmap.CompressFormat.JPEG, 70, it) }
     }
 
     @OptIn(ExperimentalTestApi::class)

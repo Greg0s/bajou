@@ -50,6 +50,9 @@ jobs:
                   if bad is not None: print((bad.text or bad.get("message") or "")[:3000])
           PY
           find app/build/outputs/androidTest-results -name '*logcat*' -exec grep -hE ' Essai *:|AndroidRuntime: ' {} + | cut -c1-400 | head -80 || true
+          find app/build/outputs/managed_device_android_test_additional_output -name '*.apercu.jpg' | sort | while read -r f; do
+            echo "APERCU $(basename "$f") $(base64 -w0 "$f")"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

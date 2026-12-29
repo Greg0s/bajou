@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "fr.magicwand.data"
+    namespace = "fr.bajou.data"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
     defaultConfig { minSdk = 31 }
     testOptions.unitTests.isIncludeAndroidResources = true

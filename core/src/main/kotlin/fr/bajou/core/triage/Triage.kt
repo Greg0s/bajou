@@ -1,0 +1,47 @@
+package fr.bajou.core.triage
+
+import fr.bajou.core.media.MediaItem
+import fr.bajou.core.media.MediaKey
+import fr.bajou.core.media.MediaLibrary
+import java.time.ZoneId
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** Sorting, from the person's choices to the state of the phone. Nothing here can modify or delete a file. */
+class Triage(
+    private val library: MediaLibrary,
+    private val store: DecisionStore,
+    private val zone: () -> ZoneId = ZoneId::systemDefault,
+) {
+    /** Decisions run one at a time: two at once could both miss that they finish a month. */
+    private val writes = Mutex()
+
+    val overview: Flow<Overview> =
+        combine(library.items, store.history) { items, history -> overview(items, history, zone()) }.flowOn(Dispatchers.Default)
+
+    suspend fun decide(item: MediaItem, verdict: Verdict) = writes.withLock {
+        val completes = monthCompletedBy(item, library.items.first(), store.history.first(), zone())
+        store.decide(item.key, verdict, completes)
+    }
+
+    suspend fun undo(key: MediaKey) = writes.withLock { store.undo(key) }
+
+    /**
+     * Call once Android has answered a trash request. The library is read again instead of trusting the answer:
+     * only the decisions of files that really left are dropped. Returns how many left.
+     */
+    suspend fun settleTrashed(requested: Set<MediaKey>): Int = writes.withLock {
+        val gone = requested - library.stillPresent(requested)
+        // The list must lose the files before their decisions go, or they would come back as files to sort.
+        library.refresh()
+        withTimeoutOrNull(5_000) { library.items.first { items -> items.none { it.key in gone } } }
+        store.forget(gone)
+        gone.size
+    }
+}

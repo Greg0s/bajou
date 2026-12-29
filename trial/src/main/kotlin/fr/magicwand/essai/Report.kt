@@ -17,7 +17,7 @@ fun gain(before: Long, after: Long) = (100.0 * (after - before) / before.coerceA
 
 /** Texte à partager. Ni nom de fichier, ni lieu, ni date : seulement des mesures. */
 fun report(outcomes: List<Outcome>, level: Level): String = buildString {
-    appendLine("Magicwand Essai ${BuildInfo.VERSION}, ${Build.MODEL}, Android ${Build.VERSION.RELEASE}, réglage ${level.label}")
+    appendLine("Bajou Essai ${BuildInfo.VERSION}, ${Build.MODEL}, Android ${Build.VERSION.RELEASE}, réglage ${level.label}")
     outcomes.forEachIndexed { i, o ->
         val kind = if (o.source.isVideo) "Vidéo" else "Photo"
         append("${i + 1}. $kind ${formatSize(o.source.size)}")
@@ -42,7 +42,7 @@ object BuildInfo { const val VERSION = "0.3.1" }
 class EyeChoice(val size: Long, val image: Long, val chosenImage: Long, val quality: Int, val fidelity: Double, val autoQuality: Int)
 
 fun eyeReport(choices: List<EyeChoice>): String = buildString {
-    appendLine("Magicwand Essai ${BuildInfo.VERSION}, ${Build.MODEL}, limites choisies à l'œil")
+    appendLine("Bajou Essai ${BuildInfo.VERSION}, ${Build.MODEL}, limites choisies à l'œil")
     choices.forEachIndexed { i, c ->
         appendLine(
             "${i + 1}. Photo ${formatSize(c.size)}, image ${formatSize(c.image)} → ${formatSize(c.chosenImage)} " +

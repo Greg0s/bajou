@@ -1,6 +1,5 @@
 <resources>
-    <!-- Provisional name: change it here only. -->
-    <string name="app_name">Magicwand</string>
+    <string name="app_name">Bajou</string>
     <style name="Theme.App" parent="android:Theme.Material.Light.NoActionBar" />
 
     <string name="back">Retour</string>

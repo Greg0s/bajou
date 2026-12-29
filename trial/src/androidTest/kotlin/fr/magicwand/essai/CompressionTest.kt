@@ -50,7 +50,7 @@ class CompressionTest {
         val o = PhotoCompressor(library).compress(source, Level.Optimal, keepMotion = false)
         verify(o)
         val copy = library.open(o.output!!).use { it.readBytes() }
-        assertEquals(0L, fr.magicwand.core.JpegContainer.extras(copy).motionVideoBytes)
+        assertEquals(0L, fr.bajou.core.JpegContainer.extras(copy).motionVideoBytes)
         if (Build.VERSION.SDK_INT >= 34) assertTrue("HDR perdu", BitmapFactory.decodeByteArray(copy, 0, copy.size).hasGainmap())
     }
 

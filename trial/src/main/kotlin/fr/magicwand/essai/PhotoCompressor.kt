@@ -8,9 +8,9 @@ import android.graphics.Rect
 import android.os.SystemClock
 import android.util.Log
 import androidx.exifinterface.media.ExifInterface
-import fr.magicwand.core.JpegContainer
-import fr.magicwand.core.Quality
-import fr.magicwand.core.UnsupportedJpegException
+import fr.bajou.core.JpegContainer
+import fr.bajou.core.Quality
+import fr.bajou.core.UnsupportedJpegException
 import java.io.ByteArrayOutputStream
 
 /**

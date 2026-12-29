@@ -18,7 +18,7 @@ data class Media(
 )
 
 /**
- * [fidelity] is the lowest accepted [fr.magicwand.core.Quality.perceived] score of a photo.
+ * [fidelity] is the lowest accepted [fr.bajou.core.Quality.perceived] score of a photo.
  * Optimal comes from measurements on a Pixel 9: no visible difference at 100 %. Light is not calibrated yet.
  */
 enum class Level(val label: String, val fidelity: Double, val videoFactor: Double) {
@@ -109,5 +109,6 @@ class Library(private val context: Context) {
 
     fun tempFile(): File = File.createTempFile("essai", ".mp4", context.cacheDir)
 
+    /** Former product name, kept so that copies already on the test phone stay out of the list. */
     companion object { const val FOLDER = "Magicwand Essai" }
 }

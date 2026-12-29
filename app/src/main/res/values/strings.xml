@@ -14,7 +14,9 @@
     <string name="welcome_refused">L’accès a été refusé. Tu peux l’autoriser dans les réglages, à la ligne Autorisations.</string>
     <string name="welcome_settings">Ouvrir les réglages</string>
 
-    <string name="home_library">Photos et vidéos</string>
+    <string name="home_messy">Un peu de rangement ?</string>
+    <string name="home_fresh">Du nouveau</string>
+    <string name="home_tidy">Tout est bon.</string>
     <plurals name="home_items">
         <item quantity="one">%1$s élément</item>
         <item quantity="other">%1$s éléments</item>
@@ -27,7 +29,7 @@
         <item quantity="one">%1$s mois déjà trié</item>
         <item quantity="other">%1$s mois déjà triés</item>
     </plurals>
-    <string name="home_all_sorted">Tout est trié. Il n’y a rien à faire pour l’instant.</string>
+    <string name="home_all_sorted">Tout est trié</string>
     <string name="home_empty">Aucune photo ni vidéo sur ce téléphone.</string>
     <string name="home_partial">Tu as donné accès à une partie de tes photos seulement. Les autres n’apparaissent pas ici.</string>
     <string name="home_partial_action">Changer l’accès</string>
@@ -35,7 +37,6 @@
         <item quantity="one">Vérifier %1$s élément à jeter</item>
         <item quantity="other">Vérifier %1$s éléments à jeter</item>
     </plurals>
-    <string name="home_lots">À trier</string>
 
     <string name="lot_heavy_videos">Vidéos lourdes</string>
     <string name="lot_screenshots">Captures d’écran</string>

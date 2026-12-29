@@ -20,7 +20,7 @@ The project is written mostly by AI, so the structure favours two things: a mist
 3. `Triage.decide()` only saves a decision. Files leave in one place, the review screen, through a system request that Android itself asks the person to confirm.
 4. After the answer, the library is read again. Only files that really left are counted.
 
-A sorted month is saved, because it must stay sorted when a photo is added to it later. The room of the future design can be drawn from `Overview`: `sortedMonths` are the books, `lots` are the boxes.
+A sorted month is saved, because it must stay sorted when a photo is added to it later. `Overview.room` picks one of three pictures of the room. A room built from parts can use `sortedMonths` for the books and `lots` for the boxes.
 
 ## Tests
 
@@ -41,4 +41,5 @@ A sorted month is saved, because it must stay sorted when a photo is added to it
 - **Room 3** with the system's SQLite. Schemas are committed in `data/schemas`; any change needs a migration and its test.
 - **No dependency injection library**: `Services` is one small class. Reconsider Hilt when workers or many scopes appear.
 - **No image library**: thumbnails come from Android, and `MediaImages` is easy to replace.
-- **Neutral look**: the design is not settled. Colors live in `ui/Theme.kt`, texts and the name in `strings.xml`.
+- **Haze** blurs the room behind the glass panes.
+- **Look**: provisional until the style guide is approved. Colors, glass and type live in `ui/Theme.kt`, the room in `ui/Room.kt`, texts and the name in `strings.xml`, pictures in `drawable-nodpi`. Font licenses are in `third_party/fonts`.

@@ -3,14 +3,17 @@ package fr.bajou.app.ui
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,6 +21,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -65,6 +70,7 @@ fun App(services: Services) {
 @Composable
 fun Navigation(services: Services, partialAccess: Boolean, onChangeAccess: () -> Unit) {
     val stack = rememberNavBackStack(HomeRoute)
+    SystemBarIcons(light = isSystemInDarkTheme() || stack.lastOrNull() != ReviewRoute)
     CompositionLocalProvider(LocalMediaImages provides services.images) {
         NavDisplay(
             backStack = stack,
@@ -99,6 +105,18 @@ fun Navigation(services: Services, partialAccess: Boolean, onChangeAccess: () ->
                 }
             },
         )
+    }
+}
+
+/** The room is dark behind the clock and the battery, whatever the phone's setting. */
+@Composable
+private fun SystemBarIcons(light: Boolean) {
+    val view = LocalView.current
+    val window = LocalActivity.current?.window ?: return
+    LaunchedEffect(light) {
+        val bars = WindowCompat.getInsetsController(window, view)
+        bars.isAppearanceLightStatusBars = !light
+        bars.isAppearanceLightNavigationBars = !light
     }
 }
 

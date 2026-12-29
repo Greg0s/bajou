@@ -7,6 +7,8 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -21,12 +23,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,20 +45,25 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.chrisbanes.haze.HazeState
 import fr.bajou.app.R
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKind
 import fr.bajou.core.triage.LotId
+import fr.bajou.core.triage.Room
 import fr.bajou.core.triage.SortSession
 import fr.bajou.core.triage.Triage
 import fr.bajou.core.triage.Verdict
@@ -111,30 +119,61 @@ class SortViewModel(private val triage: Triage, lot: LotId) : ViewModel() {
 @Composable
 fun SortScreen(
     lot: LotId, state: SortState, onDecide: (MediaItem, Verdict) -> Unit, onUndo: () -> Unit, onBack: () -> Unit, onReview: () -> Unit,
-) = Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-    val canUndo = (state as? SortState.Sorting)?.canUndo ?: (state as? SortState.Finished)?.canUndo ?: false
-    ScreenHeader(lotName(lot), onBack) { TextButton(onUndo, Modifier.heightIn(min = 48.dp), enabled = canUndo) { Text(stringResource(R.string.undo)) } }
-    when (state) {
-        SortState.Loading -> Loading()
-        is SortState.Sorting -> Sorting(state, onDecide)
-        is SortState.Finished -> Finished(state, onBack, onReview)
+) = EveningTheme {
+    if (state is SortState.Finished) RoomBackground(if (state.discarded > 0) Room.Fresh else Room.Tidy) { haze ->
+        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+            Header(lot, state.canUndo, onUndo, onBack)
+            Finished(state, haze, onBack, onReview)
+        }
+    } else BlurredRoom {
+        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+            Header(lot, (state as? SortState.Sorting)?.canUndo ?: false, onUndo, onBack)
+            if (state is SortState.Sorting) Sorting(state, onDecide) else Loading()
+        }
     }
+}
+
+@Composable
+private fun Header(lot: LotId, canUndo: Boolean, onUndo: () -> Unit, onBack: () -> Unit) = ScreenHeader(lotName(lot), onBack) {
+    TextButton(
+        onUndo, Modifier.heightIn(min = 48.dp), enabled = canUndo, colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
+    ) { Text(stringResource(R.string.undo)) }
 }
 
 @Composable
 private fun Sorting(state: SortState.Sorting, onDecide: (MediaItem, Verdict) -> Unit) = Column {
     val item = state.item
-    LinearProgressIndicator({ (state.position - 1f) / state.total }, Modifier.fillMaxWidth().padding(horizontal = 16.dp), drawStopIndicator = {})
-    Row(Modifier.fillMaxWidth().padding(16.dp, 12.dp), Arrangement.SpaceBetween) {
-        Text(stringResource(R.string.sort_position, state.position, state.total), style = MaterialTheme.typography.bodyMedium)
-        Text(stringResource(R.string.lot_detail, formatDate(item.takenAt), formatSize(item.sizeBytes)), style = MaterialTheme.typography.bodyMedium)
-    }
-    key(item.key) { SwipeCard(item, Modifier.weight(1f).fillMaxWidth()) { onDecide(item, it) } }
+    Progress(state)
+    key(item.key) { SwipeCard(item, Modifier.weight(1f).fillMaxWidth().padding(16.dp)) { onDecide(item, it) } }
+    Text(
+        stringResource(R.string.lot_detail, formatDate(item.takenAt), formatSize(item.sizeBytes)),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium,
+    )
     if (item.kind == MediaKind.Video) PlayButton(item, Modifier.align(Alignment.CenterHorizontally))
-    // Both choices look the same: the app never pushes to discard.
     Row(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(12.dp)) {
-        FilledTonalButton({ onDecide(item, Verdict.Discard) }, Modifier.weight(1f).heightIn(min = 56.dp)) { Text(stringResource(R.string.discard)) }
-        FilledTonalButton({ onDecide(item, Verdict.Keep) }, Modifier.weight(1f).heightIn(min = 56.dp)) { Text(stringResource(R.string.keep)) }
+        val shape = Modifier.weight(1f).heightIn(min = 58.dp)
+        val cream = ButtonDefaults.buttonColors(containerColor = Palette.Rug, contentColor = Palette.Ink)
+        Button({ onDecide(item, Verdict.Discard) }, shape, colors = cream) { Text(stringResource(R.string.discard)) }
+        Button({ onDecide(item, Verdict.Keep) }, shape) { Text(stringResource(R.string.keep)) }
+    }
+}
+
+/** Keeping and discarding empty the hamster's cheeks just the same: the app never pushes to discard. */
+@Composable
+private fun Progress(state: SortState.Sorting) {
+    val done = (state.position - 1f) / state.total
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp).background(Color(0xE6FFFAF6), RoundedCornerShape(24.dp)).padding(12.dp, 8.dp),
+        Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+    ) {
+        Image(painterResource(if (done < 0.5f) R.drawable.hamster_full else R.drawable.hamster_half), null, Modifier.size(56.dp))
+        Column(Modifier.weight(1f), Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(R.string.sort_position, state.position, state.total),
+                color = Palette.Ink, style = MaterialTheme.typography.titleMedium,
+            )
+            ProgressBar(done, Glass.Day, Modifier.fillMaxWidth())
+        }
     }
 }
 
@@ -184,21 +223,25 @@ private fun PlayButton(item: MediaItem, modifier: Modifier) {
         } catch (_: ActivityNotFoundException) {
             Toast.makeText(context, noPlayer, Toast.LENGTH_LONG).show()
         }
-    }, modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.sort_play)) }
+    }, modifier.heightIn(min = 48.dp), colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) { Text(stringResource(R.string.sort_play)) }
 }
 
 @Composable
-private fun Finished(state: SortState.Finished, onBack: () -> Unit, onReview: () -> Unit) = Column(
-    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.Center,
+private fun Finished(state: SortState.Finished, haze: HazeState, onBack: () -> Unit, onReview: () -> Unit) = Column(
+    Modifier.fillMaxSize().verticalScroll(rememberScrollState(), reverseScrolling = true).padding(12.dp), Arrangement.Bottom,
 ) {
-    Text(stringResource(R.string.sort_finished), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
-    Spacer(Modifier.height(12.dp))
-    if (state.kept > 0) Text(plural(R.plurals.sort_kept, state.kept), style = MaterialTheme.typography.bodyLarge)
-    if (state.discarded > 0) Text(plural(R.plurals.sort_discarded, state.discarded), style = MaterialTheme.typography.bodyLarge)
-    Spacer(Modifier.height(32.dp))
-    if (state.discarded > 0) {
-        Button(onReview, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(stringResource(R.string.sort_review)) }
-        Spacer(Modifier.height(12.dp))
-        TextButton(onBack, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.done)) }
-    } else Button(onBack, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(stringResource(R.string.done)) }
+    Column(Modifier.fillMaxWidth().glass(Glass.Evening, RoundedCornerShape(32.dp), haze).padding(20.dp)) {
+        Text(stringResource(R.string.sort_finished), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
+        Spacer(Modifier.height(8.dp))
+        if (state.kept > 0) Text(plural(R.plurals.sort_kept, state.kept), style = MaterialTheme.typography.bodyLarge)
+        if (state.discarded > 0) Text(plural(R.plurals.sort_discarded, state.discarded), style = MaterialTheme.typography.bodyLarge)
+        Spacer(Modifier.height(24.dp))
+        if (state.discarded > 0) {
+            MainButton(stringResource(R.string.sort_review), onClick = onReview)
+            Spacer(Modifier.height(8.dp))
+            TextButton(
+                onBack, Modifier.fillMaxWidth().heightIn(min = 48.dp), colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
+            ) { Text(stringResource(R.string.done)) }
+        } else MainButton(stringResource(R.string.done), onClick = onBack)
+    }
 }

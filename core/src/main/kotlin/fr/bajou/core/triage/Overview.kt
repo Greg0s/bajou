@@ -21,7 +21,23 @@ data class Overview(
     val pendingCount = lots.sumOf { it.items.size }
     val nextLot get() = lots.firstOrNull()
 
+    val room get() = when {
+        pendingCount == 0 -> Room.Tidy
+        pendingCount * 5 <= itemCount -> Room.Fresh
+        else -> Room.Messy
+    }
+
     fun lot(id: LotId) = lots.firstOrNull { it.id == id }
+}
+
+/** How the room looks. It follows the files present, so new photos never undo what was already sorted. */
+enum class Room {
+    /** Most files are still to sort. */
+    Messy,
+
+    /** At least four files out of five are sorted: only the latest ones are left. */
+    Fresh,
+    Tidy,
 }
 
 /** From this size a video is worth looking at before anything else. */

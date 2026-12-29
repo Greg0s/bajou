@@ -34,6 +34,8 @@ suspend fun compressOrSkip(
  * Measures every setting on the files of the `magicwand-test` folder, without any tap. Only adb can start it:
  * `adb shell am start -n fr.magicwand.essai/.BenchActivity`
  *
+ * Option: `--ez videos true` skips photos.
+ *
  * Results go to `Android/data/fr.magicwand.essai/files/bench`: the compressed files and `report.txt`,
  * whose last line is `DONE`. Nothing stays in the gallery, so no backup app picks the results up.
  */
@@ -54,11 +56,12 @@ class BenchActivity : ComponentActivity() {
         val library = Library(this)
         val photos = PhotoCompressor(library)
         val videos = VideoCompressor(this, library)
+        val videosOnly = intent.getBooleanExtra("videos", false)
         val folder = File(getExternalFilesDir(null), "bench")
         val files = withContext(Dispatchers.IO) {
             folder.deleteRecursively()
             folder.mkdirs()
-            (library.recent(false, folder = FOLDER) + library.recent(true, folder = FOLDER)).sortedBy { it.name }
+            ((if (videosOnly) emptyList() else library.recent(false, folder = FOLDER)) + library.recent(true, folder = FOLDER)).sortedBy { it.name }
         }
         val report = File(folder, "report.txt")
         suspend fun log(line: String) = withContext(Dispatchers.IO) {

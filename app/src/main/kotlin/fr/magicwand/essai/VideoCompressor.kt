@@ -27,6 +27,7 @@ import java.io.File
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.math.abs
+import kotlin.math.sqrt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -187,29 +188,37 @@ class VideoCompressor(private val context: Context, private val library: Library
     private fun parseLocation(s: String): Pair<Float, Float>? =
         Regex("([+-]\\d+(?:\\.\\d+)?)([+-]\\d+(?:\\.\\d+)?)").find(s)?.let { it.groupValues[1].toFloat() to it.groupValues[2].toFloat() }
 
-    /** Compare trois images, au centre et à pleine définition. Garde la moins bonne. */
+    /** Compares the center of a few frames at full resolution. The worst one counts. */
     private fun quality(a: Uri, b: Uri, durationMs: Long): Double {
-        val ra = MediaMetadataRetriever()
-        val rb = MediaMetadataRetriever()
-        try {
-            ra.setDataSource(context, a)
-            rb.setDataSource(context, b)
-            // Ask for 8-bit frames: HDR videos may otherwise come in a heavier format.
-            val params = MediaMetadataRetriever.BitmapParams().apply { preferredConfig = Bitmap.Config.ARGB_8888 }
-            fun frame(r: MediaMetadataRetriever, us: Long) =
-                r.getFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST, params) ?: error("image illisible à ${us / 1000} ms")
-            return listOf(0.2, 0.5, 0.8).minOf { at ->
-                val us = (durationMs * 1000 * at).toLong()
-                val fa = frame(ra, us)
-                val fb = frame(rb, us)
-                check(fa.width == fb.width && fa.height == fb.height) { "tailles différentes" }
-                val size = minOf(768, fa.width, fa.height) / 2 * 2
-                Quality.perceived(listOf(center(fa, size)), listOf(center(fb, size)), size)
-            }
-        } finally {
-            ra.release()
-            rb.release()
+        // One video at a time: two open 4K decoders compete for the same hardware.
+        val before = frames(a, durationMs)
+        val after = frames(b, durationMs)
+        val common = before.keys.intersect(after.keys)
+        check(common.isNotEmpty()) { "aucune image commune lisible (${before.size} et ${after.size} sur ${SAMPLES.size})" }
+        return common.minOf { at ->
+            val fa = before.getValue(at)
+            val fb = after.getValue(at)
+            check(fa.size == fb.size) { "tailles différentes" }
+            Quality.perceived(listOf(fa), listOf(fb), sqrt(fa.size.toDouble()).toInt())
         }
+    }
+
+    /** Center of the readable frames, by position. Android sometimes fails to decode one: the others are enough. */
+    private fun frames(uri: Uri, durationMs: Long): Map<Double, IntArray> {
+        val found = HashMap<Double, IntArray>()
+        for (at in SAMPLES) {
+            val r = MediaMetadataRetriever()
+            try {
+                r.setDataSource(context, uri)
+                val frame = r.getFrameAtTime((durationMs * 1000 * at).toLong(), MediaMetadataRetriever.OPTION_CLOSEST)
+                if (frame == null) Log.w("Essai", "No frame at $at") else {
+                    found[at] = center(frame, minOf(768, frame.width, frame.height) / 2 * 2)
+                }
+            } finally {
+                r.release()
+            }
+        }
+        return found
     }
 
     private fun center(frame: Bitmap, size: Int): IntArray {
@@ -220,6 +229,8 @@ class VideoCompressor(private val context: Context, private val library: Library
     }
 
     companion object {
+        private val SAMPLES = listOf(0.1, 0.3, 0.5, 0.7, 0.9)
+
         /** Seul un encodeur matériel est assez rapide pour être utile. */
         fun hasHardwareEncoder(codec: Codec) = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.any { info ->
             info.isEncoder && info.isHardwareAccelerated && info.supportedTypes.any { it.equals(codec.mime, true) }

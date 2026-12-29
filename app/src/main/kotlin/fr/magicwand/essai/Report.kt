@@ -36,7 +36,7 @@ fun report(outcomes: List<Outcome>, level: Level): String = buildString {
     }
 }
 
-object BuildInfo { const val VERSION = "0.3" }
+object BuildInfo { const val VERSION = "0.3.1" }
 
 /** Limite choisie à l'œil pour une photo. Sert à caler la mesure de fidélité sur un vrai regard. */
 class EyeChoice(val size: Long, val image: Long, val chosenImage: Long, val quality: Int, val fidelity: Double, val autoQuality: Int)

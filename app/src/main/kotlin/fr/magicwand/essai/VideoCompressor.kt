@@ -2,7 +2,6 @@ package fr.magicwand.essai
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.media.MediaCodecInfo
 import android.media.MediaCodecList
 import android.media.MediaExtractor
 import android.media.MediaFormat
@@ -45,7 +44,7 @@ class VideoCompressor(private val context: Context, private val library: Library
         val fps: Double, val date: String?, val location: String?, val transfer: String?, val hasAudio: Boolean,
     )
 
-    suspend fun compress(media: Media, level: Level, codec: Codec, constantBitrate: Boolean = false, progress: (Float) -> Unit): Outcome {
+    suspend fun compress(media: Media, level: Level, codec: Codec, progress: (Float) -> Unit): Outcome {
         val start = SystemClock.elapsedRealtime()
         val source = library.original(media.uri)
         val before = withContext(Dispatchers.IO) { info(source) }
@@ -54,7 +53,7 @@ class VideoCompressor(private val context: Context, private val library: Library
 
         val temp = withContext(Dispatchers.IO) { library.tempFile() }
         try {
-            val export = export(source, temp, target, codec, constantBitrate, before.location, progress)
+            val export = export(source, temp, target, codec, before.location, progress)
             // Media3 réduit la définition sans prévenir quand l'encodeur ne gère pas celle d'origine.
             val encoded = withContext(Dispatchers.IO) { info(Uri.fromFile(temp)) }
             if (display(encoded) != display(before)) {
@@ -88,11 +87,10 @@ class VideoCompressor(private val context: Context, private val library: Library
     }
 
     private suspend fun export(
-        source: Uri, output: File, bitrate: Int, codec: Codec, constantBitrate: Boolean, location: String?, progress: (Float) -> Unit,
+        source: Uri, output: File, bitrate: Int, codec: Codec, location: String?, progress: (Float) -> Unit,
     ): ExportResult = withContext(Dispatchers.Main) {
         coroutineScope {
-            val settings = VideoEncoderSettings.Builder().setBitrate(bitrate)
-                .apply { if (constantBitrate) setBitrateMode(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR) }.build()
+            val settings = VideoEncoderSettings.Builder().setBitrate(bitrate).build()
             val place = location?.let(::parseLocation)
             val muxer = InAppMp4Muxer.Factory { entries ->
                 if (place != null && entries.none { it is Mp4LocationData }) entries.add(Mp4LocationData(place.first, place.second))

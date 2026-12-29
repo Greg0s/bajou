@@ -1,6 +1,6 @@
 # Magicwand
 
-Android app (Kotlin, Jetpack Compose, Media3) that sorts and compresses a person's photos and videos. The UI and docs are in French. The repo currently holds a trial app that only writes copies.
+Android app (Kotlin, Jetpack Compose, Media3) that sorts and compresses a person's photos and videos. The UI is in French. Everything else in the repo is in English: code, comments, docs, branches, commits, pull requests. Translate older French comments and docs when you touch them. The repo currently holds a trial app that only writes copies.
 
 ## Rules that must never break
 - Never modify or delete an original before its replacement has been re-read and checked.
@@ -17,3 +17,10 @@ Android app (Kotlin, Jetpack Compose, Media3) that sorts and compresses a person
 - `./gradlew :app:pixelDebugAndroidTest` needs KVM. GitHub Actions runs it on every push and prints the results in the job log.
 - Fix a bug by first adding a test that fails because of it.
 - Video encoder speed and quality can only be judged on a real phone, from the app's shared report on a release build.
+
+## Git
+- Commits: `<gitmoji> <type>(<scope>): <description>`, imperative. ✨ feat, 🐛 fix, ♻ refactor, ✅ test, 📝 docs, 🔧 chore, ⚡ perf, 👷 ci, 💄 style, 🔥 remove.
+- One logical change per commit. The body says why.
+- One branch per task from `main`, named after the subject (`feat/...`, `fix/...`), one pull request per task. Greg reviews and merges. Never push to `main` directly.
+- Never mention Claude or link to it in commits, pull requests or branch names: no co-author, session link or "Generated with" line.
+- Never commit secrets or personal media.

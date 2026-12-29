@@ -26,9 +26,9 @@ android {
     }
     buildTypes {
         release {
-            // Optimisé : les durées mesurées n'ont pas de sens sur une version debug.
-            isMinifyEnabled = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            // Sert à mesurer des durées, faussées sur une version debug. Le code n'est pas réduit :
+            // il reste identique à celui que vérifient les tests sur téléphone simulé.
+            isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("debug")
         }
     }

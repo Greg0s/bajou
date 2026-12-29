@@ -1,18 +1,14 @@
 # Magicwand
 
-Application Android pour trier, ranger et alléger ses photos et vidéos, sans perdre leur date ni leur lieu.
+Android app to sort, organise and lighten photos and videos without losing their date or location.
 
-Pour l'instant, le dépôt contient une **application d'essai**. Elle compresse des copies, sans jamais toucher aux originaux, et mesure le poids, la fidélité, la durée et les métadonnées conservées.
-
-- `core` : code sans dépendance Android. Remplacement de l'image dans un JPEG, mesure de fidélité, débit vidéo.
-- `app` : application d'essai (Compose, Media3).
+- `core`: rules without any Android dependency.
+- `trial`: trial app. It compresses copies, never touches the originals, and measures size, fidelity, duration and kept metadata.
 
 ```bash
-./gradlew :core:test                 # tests rapides
-./gradlew :app:assembleRelease       # APK optimisé, à utiliser pour mesurer des durées
+./gradlew :core:test                    # fast tests
+./gradlew :trial:assembleRelease        # optimised APK, the one to use when measuring durations
+./gradlew :trial:pixelDebugAndroidTest  # emulator tests, also run by GitHub Actions on every push
 ```
 
-Tests sur téléphone simulé (lancés aussi à chaque envoi sur GitHub, avec des captures d’écran) :
-`./gradlew :app:pixelDebugAndroidTest`
-
-La clé `app/essai.keystore` ne sert qu'aux versions d'essai. La clé du Play Store ne doit jamais être ajoutée au dépôt.
+`trial/trial.keystore` only signs test builds. The Play Store key must never be added to the repository.

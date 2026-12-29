@@ -1,4 +1,4 @@
-# Magicwand
+# Bajou
 
 Android app to sort, organise and lighten photos and videos without losing their date or location.
 

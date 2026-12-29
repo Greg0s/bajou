@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "fr.magicwand.app"
+    namespace = "fr.bajou.app"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
     defaultConfig {
-        // Provisional: the product name is not chosen. It can change freely until the first Play Store upload.
-        applicationId = "fr.magicwand.app"
+        // Final once the app is on the Play Store: an update must keep the same id.
+        applicationId = "fr.bajou.app"
         minSdk = 31
         targetSdk = 36
         versionCode = 1

@@ -15,5 +15,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "magicwand"
+rootProject.name = "bajou"
 include(":core", ":data", ":app", ":trial")

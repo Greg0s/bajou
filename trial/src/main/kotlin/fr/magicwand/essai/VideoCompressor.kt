@@ -22,7 +22,7 @@ import androidx.media3.transformer.InAppMp4Muxer
 import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
-import fr.magicwand.core.Quality
+import fr.bajou.core.Quality
 import java.io.File
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException

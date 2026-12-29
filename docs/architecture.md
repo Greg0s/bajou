@@ -41,4 +41,4 @@ A sorted month is saved, because it must stay sorted when a photo is added to it
 - **Room 3** with the system's SQLite. Schemas are committed in `data/schemas`; any change needs a migration and its test.
 - **No dependency injection library**: `Services` is one small class. Reconsider Hilt when workers or many scopes appear.
 - **No image library**: thumbnails come from Android, and `MediaImages` is easy to replace.
-- **Neutral look**: the design is not settled. Colors live in `ui/Theme.kt`, texts and the provisional name in `strings.xml`.
+- **Neutral look**: the design is not settled. Colors live in `ui/Theme.kt`, texts and the name in `strings.xml`.

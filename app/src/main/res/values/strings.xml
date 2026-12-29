@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Magicwand Essai</string>
+    <style name="Theme.Essai" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

@@ -1,0 +1,53 @@
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+}
+
+android {
+    namespace = "fr.magicwand.essai"
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
+    defaultConfig {
+        applicationId = "fr.magicwand.essai"
+        minSdk = 31
+        targetSdk = 36
+        versionCode = 1
+        versionName = "0.1-essai"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+    signingConfigs {
+        // Clé de test sans valeur, partagée pour que chaque nouvelle version d'essai
+        // s'installe par-dessus la précédente. La clé du Play Store n'ira jamais ici.
+        getByName("debug") {
+            storeFile = file("essai.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+    buildTypes {
+        release {
+            // Optimisé : les durées mesurées n'ont pas de sens sur une version debug.
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+    buildFeatures { compose = true }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation(project(":core"))
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.ui)
+    implementation(libs.compose.material3)
+    implementation(libs.activity.compose)
+    implementation(libs.media3.transformer)
+    implementation(libs.media3.muxer)
+    implementation(libs.exifinterface)
+    androidTestImplementation(libs.test.runner)
+    androidTestImplementation(libs.test.junit)
+}

@@ -9,12 +9,12 @@ Android app (Kotlin, Jetpack Compose, Media3) that sorts and compresses a person
 
 ## Layout
 - `core`: pure Kotlin, no Android imports. Put every rule that can be tested without a phone here.
-- `app`: Android code and screens. `app/src/androidTest` runs against the real MediaStore.
+- `trial`: trial app that measures compression on copies (package `fr.magicwand.essai`). `trial/src/androidTest` runs against the real MediaStore.
 
 ## Checks
 - `./gradlew :core:test` after any change in `core` (seconds).
-- `./gradlew :app:lintDebug :app:assembleRelease` before pushing.
-- `./gradlew :app:pixelDebugAndroidTest` needs KVM. GitHub Actions runs it on every push and prints the results in the job log.
+- `./gradlew :trial:lintDebug :trial:assembleRelease` before pushing.
+- `./gradlew :trial:pixelDebugAndroidTest` needs KVM. GitHub Actions runs it on every push and prints the results in the job log.
 - Fix a bug by first adding a test that fails because of it.
 - On a phone plugged in by USB, `adb shell am start -n fr.magicwand.essai/.BenchActivity` measures every setting on the phone's `magicwand-test` folders. Results land in `Android/data/fr.magicwand.essai/files/bench`; `report.txt` ends with `DONE`.
 - Video encoder speed and quality can only be judged on a real phone, from the app's shared report on a release build.

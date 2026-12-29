@@ -15,10 +15,10 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
-        // Clé de test sans valeur, partagée pour que chaque nouvelle version d'essai
-        // s'installe par-dessus la précédente. La clé du Play Store n'ira jamais ici.
+        // Worthless test key, shared so that each new trial build installs over the previous one.
+        // The Play Store key must never be here.
         getByName("debug") {
-            storeFile = file("essai.keystore")
+            storeFile = file("trial.keystore")
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"
@@ -26,8 +26,8 @@ android {
     }
     buildTypes {
         release {
-            // Sert à mesurer des durées, faussées sur une version debug. Le code n'est pas réduit :
-            // il reste identique à celui que vérifient les tests sur téléphone simulé.
+            // Used to measure durations, which a debug build distorts. The code is not shrunk:
+            // it stays identical to the one checked on the emulator.
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("debug")
         }

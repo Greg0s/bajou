@@ -1,7 +1,7 @@
 pluginManagement {
     repositories {
         google()
-        // Miroir officiel de Maven Central tenu par Google (évite les limites de débit).
+        // Official Google mirror of Maven Central: avoids its rate limits.
         maven("https://maven-central.storage-download.googleapis.com/maven2/")
         mavenCentral()
         gradlePluginPortal()
@@ -16,4 +16,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "magicwand"
-include(":core", ":app")
+include(":core", ":trial")

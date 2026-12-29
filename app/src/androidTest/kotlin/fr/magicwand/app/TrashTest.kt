@@ -37,6 +37,7 @@ class TrashTest {
     @get:Rule(order = 0) val permissions: GrantPermissionRule = GrantPermissionRule.grant(
         Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.ACCESS_MEDIA_LOCATION,
     )
+    @get:Rule(order = 0) val captures = Captures()
     @get:Rule(order = 1) val screen = createEmptyComposeRule()
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -78,7 +79,7 @@ class TrashTest {
         addPhoto("trash-test-2.jpg")
         ActivityScenario.launch(MainActivity::class.java).use {
             tap("Trier les photos")
-            waitFor("1 sur 2"); capture("app-1-sort")
+            waitFor("1 sur 2"); captures.take("app-1-sort")
             tap("Jeter")
             waitFor("2 sur 2"); tap("Garder")
             waitFor("C’est trié")
@@ -87,20 +88,19 @@ class TrashTest {
             tap("Vérifier avant de jeter")
             tap("Mettre 1 élément à la corbeille")
             answerSystem("button2")
-            waitFor("Mettre 1 élément à la corbeille"); capture("app-2-review")
+            waitFor("Mettre 1 élément à la corbeille"); captures.take("app-2-review")
             assertEquals("refused by the person", listOf(false, false), photos().values.toList())
 
             tap("Mettre 1 élément à la corbeille")
             answerSystem("button1")
-            waitFor("1 élément est dans la corbeille"); capture("app-3-trashed")
+            waitFor("1 élément est dans la corbeille"); captures.take("app-3-trashed")
             assertEquals(listOf(false, true), photos().values.sorted())
             tap("Terminer")
-            capture("app-4-home")
-            waitFor("Tout est trié")
+            waitFor("Tout est trié"); captures.take("app-4-home")
 
             Thread.sleep(2_000) // Every reading is over: only an announcement from Android can bring the next photo.
             addPhoto("trash-test-3.jpg")
-            waitFor("Trier les photos")
+            waitFor("Trier les photos"); captures.take("app-5-new-photo")
         }
         val kept = photos().filterValues { !it }.keys.first()
         val now = context.contentResolver.openInputStream(MediaStore.setRequireOriginal(kept))!!.use { it.readBytes() }

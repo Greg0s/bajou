@@ -10,10 +10,20 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
+import android.app.Activity
+import android.app.PendingIntent
+import android.content.Intent
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.core.app.ActivityOptionsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.magicwand.app.ui.AppTheme
 import fr.magicwand.app.ui.Navigation
+import fr.magicwand.core.media.MediaItem
 import fr.magicwand.core.testing.FakeDecisionStore
 import fr.magicwand.core.testing.FakeMediaLibrary
 import fr.magicwand.core.testing.photo
@@ -39,8 +49,23 @@ class SortingFlowTest {
     private val store = FakeDecisionStore()
     private val verdicts get() = store.history.value.verdicts
 
+    /** Answers for the system trash: the files leave the library, as if the person had accepted. */
+    private val system = object : ActivityResultRegistryOwner {
+        override val activityResultRegistry = object : ActivityResultRegistry() {
+            override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {
+                library.remove(*requested.toTypedArray())
+                dispatchResult(requestCode, Activity.RESULT_OK, null)
+            }
+        }
+    }
+    private var requested = emptyList<MediaItem>()
+
     private fun start() = compose.setContent {
-        AppTheme { Navigation(Services(library, store, drawnImages) { error("The system trash is only tested on a device") }, false) {} }
+        val services = Services(library, store, drawnImages) { items ->
+            requested = items
+            PendingIntent.getActivity(compose.activity, 0, Intent(), PendingIntent.FLAG_IMMUTABLE).intentSender
+        }
+        CompositionLocalProvider(LocalActivityResultRegistryOwner provides system) { AppTheme { Navigation(services, false) {} } }
     }
     private fun tap(text: String) = compose.onNodeWithText(text).performClick()
     private fun picture(day: Int) = compose.onNodeWithContentDescription("Photo du $day août 2026")
@@ -66,6 +91,22 @@ class SortingFlowTest {
         compose.onNodeWithContentDescription("Retour").performClick()
         waitFor("Vérifier 1 élément à jeter")
         compose.onNodeWithText("1 mois déjà trié").assertExists()
+    }
+
+    @Test fun homeIsCalmOnceTheTrashIsConfirmed() {
+        start()
+        waitFor("Trier les photos d’août 2026")
+        tap("Trier les photos d’août 2026")
+        waitFor("1 sur 3")
+        tap("Jeter"); waitFor("2 sur 3")
+        tap("Garder"); waitFor("3 sur 3")
+        tap("Garder"); waitFor("C’est trié")
+        tap("Vérifier avant de jeter"); waitFor("Mettre 1 élément à la corbeille")
+        tap("Mettre 1 élément à la corbeille")
+        waitFor("1 élément est dans la corbeille. Tu peux le récupérer pendant 30 jours.")
+        assertEquals(listOf(first), requested)
+        tap("Terminer")
+        waitFor("Tout est trié. Il n’y a rien à faire pour l’instant.")
     }
 
     @Test fun aShortSwipeDecidesNothing() {

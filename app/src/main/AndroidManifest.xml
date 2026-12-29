@@ -21,5 +21,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Only adb holds DUMP: no other app can start the measurements. -->
+        <activity
+            android:name=".BenchActivity"
+            android:exported="true"
+            android:permission="android.permission.DUMP"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density|keyboardHidden" />
     </application>
 </manifest>

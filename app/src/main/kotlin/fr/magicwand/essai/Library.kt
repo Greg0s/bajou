@@ -50,7 +50,8 @@ class SkipException(message: String, val notes: List<String> = emptyList()) : Ex
 class Library(private val context: Context) {
     private val resolver = context.contentResolver
 
-    fun recent(video: Boolean, limit: Int = 400): List<Media> {
+    /** Most recent files first, without the app's own copies. [folder] keeps only the files of that folder. */
+    fun recent(video: Boolean, limit: Int = 400, folder: String? = null): List<Media> {
         val base = if (video) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
         val columns = arrayOf(
             MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.SIZE,
@@ -58,7 +59,8 @@ class Library(private val context: Context) {
         )
         val found = ArrayList<Media>()
         resolver.query(
-            base, columns, "${MediaStore.MediaColumns.RELATIVE_PATH} NOT LIKE ?", arrayOf("%$FOLDER%"),
+            base, columns, "${MediaStore.MediaColumns.RELATIVE_PATH} NOT LIKE ? AND ${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?",
+            arrayOf("%$FOLDER%", if (folder == null) "%" else "%/$folder/"),
             "${MediaStore.MediaColumns.DATE_ADDED} DESC",
         )?.use { c ->
             while (c.moveToNext() && found.size < limit) {

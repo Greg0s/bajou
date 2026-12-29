@@ -65,7 +65,7 @@ class EssaiModel : ViewModel() {
     var level by mutableStateOf(Level.Optimal)
     var keepMotion by mutableStateOf(true)
     var eyeTest by mutableStateOf(false)
-    var codec by mutableStateOf(Codec.Hevc)
+    var codec by mutableStateOf(if (VideoCompressor.hasHardwareEncoder(Codec.Av1)) Codec.Av1 else Codec.Hevc)
     var outcomes by mutableStateOf<List<Outcome>>(emptyList())
     var total by mutableIntStateOf(0)
     var current by mutableStateOf<Media?>(null)
@@ -205,7 +205,7 @@ private fun Picker(model: EssaiModel, library: Library) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (l in Level.entries) FilterChip(model.level == l, { model.level = l }, { Text(l.label) })
                     if (model.video && av1) FilterChip(
-                        model.codec == Codec.Av1, { model.codec = if (model.codec == Codec.Av1) Codec.Hevc else Codec.Av1 }, { Text("Tester AV1") },
+                        model.codec == Codec.Av1, { model.codec = if (model.codec == Codec.Av1) Codec.Hevc else Codec.Av1 }, { Text("AV1") },
                     )
                 }
                 if (!model.video) Row(verticalAlignment = Alignment.CenterVertically) {

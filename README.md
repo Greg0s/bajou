@@ -12,7 +12,7 @@ Pour l'instant, le dépôt contient une **application d'essai**. Elle compresse 
 ./gradlew :app:assembleRelease       # APK optimisé, à utiliser pour mesurer des durées
 ```
 
-Tests sur appareil ou émulateur : installer les deux APK de debug avec `adb install -g`, puis
-`adb shell am instrument -w fr.magicwand.essai.test/androidx.test.runner.AndroidJUnitRunner`.
+Tests sur téléphone simulé (lancés aussi à chaque envoi sur GitHub, avec des captures d’écran) :
+`./gradlew :app:pixelDebugAndroidTest`
 
 La clé `app/essai.keystore` ne sert qu'aux versions d'essai. La clé du Play Store ne doit jamais être ajoutée au dépôt.

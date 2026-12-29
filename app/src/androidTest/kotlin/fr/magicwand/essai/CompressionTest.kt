@@ -1,37 +1,25 @@
 package fr.magicwand.essai
 
-import android.content.ContentValues
 import android.graphics.BitmapFactory
 import android.os.Build
-import android.provider.MediaStore
 import android.util.Log
 import androidx.exifinterface.media.ExifInterface
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Passe de vrais fichiers dans la vraie photothèque Android. À installer avec `adb install -g`. */
+/** Passe de vrais fichiers dans la vraie photothèque Android. */
 @RunWith(AndroidJUnit4::class)
 class CompressionTest {
+    @get:Rule val permissions = grantMedia()
+
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
     private val library = Library(context)
-
-    private fun add(asset: String, video: Boolean): Media {
-        val bytes = instrumentation.context.assets.open(asset).use { it.readBytes() }
-        val base = if (video) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
-        val mime = if (video) "video/mp4" else "image/jpeg"
-        val name = "test-${System.nanoTime()}-$asset"
-        val uri = context.contentResolver.insert(base, ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, name)
-            put(MediaStore.MediaColumns.MIME_TYPE, mime)
-        })!!
-        context.contentResolver.openOutputStream(uri)!!.use { it.write(bytes) }
-        return Media(uri, name, bytes.size.toLong(), mime, video, 0)
-    }
 
     private fun verify(o: Outcome) {
         Log.i("Essai", report(listOf(o), Level.Optimal))
@@ -42,7 +30,7 @@ class CompressionTest {
     }
 
     @Test fun photo() {
-        val source = add("photo.jpg", false)
+        val source = addMedia("photo.jpg", false)
         val original = library.open(source.uri).use { it.readBytes() }
         val o = PhotoCompressor(library).compress(source, Level.Optimal)
         verify(o)
@@ -58,7 +46,7 @@ class CompressionTest {
     }
 
     @Test fun video() = runBlocking {
-        val source = add("video.mp4", true)
+        val source = addMedia("video.mp4", true)
         val original = library.open(source.uri).use { it.readBytes() }
         val o = VideoCompressor(context, library).compress(source, Level.Optimal, Codec.Hevc) {}
         verify(o)

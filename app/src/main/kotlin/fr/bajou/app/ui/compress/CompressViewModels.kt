@@ -11,7 +11,9 @@ import fr.bajou.core.compress.Preset
 import fr.bajou.core.compress.SkipReason
 import fr.bajou.core.compress.SkippedException
 import fr.bajou.core.compress.compressible
+import fr.bajou.core.compress.Lightening
 import fr.bajou.core.compress.estimate
+import fr.bajou.core.compress.lightenings
 import fr.bajou.core.compress.examples
 import fr.bajou.core.compress.plan
 import fr.bajou.core.media.MediaItem
@@ -42,7 +44,13 @@ import kotlinx.coroutines.withContext
 data class PresetChoice(val preset: Preset, val plan: CompressionPlan)
 
 /** [before] is the weight of every file that at least one preset can lighten, so that presets compare on the same base. */
-data class ChoiceState(val presets: List<PresetChoice>, val chosen: PresetChoice, val before: Long) {
+data class ChoiceState(
+    val presets: List<PresetChoice>, val chosen: PresetChoice, val before: Long,
+    /** Files that would get lighter, picked or not. */
+    val offered: List<Lightening> = emptyList(),
+    /** Whether the person picked files, instead of taking them all. */
+    val picked: Boolean = false,
+) {
     fun after(choice: PresetChoice) = before - choice.plan.gain
 }
 
@@ -60,12 +68,19 @@ class CompressViewModel(services: Services, private val ids: Set<Long>?) : ViewM
 
     val work = compression.job.state
 
+    /** The files the person wants to compress, null for all of them. */
+    private val picked = MutableStateFlow<Set<Long>?>(null)
+
+    /** The choice being made on the screen that lists the files, null outside of it. */
+    val picking = MutableStateFlow<Set<Long>?>(null)
+
     /** Null while the library is being read. */
-    val choice = combine(candidates(services), compression.store.presets, compression.store.chosen) { all, mine, chosen ->
-        val items = if (ids == null) all else all.filter { it.id in ids }
+    val choice = combine(candidates(services), compression.store.presets, compression.store.chosen, picked) { all, mine, chosen, picked ->
+        val offered = if (ids == null) all else all.filter { it.id in ids }
+        val items = if (picked == null) offered else offered.filter { it.id in picked }
         val choices = (Preset.builtIn + mine).map { PresetChoice(it, plan(items, it.settings, emptySet())) }
         val worth = choices.flatMapTo(HashSet()) { it.plan.items }
-        ChoiceState(choices, choices.firstOrNull { it.preset.id == chosen.id } ?: choices.first(), worth.sumOf { it.sizeBytes })
+        ChoiceState(choices, choices.firstOrNull { it.preset.id == chosen.id } ?: choices.first(), worth.sumOf { it.sizeBytes }, lightenings(offered, chosen.settings), picked != null)
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** The room behind the result, as sorted as the phone is. Null while the library is being read. */
@@ -86,6 +101,18 @@ class CompressViewModel(services: Services, private val ids: Set<Long>?) : ViewM
             work.map { it?.running }.distinctUntilChanged().collect { keptBytes.value = compression.replacer.keptBytes() }
         }
     }
+
+    /** Starts empty rather than full: someone who picks wants a few files, and one tap takes them all. */
+    fun openPicking() { picking.value = picked.value ?: emptySet() }
+    fun pick(files: Set<Long>) { picking.value = files }
+    fun cancelPicking() { picking.value = null }
+    fun keepPicking() {
+        val files = picking.value ?: return
+        val all = choice.value?.offered.orEmpty().all { it.item.id in files }
+        picked.value = files.takeIf { it.isNotEmpty() && !all }
+        picking.value = null
+    }
+    fun pickAll() { picked.value = null }
 
     fun choose(preset: Preset) { viewModelScope.launch { compression.store.choose(preset.id) } }
     fun delete(preset: Preset) { viewModelScope.launch { compression.store.deletePreset(preset.id) } }
@@ -120,6 +147,7 @@ class CompressViewModel(services: Services, private val ids: Set<Long>?) : ViewM
         val items = choice.plan.items.take(allowed)
         val plan = CompressionPlan(items, items.sumOf { it.sizeBytes }, items.sumOf { estimate(it, choice.preset.settings).bytes })
         compression.start(plan, choice.preset.settings)
+        picked.value = null
     }
 }
 

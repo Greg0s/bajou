@@ -28,6 +28,39 @@
     <string name="preset_video_optimal">%1$s, même définition, mêmes images par seconde</string>
     <string name="preset_video_light">%1$s, même définition, débit réduit de 40 %%</string>
 
+    <plurals name="pick_everything">
+        <item quantity="one">%1$s fichier à alléger</item>
+        <item quantity="other">%1$s fichiers à alléger</item>
+    </plurals>
+    <string name="pick_or_some">Tout ce qui peut s’alléger</string>
+    <string name="pick_only_these">Le reste ne sera pas touché</string>
+    <string name="pick_open">Choisir</string>
+    <string name="pick_change">Modifier</string>
+    <string name="pick_take_all">Tout</string>
+    <string name="pick_title">Quoi alléger ?</string>
+    <string name="pick_all">Tout choisir</string>
+    <string name="pick_none">Aucun</string>
+    <string name="pick_kind">Type</string>
+    <string name="pick_kind_all">Tout</string>
+    <string name="pick_order">Classement</string>
+    <string name="pick_by_month">Par mois</string>
+    <string name="pick_by_folder">Par dossier</string>
+    <string name="pick_heaviest">Plus gros gains</string>
+    <string name="pick_group">Choisir tout : %1$s</string>
+    <string name="pick_folded">Replié</string>
+    <string name="pick_unfolded">Déplié</string>
+    <string name="pick_gain">−%1$s</string>
+    <string name="pick_hint">Seuls les fichiers qui peuvent s’alléger sont affichés. Gains estimés.</string>
+    <string name="pick_nothing">Choisis au moins un fichier</string>
+    <plurals name="pick_keep">
+        <item quantity="one">Prendre %1$s fichier</item>
+        <item quantity="other">Prendre %1$s fichiers</item>
+    </plurals>
+    <string name="pick_keep_gain">, gagner %1$s</string>
+    <plurals name="pick_done">
+        <item quantity="one">%1$s fichier choisi</item>
+        <item quantity="other">%1$s fichiers choisis</item>
+    </plurals>
     <string name="see_effect">Voir l’effet</string>
     <string name="pro_mode">Mode pro</string>
     <string name="see">Voir</string>

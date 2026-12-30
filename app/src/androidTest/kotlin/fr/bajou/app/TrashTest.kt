@@ -78,6 +78,8 @@ class TrashTest {
         addPhoto("trash-test-1.jpg")
         addPhoto("trash-test-2.jpg")
         ActivityScenario.launch(MainActivity::class.java).use {
+            // Android announces both photos one after the other, and a lot is fixed when it opens.
+            waitFor("2 à trier")
             tap("Trier les photos")
             waitFor("1 sur 2"); captures.take("app-1-sort")
             tap("Jeter")

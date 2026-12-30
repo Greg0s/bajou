@@ -3,6 +3,7 @@ package fr.bajou.app
 import android.Manifest
 import android.media.MediaScannerConnection
 import android.os.ParcelFileDescriptor
+import android.provider.MediaStore
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -20,6 +21,7 @@ import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -42,7 +44,7 @@ class ChooseTest {
     private fun shell(command: String) =
         ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use { it.readBytes() }
 
-    /** Tells Android that files appeared or left, and waits until it knows. */
+    /** Tells Android about new files, and waits until it knows. */
     private fun scan(names: List<String>) {
         val scanned = CountDownLatch(names.size)
         MediaScannerConnection.scanFile(context, names.map { "$folder/$it.jpg" }.toTypedArray(), null) { _, _ -> scanned.countDown() }
@@ -60,8 +62,17 @@ class ChooseTest {
 
     /** The other tests count the photos of the phone. */
     @After fun removePhotos() {
+        for (id in indexed()) shell("content delete --uri content://media/external/images/media/$id")
         shell("rm -r $folder")
-        scan(Pictures.solo + Pictures.family)
+        assertEquals("photos left behind", emptyList<Long>(), indexed())
+    }
+
+    private fun indexed(): List<Long> {
+        val images = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+        val here = "${MediaStore.MediaColumns.RELATIVE_PATH} = 'DCIM/Choose/'"
+        return context.contentResolver.query(images, arrayOf(MediaStore.MediaColumns._ID), here, null, null)!!.use { c ->
+            buildList { while (c.moveToNext()) add(c.getLong(0)) }
+        }
     }
 
     private fun waitFor(text: String) = screen.waitUntilAtLeastOneExists(hasText(text, substring = true), 30_000)

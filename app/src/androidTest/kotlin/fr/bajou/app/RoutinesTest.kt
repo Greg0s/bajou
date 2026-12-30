@@ -134,7 +134,7 @@ class RoutinesTest {
 
     @Test fun theReminderCountsWhatIsLeftToSort() {
         addPhoto()
-        routines.turn(Routine.Sunday, true)
+        routines.turn(Routine.Weekly, true)
         app.sendBroadcast(Intent(app, RoutineReceiver::class.java).setAction(RoutineScheduler.REMIND))
         await("the reminder") { texts().any { "à trier" in it } }
     }

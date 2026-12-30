@@ -3,13 +3,18 @@
     <string name="routines_title">Pendant que tu dors</string>
     <string name="routines_tile_none">Aucune active</string>
     <string name="routines_tile_night">Chaque nuit</string>
-    <string name="routines_tile_sunday">Dimanche, 21 h</string>
+    <string name="routines_tile_weekly">%1$s, %2$s</string>
     <string name="routines_tile_right_after">Après tes photos</string>
     <string name="routines_tile_gained">%1$s gagnés</string>
     <string name="routine_night">Alléger la nuit</string>
     <string name="routine_night_text">Les fichiers de plus de 30 jours, quand le téléphone charge.</string>
-    <string name="routine_sunday">Le petit tri du dimanche</string>
-    <string name="routine_sunday_text">Un rappel vers 21 h, seulement s’il y a quelque chose à trier.</string>
+    <string name="routine_weekly">Le petit tri de la semaine</string>
+    <string name="routine_weekly_text">Un rappel par semaine, seulement s’il y a quelque chose à trier.</string>
+    <string name="weekly_at">%1$s vers %2$s</string>
+    <string name="weekly_change">Changer le jour et l’heure</string>
+    <string name="weekly_title">Quand te le rappeler ?</string>
+    <string name="weekly_about">%1$s vers %2$s. Android peut décaler un peu le rappel.</string>
+    <string name="weekly_save">Enregistrer</string>
     <string name="routine_right_after">Alléger aussitôt</string>
     <string name="routine_right_after_text">Une notification peu après tes photos. Un appui, et c’est fait.</string>
     <plurals name="routines_last_night">
@@ -25,7 +30,7 @@
     <string name="ask_notifications_text">Cette routine passe par une notification. Tu peux les activer dans les réglages d’Android.</string>
     <string name="ask_open_settings">Ouvrir les réglages</string>
 
-    <string name="notice_sort_title">Le petit tri du dimanche</string>
+    <string name="notice_sort_title">Le petit tri de la semaine</string>
     <plurals name="notice_sort">
         <item quantity="one">%1$s élément à trier, quand tu veux.</item>
         <item quantity="other">%1$s éléments à trier, quand tu veux.</item>

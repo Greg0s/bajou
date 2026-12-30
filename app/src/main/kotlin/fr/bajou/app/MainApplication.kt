@@ -108,7 +108,7 @@ class MainApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         // Android forgets part of the plan when the phone restarts or the app is stopped by force.
-        scope.launch { routineStore.memory.map { it.active }.distinctUntilChanged().collect(scheduler::match) }
+        scope.launch { routineStore.memory.map { it.active to it.weeklyAt }.distinctUntilChanged().collect { (active, at) -> scheduler.match(active, at) } }
     }
 
     private fun compression(library: MediaLibrary, inUse: FilesInUse): Compression {

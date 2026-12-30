@@ -18,8 +18,8 @@ enum class Routine {
     /** Compresses files older than [NIGHT_AGE] while the phone charges and nobody uses it. */
     Night,
 
-    /** Reminds the person to sort, once a week, only when something is left to sort. */
-    Sunday,
+    /** Reminds the person to sort, once a week at the moment of their choice, only when something is left to sort. */
+    Weekly,
 
     /** Offers to compress what was just shot. Android wants a tap before the app may rewrite a file it has never been allowed to touch. */
     RightAfter,
@@ -68,9 +68,10 @@ fun filesForNights(items: List<MediaItem>, settings: CompressionSettings, now: I
 fun freshPlan(items: List<MediaItem>, settings: CompressionSettings, since: Instant): CompressionPlan =
     plan(items.filter { it.folder.startsWith("DCIM/") && it.addedAt > since }, settings, emptySet())
 
-private val REMINDER_TIME: LocalTime = LocalTime.of(21, 0)
+/** When [Routine.Weekly] speaks. */
+data class WeeklyTime(val day: DayOfWeek = DayOfWeek.SUNDAY, val time: LocalTime = LocalTime.of(21, 0))
 
-fun nextReminder(now: ZonedDateTime): ZonedDateTime {
-    val sunday = now.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY)).with(REMINDER_TIME)
-    return if (sunday > now) sunday else sunday.plusWeeks(1)
+fun nextReminder(now: ZonedDateTime, at: WeeklyTime): ZonedDateTime {
+    val next = now.with(TemporalAdjusters.nextOrSame(at.day)).with(at.time)
+    return if (next > now) next else next.plusWeeks(1)
 }

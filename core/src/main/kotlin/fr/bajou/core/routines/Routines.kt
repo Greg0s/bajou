@@ -35,6 +35,7 @@ data class RoutineMemory(
     val offerSince: Instant = Instant.EPOCH,
     /** The latest file already offered by [Routine.RightAfter]. */
     val offeredUntil: Instant = Instant.EPOCH,
+    val weeklyAt: WeeklyTime = WeeklyTime(),
 )
 
 interface RoutineStore {
@@ -79,9 +80,11 @@ class Routines(
         when (routine) {
             Routine.Night -> it.copy(active = active, block = null, lastNudge = Instant.EPOCH)
             Routine.RightAfter -> it.copy(active = active, offerSince = now(), offeredUntil = Instant.EPOCH)
-            Routine.Sunday -> it.copy(active = active)
+            Routine.Weekly -> it.copy(active = active)
         }
     }
+
+    fun remindAt(at: WeeklyTime) = store.update { it.copy(weeklyAt = at) }
 
     private suspend fun settings() = compression.chosen.first().settings
 
@@ -124,8 +127,8 @@ class Routines(
         if (nudge) notices.nightBlocked(block, count)
     }
 
-    suspend fun sunday() {
-        if (Routine.Sunday !in memory.value.active) return
+    suspend fun weekly() {
+        if (Routine.Weekly !in memory.value.active) return
         val count = triage.overview.first().pendingCount
         if (count > 0) notices.somethingToSort(count)
     }

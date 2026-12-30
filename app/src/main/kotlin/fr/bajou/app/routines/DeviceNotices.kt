@@ -39,7 +39,7 @@ class DeviceNotices(private val context: Context) : Notices {
 
     private fun show(id: Int, @StringRes title: Int, text: String, target: Class<out Activity>, importance: Int = NotificationManager.IMPORTANCE_LOW) {
         // One channel per kind, so that the person can cut a single one in Android's settings. It has the name of its routine.
-        val name = when (id) { SORT -> R.string.routine_sunday; FRESH -> R.string.routine_right_after; else -> R.string.routine_night }
+        val name = when (id) { SORT -> R.string.routine_weekly; FRESH -> R.string.routine_right_after; else -> R.string.routine_night }
         manager.createNotificationChannel(NotificationChannel("routine-$id", context.getString(name), importance))
         val open = Intent(context, target).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         manager.notify(

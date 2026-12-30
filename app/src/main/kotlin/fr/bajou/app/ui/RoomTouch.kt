@@ -28,12 +28,13 @@ internal enum class Spot(val area: Rect) {
 /** How long anything keeps moving after a touch. */
 internal const val TOUCHED_SECONDS = 3.5f
 
-/** What is under the finger at [at], in pixels of the room's picture: Bajou's art, a layer or a [Spot]. The nearest to the person comes first. */
-internal fun RoomArt.touched(at: Offset, state: RoomState, photos: Int, picture: (Int) -> Bitmap): Any? {
+/** What is under the finger at [at], in pixels of the room's picture: Bajou's art, a layer or a [Spot]. The nearest to the person comes first. A frame is small: a finger beside it finds it too. */
+internal fun RoomArt.touched(at: Offset, state: RoomState, frames: Int, picture: (Int) -> Bitmap): Any? {
     val bajou = bajou(state.cheeks)
     if (solid(picture(bajou.rest), at.x - bajou.x, at.y - bajou.y)) return bajou
-    val layers = this.photos.take(state.arrivals).asReversed() + boxes.take(state.boxes).asReversed() + frames.take(photos).map { it.layer } + books.take(state.books).asReversed()
+    val layers = this.photos.take(state.arrivals).asReversed() + boxes.take(state.boxes).asReversed() + this.frames.take(frames).map { it.layer } + books.take(state.books).asReversed()
     return layers.firstOrNull { at.x >= (curtainOver(it)?.right ?: 0f) && solid(picture(it.picture), at.x - it.x, at.y - it.y) }
+        ?: this.frames.take(frames).map { it.layer to it.reach }.firstOrNull { (layer, reach) -> at.x >= (curtainOver(layer)?.right ?: 0f) && at in reach }?.first
         ?: Spot.entries.firstOrNull { (it != Spot.Bulbs || lights != null) && at in it.area }
 }
 

@@ -146,14 +146,33 @@ class SortingFlowTest {
         tap("Garder"); waitFor("2 sur 3")
         tap("Garder"); waitFor("3 sur 3")
         tap("Garder"); waitFor("Un livre de plus sur l’étagère.", "Tout l’ancien est trié : la pièce s’allume.")
-        tap("Accrocher une photo au mur"); waitFor("Choisis des photos pour ton mur")
+        tap("Terminer"); waitFor("Tout est bon.")
+        compose.onNodeWithText("Changer").assertDoesNotExist()
+
+        compose.onNodeWithContentDescription("Cadre vide").performClick()
+        waitFor("Accrocher une photo")
         picture(10).performClick()
         compose.waitForIdle()
         assertEquals(listOf(second.key), walls.hung.value)
-        picture(10).performClick()
+        compose.onNodeWithContentDescription("Fermer").performClick()
+        compose.waitForIdle()
+
+        val frame = compose.onNodeWithContentDescription("Photo du 10 août 2026, au mur")
+        frame.performClick()
+        compose.onNodeWithText("Changer").assertExists()
+        compose.waitUntil("the offer goes away on its own", PATIENCE) {
+            compose.mainClock.advanceTimeBy(1_000)
+            compose.onAllNodes(hasText("Changer")).fetchSemanticsNodes().isEmpty()
+        }
+        frame.performClick()
+        tap("Changer"); waitFor("Changer cette photo")
+        picture(20).performClick()
+        compose.waitForIdle()
+        assertEquals("only this frame changes", listOf(first.key), walls.hung.value)
+        tap("Décrocher")
         compose.waitForIdle()
         assertEquals(emptyList<Any>(), walls.hung.value)
-        tap("Terminer"); waitFor("Tout est bon.")
+        compose.onNodeWithText("Changer cette photo").assertDoesNotExist()
     }
 
     @Test fun aFeatureCanKeepTheFileAndOfferTheNextStep() {
@@ -163,7 +182,7 @@ class SortingFlowTest {
             CompositionLocalProvider(LocalMediaImages provides drawnImages) {
                 val state by screens.state.collectAsState()
                 SortScreen(
-                    LotId.Month(YearMonth.of(2026, 8)), state, screens::decide, screens::undo, {}, {}, {},
+                    LotId.Month(YearMonth.of(2026, 8)), state, screens::decide, screens::undo, {}, {},
                     whileSorting = listOf { _, keep -> Button(keep) { Text("Famille") } }, next = listOf(NextStep(R.string.compress_kept_files, R.drawable.ic_shrink) { opened = it }),
                 )
             }

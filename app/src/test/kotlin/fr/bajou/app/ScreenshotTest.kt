@@ -13,7 +13,9 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -50,6 +52,8 @@ import fr.bajou.core.compress.plan
 import fr.bajou.core.media.MediaKind
 import java.time.Duration
 import kotlinx.coroutines.runBlocking
+import fr.bajou.app.ui.FrameActions
+import fr.bajou.app.ui.FramePick
 import fr.bajou.app.ui.HomeScreen
 import fr.bajou.app.ui.HomeState
 import fr.bajou.app.ui.LocalMediaImages
@@ -59,8 +63,6 @@ import fr.bajou.app.ui.ReviewScreen
 import fr.bajou.app.ui.ReviewState
 import fr.bajou.app.ui.SortScreen
 import fr.bajou.app.ui.SortState
-import fr.bajou.app.ui.WallScreen
-import fr.bajou.app.ui.WallState
 import fr.bajou.app.ui.WelcomeScreen
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.StorageSpace
@@ -121,9 +123,15 @@ class ScreenshotTest {
         FeatureTile(R.string.routines, R.drawable.ic_clock, 1L, "Aucune active") {},
     )
 
-    @Composable private fun Home(history: TriageHistory, wall: List<MediaItem> = emptyList(), partial: Boolean = false) = HomeScreen(
-        HomeState(overview(library, history, ZoneOffset.UTC), wall, StorageSpace(118_000_000_000, 128_000_000_000)), partial, features, {}, {}, {}, {}, {},
+    @Composable private fun Home(history: TriageHistory, wall: List<MediaItem> = emptyList(), partial: Boolean = false, emptyFrame: Boolean = false, pick: FramePick? = null) = HomeScreen(
+        HomeState(overview(library, history, ZoneOffset.UTC), wall, StorageSpace(118_000_000_000, 128_000_000_000), emptyFrame, pick), partial, features, {}, {}, {}, {}, noAction,
     )
+    private val noAction = object : FrameActions {
+        override fun open(frame: Int) {}
+        override fun close() {}
+        override fun hang(item: MediaItem) {}
+        override fun takeDown(item: MediaItem) {}
+    }
 
     private fun months(vararg months: Int) = months.mapTo(HashSet()) { YearMonth.of(2026, it) }
     private fun kept(items: List<MediaItem>) = items.associate { it.key to Verdict.Keep }
@@ -133,12 +141,12 @@ class ScreenshotTest {
 
     private val sorting = SortState.Sorting(library[2], position = 3, total = 24, canUndo = true)
     @Composable private fun Sort(state: SortState = sorting) = SortScreen(
-        LotId.Month(YearMonth.of(2026, 8)), state, { _, _ -> }, {}, {}, {}, {},
+        LotId.Month(YearMonth.of(2026, 8)), state, { _, _ -> }, {}, {}, {},
         next = listOf(NextStep(R.string.compress_kept_files, R.drawable.ic_shrink) {}, NextStep(R.string.after_sorting_file, R.drawable.ic_folder) {}),
     )
 
     @Composable private fun Review(rows: List<ReviewState.Row>, trashed: Int = 0) =
-        ReviewScreen(ReviewState(rows, trashed, trashed * 4_000_000L, after, library.take(1), canHang = true), {}, {}, {}, {})
+        ReviewScreen(ReviewState(rows, trashed, trashed * 4_000_000L, after, library.take(1)), {}, {}, {})
 
     private val someDiscarded = TriageHistory(library.take(4).associate { it.key to Verdict.Discard }, setOf(YearMonth.of(2026, 5)))
 
@@ -188,7 +196,13 @@ class ScreenshotTest {
     @Test fun homeLargeText() = check("home-large-text", fontScale = 2f) { Home(someDiscarded) }
     @Test fun homeAllSorted() = check("home-all-sorted") { Home(TriageHistory(kept(library), months(*IntArray(8) { it + 1 })), library.take(3)) }
     @Test fun lots() = check("lots") { LotsScreen(overview(library, someDiscarded, ZoneOffset.UTC), {}, {}, {}) }
-    @Test fun wall() = check("wall") { WallScreen(WallState(after, library.take(2), library.take(14)), {}, {}) }
+    private val allSorted = TriageHistory(kept(library), months(*IntArray(8) { it + 1 }))
+    @Test fun frameTouched() = check("frame-touched", before = {
+        compose.onNodeWithContentDescription("Photo du 2 août 2026, au mur").performClick()
+        compose.mainClock.advanceTimeBy(500)
+    }) { Home(allSorted, library.take(2), emptyFrame = true) }
+    @Test fun frameChoices() = check("frame-choices") { Home(allSorted, library.take(2), emptyFrame = true, pick = FramePick(1, false, listOf(library[1]) + library.subList(2, 14))) }
+    @Test fun frameChoicesLargeText() = check("frame-choices-large-text", fontScale = 2f) { Home(allSorted, library.take(2), emptyFrame = true, pick = FramePick(2, true, library.subList(2, 14))) }
     @Test fun sort() = check("sort") { Sort() }
     /** The next photo is already there while the first one leaves. */
     @Test fun sortLeaving() = check("sort-leaving", before = {

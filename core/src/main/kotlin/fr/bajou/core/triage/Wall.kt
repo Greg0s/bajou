@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** Remembers which photos hang on the wall, oldest first. */
+/** Remembers which photos hang on the wall, from the first frame to the last. */
 interface WallStore {
     val hung: Flow<List<MediaKey>>
     suspend fun save(hung: List<MediaKey>)
@@ -20,24 +20,36 @@ interface WallStore {
 class Wall(private val library: MediaLibrary, private val decisions: DecisionStore, private val store: WallStore) {
     private val writes = Mutex()
 
-    /** Photos on the wall, oldest first. One that left the phone leaves its frame. */
+    /** Photos on the wall, from the first frame to the last. One that left the phone leaves its frame. */
     val photos: Flow<List<MediaItem>> = combine(library.items, store.hung) { items, hung ->
         val byKey = items.associateBy { it.key }
         hung.mapNotNull(byKey::get)
     }
 
-    /** Photos to choose from: the ones already hung, then the ones in [favored], then the latest photos kept. */
-    fun choices(favored: Set<Long>): Flow<List<MediaItem>> = combine(library.items, decisions.history, store.hung) { items, history, hung ->
-        items.filter { it.kind == MediaKind.Photo && (it.key in hung || history.verdicts[it.key] == Verdict.Keep) }
-            .sortedWith(compareByDescending<MediaItem> { it.key in hung }.thenByDescending { it.id in favored }.thenByDescending { it.takenAt })
-            .take(MAX_CHOICES)
+    /** Whether one more photo can hang: a frame is free and a kept photo is not on the wall yet. */
+    val hasRoom: Flow<Boolean> = combine(library.items, decisions.history, store.hung) { items, history, hung ->
+        val free = FRAMES - if (hung.isEmpty()) 0 else items.count { it.key in hung }
+        free > 0 && items.any { it.key !in hung && it.isKeptPhoto(history) }
     }
 
-    /** Hangs [item], or takes it down. The oldest photo makes room for a fourth one. */
-    suspend fun toggle(item: MediaItem) = writes.withLock {
-        val present = photos.first().map { it.key }
-        store.save(if (item.key in present) present - item.key else (present + item.key).takeLast(FRAMES))
+    /** Photos to choose from for one [frame]: the one it holds, then the latest photos kept. What hangs in the other frames is left out. */
+    fun choices(frame: Int): Flow<List<MediaItem>> = combine(library.items, decisions.history, photos) { items, history, photos ->
+        val held = photos.getOrNull(frame)
+        val hung = photos.mapTo(HashSet()) { it.key }
+        listOfNotNull(held) + items.filter { it.key !in hung && it.isKeptPhoto(history) }.sortedByDescending { it.takenAt }.take(MAX_CHOICES)
     }
+
+    private fun MediaItem.isKeptPhoto(history: TriageHistory) = kind == MediaKind.Photo && history.verdicts[key] == Verdict.Keep
+
+    /** Hangs [item] in [frame] instead of the photo it holds, or in the first free one. */
+    suspend fun hang(item: MediaItem, frame: Int) = writes.withLock {
+        val present = photos.first().map { it.key }
+        if (item.key in present) return@withLock
+        store.save(if (frame < present.size) present.mapIndexed { i, key -> if (i == frame) item.key else key } else (present + item.key).take(FRAMES))
+    }
+
+    /** The photos after it move up by one frame. */
+    suspend fun takeDown(item: MediaItem) = writes.withLock { store.save(photos.first().map { it.key } - item.key) }
 
     /** The same photo under a new key, after a move. */
     suspend fun follow(old: MediaKey, new: MediaKey) = writes.withLock {

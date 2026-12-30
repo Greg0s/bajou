@@ -56,6 +56,16 @@ class SeriesTest {
         override suspend fun faces(photo: MediaItem) = emptyList<Face>()
     }
 
+    /** Files copied to a phone at once share one date. Comparing 1,500 of them with each other took more than a minute. */
+    @Test(timeout = 10_000) fun aLargeCopyOfFilesIsReadQuickly() {
+        val random = java.util.Random(1)
+        val photos = List(1_500) { at(it + 1L, it / 40L) }
+        val prints = photos.associate { it.key to Thumbprint(ByteArray(16 * 16 * 3).also(random::nextBytes)) }
+        val twin = at(2_000, 38)
+        val found = series(photos + twin, prints + (twin.key to prints.getValue(photos.last().key)))
+        assertEquals(listOf(listOf(1_500L, 2_000L)), found.map { s -> s.photos.map { it.id } })
+    }
+
     @Test fun findsSeriesLatestFirstAndForgetsThoseDecided() = runBlocking {
         val solo = print("solo-open"); val family = print("fam-0")
         val old = listOf(at(1, 0), at(2, 3)); val recent = listOf(at(3, 5_000), at(4, 5_004), at(5, 5_010))

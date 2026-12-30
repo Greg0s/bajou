@@ -26,19 +26,34 @@ internal fun sittings(items: List<MediaItem>): List<List<MediaItem>> {
     return groups.filter { it.size > 1 }.asReversed()
 }
 
-/** Splits a sitting into series. A photo without a print could not be read, and joins none. */
-internal fun series(sitting: List<MediaItem>, prints: Map<MediaKey, Thumbprint>): List<Series> {
-    val open = mutableListOf<MutableList<MediaItem>>()
+/** Scenes a person goes back and forth between within a minute. */
+private const val SCENES = 8
+
+/**
+ * Splits a sitting into series. A photo without a print could not be read, and joins none.
+ * A photo is only compared with the latest [SCENES]: thousands of files copied to the phone at once share one date, and
+ * comparing each one with all the others would take minutes. [onEach] runs before each photo, to stop halfway.
+ */
+internal fun series(sitting: List<MediaItem>, prints: Map<MediaKey, Thumbprint>, onEach: () -> Unit = {}): List<Series> {
+    val all = mutableListOf<MutableList<MediaItem>>()
+    // The scene seen last comes last.
+    val open = ArrayDeque<MutableList<MediaItem>>()
     for (photo in sitting) {
+        onEach()
         val print = prints[photo.key] ?: continue
         val (home, _) = open.mapNotNull { group ->
             // The scene drifts along a long series: the latest photos say best what it looks like now.
             val likeness = group.takeLast(3).maxOf { other -> match(photo, print, other, prints.getValue(other.key)) }
             if (likeness > 0) group to likeness else null
         }.maxByOrNull { it.second } ?: (null to 0f)
-        if (home != null) home += photo else open += mutableListOf(photo)
+        val scene = home ?: mutableListOf<MediaItem>().also { all += it }
+        scene += photo
+        // By identity: comparing the contents of two lists would be long.
+        open.removeAll { it === scene }
+        open.addLast(scene)
+        if (open.size > SCENES) open.removeFirst()
     }
-    return open.filter { it.size > 1 }.map(::Series).asReversed()
+    return all.filter { it.size > 1 }.map(::Series).asReversed()
 }
 
 /** How alike two photos are, or 0 when they are not of the same series. */

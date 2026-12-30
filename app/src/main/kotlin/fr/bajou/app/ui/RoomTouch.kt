@@ -33,7 +33,7 @@ internal fun RoomArt.touched(at: Offset, state: RoomState, photos: Int, picture:
     val bajou = bajou(state.cheeks)
     if (solid(picture(bajou.rest), at.x - bajou.x, at.y - bajou.y)) return bajou
     val layers = this.photos.take(state.arrivals).asReversed() + boxes.take(state.boxes).asReversed() + frames.take(photos).map { it.layer } + books.take(state.books).asReversed()
-    return layers.firstOrNull { solid(picture(it.picture), at.x - it.x, at.y - it.y) }
+    return layers.firstOrNull { at.x >= (curtainOver(it)?.right ?: 0f) && solid(picture(it.picture), at.x - it.x, at.y - it.y) }
         ?: Spot.entries.firstOrNull { (it != Spot.Bulbs || lights != null) && at in it.area }
 }
 

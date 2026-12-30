@@ -26,8 +26,9 @@ data class RoomState(
 /** [pending] has the month of each file still to sort. */
 internal fun roomState(itemCount: Int, pending: List<YearMonth>, sortedMonths: List<YearMonth>, lots: Int): RoomState {
     val latest = sortedMonths.maxOrNull()
+    val newest = pending.maxOrNull()
     // Before any month is sorted, the latest one plays the part of what just arrived.
-    val arrivals = if (latest == null) pending.count { it == pending.max() } else pending.count { it > latest || it in sortedMonths }
+    val arrivals = if (latest == null) pending.count { it == newest } else pending.count { it > latest || it in sortedMonths }
     // Someone who starts with an old month has only "new" files after it: that is still the bulk of the work.
     val mostlyDone = pending.size * 2 <= itemCount
     return RoomState(

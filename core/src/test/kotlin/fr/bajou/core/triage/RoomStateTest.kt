@@ -47,4 +47,11 @@ class RoomStateTest {
     }
 
     @Test fun `a phone without photos is tidy`() = assertTrue(room(emptyList()).run { tidy && lit })
+
+    /** Comparing each file with all the others once kept a phone with 16,000 photos busy for seconds. */
+    @Test(timeout = 5_000) fun `a large library stays quick to read`() {
+        val month = YearMonth.of(2020, 1)
+        val pending = List(200_000) { month.plusMonths(it % 80L) }
+        assertEquals(2_500, roomState(pending.size, pending, emptyList(), 80).arrivals)
+    }
 }

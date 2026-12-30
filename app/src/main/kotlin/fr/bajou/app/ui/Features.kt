@@ -20,6 +20,7 @@ import fr.bajou.app.ui.routines.routines
 import fr.bajou.core.media.MediaItem
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onEach
 
 /**
  * The features next to sorting, in the order of their tiles on the home screen.
@@ -40,7 +41,7 @@ class Feature(
     /** Opened by the tile. */
     val route: NavKey,
     /** What is left to do, in the unit of the feature: files, series, bytes. 0 shows a check mark, null means still counting. */
-    val left: Flow<Long?>,
+    left: Flow<Long?>,
     /** The line under the label, such as "31 sans lieu" or "Tout est en ordre". */
     val describe: @Composable (left: Long) -> String,
     /** Shown under the photo while sorting, such as the folders to file it in. `keep` does the same as the "Garder" button. */
@@ -49,7 +50,12 @@ class Feature(
     val afterSorting: AfterSorting? = null,
     /** Declares every screen of the feature, one `entry<SomeRoute> { }` each. */
     val screens: EntryProviderScope<NavKey>.(Navigator) -> Unit,
-)
+) {
+    /** Shown at once when the person comes back to the home screen, until it is counted again. */
+    var lastLeft: Long? = null
+        private set
+    val left: Flow<Long?> = left.onEach { lastLeft = it }
+}
 
 typealias SortingExtra = @Composable (item: MediaItem, keep: () -> Unit) -> Unit
 

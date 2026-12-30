@@ -46,7 +46,7 @@ internal val dayRoom = RoomArt(
         Layer(R.drawable.room_day_photo_6, 375f, 1585f),
     ),
     frames = listOf(
-        FrameLayer(Layer(R.drawable.room_day_frame_0, 688f, 788f), floatArrayOf(678.8f, 813.6f, 806.1f, 814.3f, 804.7f, 980.9f, 678.8f, 979.7f)),
+        FrameLayer(Layer(R.drawable.room_day_frame_0, 651f, 788f), floatArrayOf(678.8f, 813.6f, 806.1f, 814.3f, 804.7f, 980.9f, 678.8f, 979.7f)),
         FrameLayer(Layer(R.drawable.room_day_frame_1, 841f, 790f), floatArrayOf(859.6f, 804.8f, 963.1f, 805.4f, 960.6f, 940.4f, 858f, 939.5f)),
         FrameLayer(Layer(R.drawable.room_day_frame_2, 979f, 827f), floatArrayOf(1003.7f, 851.1f, 1095.1f, 851.7f, 1091.8f, 970.1f, 1001.2f, 969.2f)),
     ),
@@ -100,7 +100,7 @@ internal val eveningRoom = RoomArt(
         Layer(R.drawable.room_evening_photo_6, 418f, 1585f),
     ),
     frames = listOf(
-        FrameLayer(Layer(R.drawable.room_evening_frame_0, 688f, 783f), floatArrayOf(678.8f, 813.6f, 806.1f, 814.3f, 804.7f, 980.9f, 678.8f, 979.7f)),
+        FrameLayer(Layer(R.drawable.room_evening_frame_0, 630f, 783f), floatArrayOf(678.8f, 813.6f, 806.1f, 814.3f, 804.7f, 980.9f, 678.8f, 979.7f)),
         FrameLayer(Layer(R.drawable.room_evening_frame_1, 845f, 786f), floatArrayOf(859.6f, 804.8f, 963.1f, 805.4f, 960.6f, 940.4f, 858f, 939.5f)),
         FrameLayer(Layer(R.drawable.room_evening_frame_2, 974f, 835f), floatArrayOf(1003.7f, 851.1f, 1095.1f, 851.7f, 1091.8f, 970.1f, 1001.2f, 969.2f)),
     ),

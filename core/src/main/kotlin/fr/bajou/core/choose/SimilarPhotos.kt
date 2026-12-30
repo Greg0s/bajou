@@ -9,6 +9,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
@@ -49,6 +51,7 @@ class SimilarPhotos(overview: Flow<Overview>, private val reader: PhotoReader) {
         .transformLatest { sittings ->
             val series = mutableListOf<Series>()
             var emitted = -1
+            val context = currentCoroutineContext()
             for (sitting in sittings) {
                 val keys = sitting.map { it.key }
                 val before = known[keys]
@@ -60,7 +63,7 @@ class SimilarPhotos(overview: Flow<Overview>, private val reader: PhotoReader) {
                 // The items are looked up again: a file may have changed size since.
                 val current = sitting.associateBy { it.key }
                 series += before?.map { old -> Series(old.keys.map(current::getValue)) }
-                    ?: series(sitting, reader.prints(sitting)).also { known[keys] = it }
+                    ?: series(sitting, reader.prints(sitting)) { context.ensureActive() }.also { known[keys] = it }
             }
             emit(SeriesFound(series.toList(), searching = false))
         }.flowOn(Dispatchers.Default)

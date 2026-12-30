@@ -76,6 +76,9 @@ internal class RoomArt(
     /** What must stay visible at the top: the string of lights, or by day the curtains. */
     val highest get() = if (lights != null) top else curtains.minOf { it.top } - 30
 
+    /** The curtain that hides the left of [layer], when there is one. Its edge stays still when the curtain sways. */
+    fun curtainOver(layer: Layer) = curtains.firstOrNull { layer.x > it.left && layer.x < it.right }
+
     fun bajou(cheeks: Cheeks) = bajou[cheeks] ?: bajou.values.first()
 }
 
@@ -176,7 +179,7 @@ private fun appearing(layers: List<Layer>, count: Int): Appearing {
 }
 
 /** Draws the room in the pixels of its picture. Keeps its buffers: it works for each frame. */
-private class RoomPainter(private val art: RoomArt, private val resources: Resources) {
+internal class RoomPainter(private val art: RoomArt, private val resources: Resources) {
     private val room = Mesh(34, 76)
     private val bodies = HashMap<BajouArt, Mesh>()
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
@@ -297,13 +300,17 @@ private class RoomPainter(private val art: RoomArt, private val resources: Resou
     /** The frame holds white paper lit like the rest of the room: multiplying gives the photo the same light. */
     private fun hang(canvas: Canvas, hung: Hung, turn: Float) {
         val shown = hung.shown()
-        // On their own layer, so that the photo stays inside what is visible of its frame: a curtain can hide a part.
+        canvas.save()
+        // The curtain is part of the room's picture: whatever the frame does, it stops at its edge.
+        art.curtainOver(hung.frame.layer)?.let { canvas.clipRect(it.right + 1, 0f, art.width, art.height) }
+        // On their own layer, so that the photo stays inside its frame.
         canvas.saveLayerAlpha(null, (shown.coerceIn(0f, 1f) * 255).toInt())
         canvas.translate(0f, -26f * (1 - shown))
         // It swings from its nail.
         canvas.rotate(turn, (hung.frame.corners[0] + hung.frame.corners[2]) / 2, hung.frame.corners[1] - 18)
         layer(canvas, hung.frame.layer)
         hung.photo?.let { photo(canvas, it, hung.frame.corners) }
+        canvas.restore()
         canvas.restore()
     }
 

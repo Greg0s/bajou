@@ -186,6 +186,7 @@ private fun Actions(overview: Overview, onSort: (LotId) -> Unit, onReview: () ->
             LotId.HeavyVideos -> stringResource(R.string.sort_heavy_videos)
             LotId.Screenshots -> stringResource(R.string.sort_screenshots)
             is LotId.Month -> stringResource(R.string.sort_month, formatOfMonth(id.month))
+            is LotId.Folder -> lotName(id)
         },
     ) { onSort(next.id) }
     if (overview.toDiscard.isEmpty()) return

@@ -32,6 +32,9 @@ class Triage(
 
     suspend fun undo(key: MediaKey) = writes.withLock { store.undo(key) }
 
+    /** For files that are no longer under [keys], such as a renamed one. */
+    suspend fun forget(keys: Set<MediaKey>) = writes.withLock { store.forget(keys) }
+
     /**
      * Call once Android has answered a trash request. The library is read again instead of trusting the answer:
      * only the decisions of files that really left are dropped. Returns the ones that left.

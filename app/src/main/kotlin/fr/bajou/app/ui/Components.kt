@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import fr.bajou.app.R
+import fr.bajou.app.ui.folders.folderLabel
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKind
 import fr.bajou.core.triage.LotId
@@ -64,6 +65,7 @@ fun lotName(id: LotId) = when (id) {
     LotId.HeavyVideos -> stringResource(R.string.lot_heavy_videos)
     LotId.Screenshots -> stringResource(R.string.lot_screenshots)
     is LotId.Month -> formatMonth(id.month).replaceFirstChar { it.uppercase() }
+    is LotId.Folder -> folderLabel(id.path)
 }
 
 /** Null while it loads, or when the file cannot be read. */

@@ -6,12 +6,15 @@ import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Shader
+import fr.bajou.core.folders.FileMover
+import fr.bajou.core.folders.FolderStore
 import fr.bajou.core.compress.CompressionEngine
 import fr.bajou.core.compress.CompressionJob
 import fr.bajou.core.compress.CompressionStore
 import fr.bajou.core.compress.OriginalReplacer
 import fr.bajou.core.media.MediaLibrary
 import fr.bajou.core.media.StorageSpace
+import fr.bajou.core.testing.FakeFolderStore
 import fr.bajou.core.testing.FakeCompressionEngine
 import fr.bajou.core.testing.FakeCompressionStore
 import fr.bajou.core.testing.FakeOriginalReplacer
@@ -41,11 +44,11 @@ val drawnImages = MediaImages { item, side ->
 fun testServices(
     library: MediaLibrary, decisions: DecisionStore, requests: MediaRequests, compressed: CompressionStore = FakeCompressionStore(),
     engine: CompressionEngine = FakeCompressionEngine(), replacer: OriginalReplacer = FakeOriginalReplacer(),
-    walls: WallStore = FakeWallStore(),
+    walls: WallStore = FakeWallStore(), folders: FolderStore = FakeFolderStore(), mover: FileMover = FileMover { _, _ -> error("Nothing to move here") },
 ): Services {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val folder = Files.createTempDirectory("compression").toFile()
     val preview = CompressionPreview { item, _ -> drawnImages.load(item, 800)!!.let { Preview(it, it, item.sizeBytes / 4) } }
     val compression = Compression(compressed, CompressionJob(engine, replacer, compressed, { folder }, scope), replacer, preview, hasAv1 = true) {}
-    return Services(library, decisions, walls, { StorageSpace(104_000_000_000, 128_000_000_000) }, drawnImages, requests, compression, scope)
+    return Services(library, decisions, walls, { StorageSpace(104_000_000_000, 128_000_000_000) }, drawnImages, requests, folders, mover, compression, scope)
 }

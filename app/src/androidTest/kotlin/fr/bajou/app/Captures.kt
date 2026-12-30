@@ -16,6 +16,9 @@ class Captures : ExternalResource() {
         InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()?.let { shots[name] = it.copy(Bitmap.Config.ARGB_8888, false) }
     }
 
+    /** Shows what was on screen when [step] failed. */
+    fun <T> ifItFails(name: String, step: () -> T): T = try { step() } catch (e: Throwable) { take("$name-failed"); throw e }
+
     override fun after() {
         val folder = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File) ?: return
         folder.mkdirs()

@@ -23,10 +23,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.bajou.app.ui.AppTheme
 import fr.bajou.app.ui.Navigation
 import fr.bajou.core.media.MediaItem
+import fr.bajou.core.media.StorageSpace
 import fr.bajou.core.testing.FakeDecisionStore
 import fr.bajou.core.testing.FakeFileMover
 import fr.bajou.core.testing.FakeFolderStore
 import fr.bajou.core.testing.FakeMediaLibrary
+import fr.bajou.core.testing.FakeWallStore
 import fr.bajou.core.testing.photo
 import fr.bajou.core.triage.Verdict
 import fr.bajou.data.MediaRequests
@@ -69,7 +71,7 @@ class FoldersFlowTest {
             override fun trash(items: List<MediaItem>) = error("Filing never discards")
             override fun edit(items: List<MediaItem>) = PendingIntent.getActivity(compose.activity, 0, Intent(), PendingIntent.FLAG_IMMUTABLE).intentSender.also { asked = items }
         }
-        val services = Services(library, decisions, drawnImages, requests, folders, FakeFileMover(library))
+        val services = Services(library, decisions, FakeWallStore(), { StorageSpace(104_000_000_000, 128_000_000_000) }, drawnImages, requests, folders, FakeFileMover(library))
         CompositionLocalProvider(LocalActivityResultRegistryOwner provides system) { AppTheme { Navigation(services, false) {} } }
     }
     private fun waitFor(text: String) = compose.waitUntil(5_000) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
@@ -87,7 +89,7 @@ class FoldersFlowTest {
         waitFor("1 sur 2")
         file("Famille"); waitFor("2 sur 2")
         assertEquals("nothing moves while sorting", first.folder, folderOf(first.id))
-        file("Famille"); waitFor("C’est trié")
+        file("Famille"); waitFor("Août 2026 est rangé")
         tap("Ranger dans mes dossiers")
         accepts = false
         tap("Ranger 2 éléments")
@@ -107,7 +109,7 @@ class FoldersFlowTest {
         file("Famille"); waitFor("2 sur 2")
         tap("Annuler"); waitFor("1 sur 2")
         tap("Garder"); waitFor("2 sur 2")
-        tap("Garder"); waitFor("C’est trié")
+        tap("Garder"); waitFor("Août 2026 est rangé")
         assertEquals(emptyMap<Any, Any>(), folders.plans.value)
         compose.onNodeWithText("Ranger dans mes dossiers").assertDoesNotExist()
     }

@@ -25,6 +25,7 @@ import fr.bajou.data.uri
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -54,10 +55,14 @@ class MoveTest {
     /** A photo without any date inside, as messaging apps save them: only the date of the file is left. */
     private fun undated() = ByteArrayOutputStream().also { BitmapFactory.decodeByteArray(bytes, 0, bytes.size).compress(Bitmap.CompressFormat.JPEG, 80, it) }.toByteArray()
 
-    private fun photos() = runBlocking {
+    /** The library once it matches [ready]. A wait without an end would hide the reason of a failure. */
+    private fun library(ready: (List<MediaItem>) -> Boolean): List<MediaItem> = runBlocking {
         services.library.refresh()
-        services.library.items.first { items -> items.count { it.name.startsWith("move-test") } == 3 }.filter { it.name.startsWith("move-test") }
+        var seen = emptyList<MediaItem>()
+        withTimeoutOrNull(20_000) { services.library.items.first { items -> seen = items; ready(items) } } ?: error("The library shows $seen")
     }
+
+    private fun photos() = library { items -> items.count { it.name.startsWith("move-test") } == 3 }.filter { it.name.startsWith("move-test") }
     private fun content(item: MediaItem) = context.contentResolver.openInputStream(MediaStore.setRequireOriginal(item.uri()))!!.use { it.readBytes() }
 
     private fun waitFor(text: String) = captures.ifItFails("move") { screen.waitUntilAtLeastOneExists(hasText(text), 20_000) }
@@ -117,12 +122,9 @@ class MoveTest {
             },
         )!!
         context.contentResolver.openOutputStream(uri)!!.use { it.write(bytes) }
-        runBlocking {
-            services.library.refresh()
-            val item = services.library.items.first { items -> items.any { it.uri() == uri && it.sizeBytes == bytes.size.toLong() } }.first { it.uri() == uri }
-            val moved = MediaMover(context).move(item, family)
-            assertEquals(item.copy(folder = family), moved)
-            assertArrayEquals(bytes, content(moved!!))
-        }
+        val item = library { items -> items.any { it.uri() == uri && it.sizeBytes == bytes.size.toLong() } }.first { it.uri() == uri }
+        val moved = runBlocking { MediaMover(context).move(item, family) }
+        assertEquals(item.copy(folder = family), moved)
+        assertArrayEquals(bytes, content(moved!!))
     }
 }

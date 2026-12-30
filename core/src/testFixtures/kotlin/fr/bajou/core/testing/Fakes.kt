@@ -10,6 +10,7 @@ import fr.bajou.core.media.MediaLibrary
 import fr.bajou.core.triage.DecisionStore
 import fr.bajou.core.triage.TriageHistory
 import fr.bajou.core.triage.Verdict
+import fr.bajou.core.triage.WallStore
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -77,6 +78,11 @@ class FakeFileMover(private val library: FakeMediaLibrary) : FileMover {
         val name = if (taken) item.name.replace(".", " (1).") else item.name
         return item.copy(folder = folder, name = name).also { library.replace(item, it) }
     }
+}
+
+class FakeWallStore : WallStore {
+    override val hung = MutableStateFlow(emptyList<MediaKey>())
+    override suspend fun save(hung: List<MediaKey>) { this.hung.value = hung }
 }
 
 fun photo(id: Long, day: String = "2026-08-12", bytes: Long = 4_000_000, folder: String = "DCIM/Camera/") =

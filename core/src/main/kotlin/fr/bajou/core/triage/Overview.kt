@@ -18,31 +18,16 @@ data class Overview(
     /** Files marked to discard and still on the phone, waiting for the final check. */
     val toDiscard: List<MediaItem>,
     val verdicts: Map<MediaKey, Verdict>,
+    val room: RoomState,
 ) {
     val pendingCount = lots.sumOf { it.items.size }
     val nextLot get() = lots.firstOrNull()
-
-    val room get() = when {
-        pendingCount == 0 -> Room.Tidy
-        pendingCount * 5 <= itemCount -> Room.Fresh
-        else -> Room.Messy
-    }
 
     fun lot(id: LotId): Lot? {
         if (id !is LotId.Folder) return lots.firstOrNull { it.id == id }
         val files = lots.flatMap { it.items }.filter { sameFolder(it.folder, id.path) }.sortedWith(latestFirst)
         return if (files.isEmpty()) null else Lot(id, files)
     }
-}
-
-/** How the room looks. It follows the files present, so new photos never undo what was already sorted. */
-enum class Room {
-    /** Most files are still to sort. */
-    Messy,
-
-    /** At least four files out of five are sorted: only the latest ones are left. */
-    Fresh,
-    Tidy,
 }
 
 /** From this size a video is worth looking at before anything else. */
@@ -59,13 +44,15 @@ fun overview(items: List<MediaItem>, history: TriageHistory, zone: ZoneId): Over
     val lots = pending.groupBy { it.lotId(zone) }.map { (id, files) ->
         Lot(id, files.sortedWith(if (id == LotId.HeavyVideos) compareByDescending(MediaItem::sizeBytes).then(latestFirst) else latestFirst))
     }
+    val sortedMonths = history.sortedMonths.sortedDescending()
     return Overview(
         itemCount = items.size,
         sizeBytes = items.sumOf { it.sizeBytes },
         lots = lots.sortedWith(compareBy<Lot> { it.id.pass }.thenByDescending { (it.id as? LotId.Month)?.month }),
-        sortedMonths = history.sortedMonths.sortedDescending(),
+        sortedMonths = sortedMonths,
         toDiscard = items.filter { history.verdicts[it.key] == Verdict.Discard }.sortedWith(latestFirst),
         verdicts = history.verdicts,
+        room = roomState(items.size, pending.map { it.month(zone) }, sortedMonths, lots.size),
     )
 }
 

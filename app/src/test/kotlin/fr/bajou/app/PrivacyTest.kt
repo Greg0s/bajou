@@ -17,6 +17,8 @@ class PrivacyTest {
             .filter { !it.startsWith(context.packageName) } // Declared by androidx for the app itself.
         val allowed = setOf(
             "READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO", "READ_MEDIA_VISUAL_USER_SELECTED", "ACCESS_MEDIA_LOCATION",
+            // Comes with Media3. Shown to nobody, gives access to nothing: it keeps a long compression running.
+            "WAKE_LOCK",
         )
         assertEquals(allowed, asked.map { it.removePrefix("android.permission.") }.toSet())
     }

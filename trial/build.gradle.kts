@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.compose)
 }
 
 android {
@@ -10,8 +9,8 @@ android {
         applicationId = "fr.magicwand.essai"
         minSdk = 31
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.3.1-essai"
+        versionCode = 5
+        versionName = "0.4-essai"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
@@ -32,7 +31,10 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
-    buildFeatures { compose = true }
+    sourceSets.getByName("androidTest") {
+        kotlin.directories += "../data/src/deviceFixtures/kotlin"
+        assets.directories += "../data/src/deviceFixtures/assets"
+    }
     testOptions.managedDevices.localDevices {
         create("pixel") {
             device = "Pixel 6"
@@ -49,17 +51,9 @@ android {
 
 dependencies {
     implementation(project(":core"))
-    implementation(platform(libs.compose.bom))
-    implementation(libs.compose.ui)
-    implementation(libs.compose.material3)
+    implementation(project(":data"))
     implementation(libs.activity.compose)
-    implementation(libs.media3.transformer)
-    implementation(libs.media3.muxer)
-    implementation(libs.exifinterface)
     androidTestImplementation(libs.test.runner)
     androidTestImplementation(libs.test.junit)
     androidTestImplementation(libs.test.rules)
-    androidTestImplementation(platform(libs.compose.bom))
-    androidTestImplementation(libs.compose.test)
-    debugImplementation(libs.compose.test.manifest)
 }

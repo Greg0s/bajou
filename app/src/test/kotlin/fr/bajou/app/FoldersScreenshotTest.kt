@@ -83,7 +83,7 @@ class FoldersScreenshotTest {
     }
     @Test fun sortWithFolders() = check("sort-with-folders") {
         SortScreen(
-            LotId.Month(YearMonth.of(2026, 8)), SortState.Sorting(camera[2], position = 3, total = 24, canUndo = true), { _, _ -> }, {}, {}, {},
+            LotId.Month(YearMonth.of(2026, 8)), SortState.Sorting(camera[2], position = 3, total = 24, canUndo = true), { _, _ -> }, {}, {}, {}, {},
             whileSorting = listOf { _, _ -> FolderChips(state().mine, {}, {}) },
         )
     }

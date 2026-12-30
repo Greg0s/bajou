@@ -359,7 +359,8 @@ private fun Pile(state: SortState.Sorting, card: SwipeState, modifier: Modifier)
     ) {
         val pile = listOf(state.item) + state.upcoming
         // Under every photo: the prints below take the shape of the next one while the first one leaves.
-        for (depth in pile.indices.take(2)) if (state.position + depth < state.total) key(pile[depth].key) {
+        // No condition inside the loop: it would hide the key, and the prints of the next photo would start again, in a wrong shape for one frame.
+        for (depth in pile.indices.take(2).filter { state.position + it < state.total }) key(pile[depth].key) {
             Prints(pile[depth], Modifier.align(Alignment.Center)) { if (depth == 0) 1 - card.uncovers else card.uncovers }
         }
         for (depth in pile.indices.reversed()) key(pile[depth].key) {

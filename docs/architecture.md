@@ -37,7 +37,19 @@ A sorted month is saved, because it must stay sorted when a photo is added to it
 
 New files only add boxes and floor photos: they never take a book or a frame away (`RoomStateTest`).
 
-`ui/Room.kt` draws the empty room, by day or in the evening, then one picture per thing, each with its own shadow. `ui/RoomArt.kt` and the `room_*` pictures are generated: do not edit them by hand. The Blender sources are kept with the design files, outside the repository. The shelf holds 14 books and the floor 7 boxes; beyond that the room is full and the texts carry the exact counts.
+`ui/Room.kt` draws the empty room, by day or in the evening, then one picture per thing, each with its own shadow. `ui/RoomArt.kt` and the `room_*` pictures are generated: do not edit them by hand. The Blender sources (`layersW.py` renders, `packW.py` writes the pictures and `RoomArt.kt`) are kept with the design files, outside the repository. The shelf holds 14 books and the floor 7 boxes; beyond that the room is full and the texts carry the exact counts.
+
+The room is alive, within limits. `ui/RoomLife.kt` holds the slow movements (Bajou breathing and blinking, leaves, light) as plain functions of time, `ui/RoomTouch.kt` the short answer of each thing that is touched. They only move pictures at drawing time, 30 times a second at most, and nothing is drawn any more after 30 seconds without a touch. `SmoothnessTest` measures this on the emulator.
+
+## Motion and rewards
+
+The app has to feel like a tidy room: soothing first.
+
+- Durations, curves, page changes and the press of a button live in `ui/Motion.kt`. Use them instead of new values.
+- A tap gets a soft press, nothing more. Falling confetti (`Celebrate` with `big`) are kept for big successes: everything older is sorted, or 1 GB freed at once.
+- What comes next is already there before the current thing leaves: the old page stays under the new one, the next photo under the one being sorted.
+- Nothing reacts to the tilt of the phone.
+- Final actions of a panel must not all look the same: one main button, then tiles with icons (`NextStep.icon`).
 
 ## How folders work
 

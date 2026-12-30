@@ -18,6 +18,7 @@ import fr.bajou.app.ui.eveningRoom
 import fr.bajou.app.ui.touched
 import fr.bajou.core.triage.Cheeks
 import fr.bajou.core.triage.RoomState
+import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -68,7 +69,7 @@ class HungPhotosTest {
 
     /** The room, [seconds] after a finger touched the first frame. */
     private fun draw(art: RoomArt, hung: Boolean, seconds: Float): Bitmap {
-        val life = RoomLife().apply { advance(1f); touch(art.frames[0].layer, 740f); advance(seconds) }
+        val life = RoomLife().apply { advance(0.05f); touch(art.frames[0].layer, 740f); repeat((seconds * 100).roundToInt()) { advance(0.01f) } }
         val none = Appearing(emptyList(), 0) { 0f }
         val photo = Bitmap.createBitmap(300, 400, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.rgb(240, 180, 90)) }
         val wall = if (hung) listOf(Hung(art.frames[0], photo) { 1f }) else emptyList()

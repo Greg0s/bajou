@@ -2,6 +2,7 @@ package fr.bajou.app.ui.choose
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import fr.bajou.app.ui.saveForSure
 import fr.bajou.core.choose.ChoiceSession
 import fr.bajou.core.choose.Comparison
 import fr.bajou.core.choose.Person
@@ -14,7 +15,6 @@ import fr.bajou.core.triage.Triage
 import fr.bajou.core.triage.Verdict
 import fr.bajou.core.triage.Wall
 import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -28,7 +28,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 
 sealed interface ChooseState {
     data object Loading : ChooseState
@@ -136,6 +135,5 @@ class ChooseViewModel(private val triage: Triage, wall: Wall, private val simila
         if (last.kept != null) save { for (key in last.series.keys) triage.undo(key) }
     }
 
-    /** A choice already shown to the person is saved even if they leave the screen at once. */
-    private fun save(action: suspend () -> Unit) { viewModelScope.launch { withContext(NonCancellable) { writes.withLock { action() } } } }
+    private fun save(action: suspend () -> Unit) = saveForSure { writes.withLock { action() } }
 }

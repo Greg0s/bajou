@@ -44,6 +44,7 @@ import fr.bajou.app.R
 import fr.bajou.app.ui.Glass
 import fr.bajou.app.ui.formatCount
 import fr.bajou.app.ui.plural
+import fr.bajou.app.ui.saveForSure
 import fr.bajou.app.ui.springy
 import fr.bajou.core.folders.Filing
 import fr.bajou.core.folders.Folder
@@ -51,12 +52,9 @@ import fr.bajou.core.folders.folderName
 import fr.bajou.core.folders.isCamera
 import fr.bajou.core.folders.newFolderPath
 import fr.bajou.core.media.MediaItem
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @Composable
 fun folderLabel(path: String) = if (isCamera(path)) stringResource(R.string.folders_camera) else folderName(path).ifEmpty { stringResource(R.string.folders_root) }
@@ -122,14 +120,11 @@ class FolderChipsModel(private val filing: Filing) : ViewModel() {
     /** Null until they have been read. */
     val folders = filing.folders.map { it.mine }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    fun file(item: MediaItem, folder: String) = save { filing.plan(item, folder) }
-    fun fileInNew(item: MediaItem, name: String) = save { filing.create(name)?.let { filing.plan(item, it) } }
+    fun file(item: MediaItem, folder: String) = saveForSure { filing.plan(item, folder) }
+    fun fileInNew(item: MediaItem, name: String) = saveForSure { filing.create(name)?.let { filing.plan(item, it) } }
 
     /** A file shown for sorting has no place yet: a former plan was undone. */
-    fun clear(item: MediaItem) = save { filing.unplan(item.key) }
-
-    /** A choice already shown to the person is saved even if they leave the screen at once. */
-    private fun save(action: suspend () -> Unit) { viewModelScope.launch { withContext(NonCancellable) { action() } } }
+    fun clear(item: MediaItem) = saveForSure { filing.unplan(item.key) }
 }
 
 /** One tap keeps the photo and remembers its folder. It moves later, with the others. */

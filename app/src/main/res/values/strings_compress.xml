@@ -107,6 +107,8 @@
     <string name="effect_visible">Passe de l’une à l’autre pour voir ce que tu perds.</string>
     <string name="effect_keep">Garder ce réglage</string>
     <string name="effect_back">Revenir au réglage</string>
+    <string name="effect_searching">Ce fichier ne gagnerait pas de place. J’en cherche un autre…</string>
+    <string name="effect_nothing_yet">Je n’ai encore rien trouvé qui s’allège avec ce réglage. Touche « Autre exemple » pour chercher plus loin.</string>
     <string name="effect_left_alone">Avec ce réglage, aucun de tes fichiers ne gagnerait de place.</string>
     <string name="effect_failed">Impossible de préparer un exemple avec tes fichiers.</string>
     <string name="effect_same">La même zone</string>

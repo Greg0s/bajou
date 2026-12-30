@@ -61,6 +61,7 @@ fun testServices(
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val folder = Files.createTempDirectory("compression").toFile()
     val preview = CompressionPreview { item, _ ->
+        (engine as? FakeCompressionEngine)?.held?.get(item.id)?.await()
         (engine as? FakeCompressionEngine)?.refused?.get(item.id)?.let { throw SkippedException(it, "refused by the test") }
         drawnImages.load(item, 800)!!.let { Preview(it, it, item.sizeBytes / 4) }
     }

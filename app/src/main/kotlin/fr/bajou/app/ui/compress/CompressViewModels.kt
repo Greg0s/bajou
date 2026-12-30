@@ -18,6 +18,9 @@ import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKey
 import fr.bajou.core.media.MediaKind
 import fr.bajou.data.MediaRequests
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
@@ -130,7 +133,13 @@ data class EffectState(
 ) {
     sealed interface Result {
         data object Loading : Result
+
+        /** At least one file was tried in vain. The person must know why it takes longer. */
+        data object Searching : Result
         data class Ready(val before: Bitmap, val after: Bitmap, val bytes: Long, val loss: ExpectedLoss) : Result
+
+        /** Nothing found in the time allowed, but some files were not tried. */
+        data object NothingYet : Result
 
         /** No file would get lighter. */
         data object LeftAlone : Result
@@ -139,7 +148,11 @@ data class EffectState(
 }
 
 /** Shows real results only: a file that the setting would leave as it is gives way to the next one. */
-class EffectViewModel(private val services: Services, private val route: EffectRoute) : ViewModel() {
+class EffectViewModel(
+    private val services: Services, private val route: EffectRoute,
+    /** After this time no other file is tried: nobody should wait without an end. */
+    private val patience: Duration = 5.seconds,
+) : ViewModel() {
     private val compression = services.compression
     val state = MutableStateFlow(EffectState())
     private var files = emptyList<MediaItem>()
@@ -170,8 +183,16 @@ class EffectViewModel(private val services: Services, private val route: EffectR
             val kind = if (!route.draft) null else if (route.video) MediaKind.Video else MediaKind.Photo
             val all = withContext(Dispatchers.Default) { examples(files, settings, kind) }
             val from = all.indexOfFirst { it.key == current?.key }.let { if (it >= 0 && next) it + 1 else it.coerceAtLeast(0) }
+            val start = TimeSource.Monotonic.markNow()
+            var tried = false
             for (item in all.drop(from) + all.take(from)) {
                 if (item.key to settings in useless) continue
+                if (tried && start.elapsedNow() >= patience) {
+                    state.update { it.copy(item = null, result = EffectState.Result.NothingYet, canChange = true) }
+                    return@launch
+                }
+                if (tried) state.update { it.copy(result = EffectState.Result.Searching) }
+                tried = true
                 try {
                     val preview = compression.preview.load(item, settings)
                     val ready = EffectState.Result.Ready(preview.before, preview.after, preview.bytes, estimate(item, settings).loss)

@@ -92,7 +92,7 @@ fun Navigation(services: Services, partialAccess: Boolean, onChangeAccess: () ->
                     SortScreen(
                         lot, state, model::decide, model::undo, onBack = navigator::back, onReview = { navigator.replace(ReviewRoute) },
                         whileSorting = features.mapNotNull { it.whileSorting },
-                        next = features.firstNotNullOfOrNull { it.afterSorting }?.let { after -> NextStep(after.label) { navigator.replace(after.route(it)) } },
+                        next = nextSteps(features, navigator),
                     )
                 }
                 entry<ReviewRoute> {

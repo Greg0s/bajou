@@ -10,6 +10,7 @@ import fr.bajou.core.compress.VideoCodec
 import fr.bajou.core.folders.FileMover
 import fr.bajou.core.folders.Filing
 import fr.bajou.core.folders.FolderStore
+import fr.bajou.core.folders.SharedFileMover
 import fr.bajou.core.media.FilesInUse
 import fr.bajou.core.media.MediaLibrary
 import fr.bajou.core.media.PhoneStorage
@@ -46,6 +47,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -68,10 +70,15 @@ class Services(
     val details: DetailsTools,
     now: () -> Instant = Instant::now,
     val photoReader: PhotoReader = PhotoReader.None,
+    inUse: FilesInUse = FilesInUse(),
 ) {
     val triage = Triage(library, decisions)
-    val filing = Filing(library, decisions, folders, triage, mover)
     val wall = Wall(library, decisions, wallStore)
+    val filing = Filing(library, decisions, folders, triage, SharedFileMover(mover, inUse) { old, new ->
+        wall.follow(old, new)
+        // Compressing the same photo twice would wear it out.
+        if (old in compression.store.handled.first()) compression.store.markHandled(new)
+    })
     val routines = Routines(library, triage, compression.store, compression.job, storage, access, routineStore, notices, now)
 }
 
@@ -91,7 +98,7 @@ class MainApplication : Application() {
             library, RoomDecisionStore(this), FileWallStore(this), DevicePhoneStorage(this), images, DeviceMediaRequests(this),
             RoomFolderStore(this), MediaMover(this), compression(library, inUse),
             routineStore, DeviceWriteAccess(this), DeviceNotices(this), scope, DetailsTools(details, details), { clock() },
-            DevicePhotoReader(images, PrintStore(this)),
+            DevicePhotoReader(images, PrintStore(this)), inUse,
         )
     }
 

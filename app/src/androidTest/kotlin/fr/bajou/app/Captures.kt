@@ -22,6 +22,8 @@ class Captures : ExternalResource() {
     override fun after() {
         val folder = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File) ?: return
         folder.mkdirs()
+        // Otherwise the next test finds these pictures among the photos to sort.
+        File(folder, ".nomedia").createNewFile()
         for ((name, shot) in shots) {
             File(folder, "$name.png").outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) }
             val small = Bitmap.createScaledBitmap(shot, 400, 400 * shot.height / shot.width, true)

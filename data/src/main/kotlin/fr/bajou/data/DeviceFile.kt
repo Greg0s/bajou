@@ -1,6 +1,7 @@
 package fr.bajou.data
 
 import android.content.ContentResolver
+import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import fr.bajou.core.details.EditableFile
@@ -12,7 +13,7 @@ import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.nio.ByteBuffer
 
-/** Direct access to the bytes of a photo or video. Reading fails, rather than hiding the place, without the location permission. */
+/** Direct access to the bytes of a photo or video. */
 internal class DeviceFile(private val descriptor: ParcelFileDescriptor) : EditableFile, Closeable {
     private val input = FileInputStream(descriptor.fileDescriptor).channel
     private val output = FileOutputStream(descriptor.fileDescriptor).channel
@@ -35,8 +36,13 @@ internal class DeviceFile(private val descriptor: ParcelFileDescriptor) : Editab
     override fun close() = descriptor.close()
 
     companion object {
-        fun open(resolver: ContentResolver, item: MediaItem, write: Boolean = false) = DeviceFile(
-            resolver.openFileDescriptor(MediaStore.setRequireOriginal(item.uri()), if (write) "rw" else "r") ?: throw FileNotFoundException(item.name),
-        )
+        /** To read. Fails, rather than hiding the place, without the location permission. */
+        fun open(resolver: ContentResolver, item: MediaItem) = DeviceFile(descriptor(resolver, MediaStore.setRequireOriginal(item.uri()), "r"))
+
+        /** To write. The person's agreement covers the plain address only: Android refuses the one used to read. */
+        fun openToWrite(resolver: ContentResolver, item: MediaItem) = DeviceFile(descriptor(resolver, item.uri(), "rw"))
+
+        private fun descriptor(resolver: ContentResolver, uri: Uri, mode: String) =
+            resolver.openFileDescriptor(uri, mode) ?: throw FileNotFoundException("$uri")
     }
 }

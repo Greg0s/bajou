@@ -94,6 +94,19 @@ class DeviceDetailsTest {
         assertEquals(SkipReason.Unreachable, details.edit(b, change))
     }
 
+    @Test fun neverWritesFromACopyWhosePlaceIsHidden() = runBlocking {
+        details.edit(a, DetailsChange(place = Change.To(biarritz)))
+        val located = file(a).readBytes()
+        // Reading sees the place, but the file open for writing hides it, as Android does without the permission.
+        val hiding = DeviceDetails(library, scope, PlaceDatabase.open(context, null), File(folder.root, "edits"), { item, write ->
+            open(if (write) b else item, write)
+        }, {}, { ZoneOffset.UTC })
+        assertEquals(SkipReason.CheckFailed, hiding.edit(a, DetailsChange(date = Change.To(OffsetDateTime.parse("2020-01-01T00:00Z")))))
+        assertArrayEquals(located, file(a).readBytes())
+        assertArrayEquals(JPEG, file(b).readBytes())
+        hiding.close()
+    }
+
     @Test fun repairsAFileAfterACrash() = runBlocking {
         val edit = FileEdit(listOf(FileEdit.Write(0, ByteArray(20))), JPEG.size.toLong())
         class Crash : Error()

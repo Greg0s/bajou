@@ -58,7 +58,7 @@ class DeviceDetails internal constructor(
 ) : PlaceReader, DetailsEditor {
     constructor(context: Context, library: MediaLibrary, scope: CoroutineScope) : this(
         library, scope, PlaceDatabase.open(context), File(context.noBackupFilesDir, "edits"),
-        open = { item, write -> DeviceFile.open(context.contentResolver, item, write) },
+        open = { item, write -> if (write) DeviceFile.openToWrite(context.contentResolver, item) else DeviceFile.open(context.contentResolver, item) },
         announce = { rescan(context, it) },
     )
 
@@ -119,8 +119,11 @@ class DeviceDetails internal constructor(
     override suspend fun edit(item: MediaItem, change: DetailsChange): SkipReason? = withContext(NonCancellable + Dispatchers.IO) {
         writing.withLock {
             try {
+                val original = open(item, false).use { DetailsFile.read(it, item.kind) }
                 val (size, place) = open(item, true).use { file ->
-                    val pinned = change.pinning(item, DetailsFile.read(file, item.kind), zone())
+                    // Android can hide the place from an app. Writing from such a copy would lose it.
+                    if (DetailsFile.read(file, item.kind) != original) throw SkippedFileException(SkipReason.CheckFailed, "the original is hidden")
+                    val pinned = change.pinning(item, original, zone())
                     writer.apply(label(item), file, DetailsFile.edit(file, item.kind, pinned))
                     file.size to DetailsFile.read(file, item.kind).place
                 }

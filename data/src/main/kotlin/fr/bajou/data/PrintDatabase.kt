@@ -8,9 +8,7 @@ import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
-import androidx.room3.Room
 import androidx.room3.RoomDatabase
-import androidx.sqlite.driver.AndroidSQLiteDriver
 import fr.bajou.core.choose.Thumbprint
 import fr.bajou.core.media.MediaKey
 
@@ -30,11 +28,7 @@ internal abstract class PrintDatabase : RoomDatabase() {
 
 /** Remembers the prints, so that photos are read only once. Losing them costs time, never data. */
 class PrintStore(context: Context, name: String? = "prints.db") {
-    private val database =
-        (if (name == null) Room.inMemoryDatabaseBuilder<PrintDatabase>(context) else Room.databaseBuilder<PrintDatabase>(context, name))
-            .setDriver(AndroidSQLiteDriver())
-            .fallbackToDestructiveMigration(dropAllTables = true)
-            .build()
+    private val database = databaseBuilder<PrintDatabase>(context, name).fallbackToDestructiveMigration(dropAllTables = true).build()
 
     suspend fun find(keys: List<MediaKey>): Map<MediaKey, Thumbprint> {
         val rows = keys.chunked(500).flatMap { part -> database.prints().find(part.map { it.id }) }.associateBy { it.mediaId }

@@ -8,9 +8,7 @@ import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
-import androidx.room3.Room
 import androidx.room3.RoomDatabase
-import androidx.sqlite.driver.AndroidSQLiteDriver
 import kotlinx.coroutines.flow.Flow
 
 /** What was read in a file. It can always be read again: this is only a memory, not the reference. */
@@ -31,8 +29,6 @@ internal abstract class PlaceDatabase : RoomDatabase() {
     abstract fun places(): PlaceDao
 
     companion object {
-        fun open(context: Context, name: String? = "places.db"): PlaceDatabase =
-            (if (name == null) Room.inMemoryDatabaseBuilder<PlaceDatabase>(context) else Room.databaseBuilder<PlaceDatabase>(context, name))
-                .setDriver(AndroidSQLiteDriver()).build()
+        fun open(context: Context, name: String? = "places.db"): PlaceDatabase = databaseBuilder<PlaceDatabase>(context, name).build()
     }
 }

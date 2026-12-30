@@ -8,13 +8,10 @@ import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
-import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import androidx.room3.Transaction
-import androidx.sqlite.driver.AndroidSQLiteDriver
 import fr.bajou.core.folders.FolderStore
 import fr.bajou.core.media.MediaKey
-import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -54,15 +51,12 @@ internal abstract class FolderDatabase : RoomDatabase() {
 
 /** The person's folders, saved in the app's private storage. [name] is null for a database that lives in memory. */
 class RoomFolderStore(context: Context, name: String? = "folders.db") : FolderStore {
-    private val database =
-        (if (name == null) Room.inMemoryDatabaseBuilder<FolderDatabase>(context) else Room.databaseBuilder<FolderDatabase>(context, name))
-            .setDriver(AndroidSQLiteDriver())
-            .build()
+    private val database = databaseBuilder<FolderDatabase>(context, name).build()
     private val dao = database.folders()
 
     override val folders = dao.folders().map { it.toSet() }
     override val plans = dao.plans().map { rows ->
-        rows.associate { MediaKey(it.mediaId, it.name, Instant.ofEpochMilli(it.addedAtMillis)) to it.folder }
+        rows.associate { mediaKey(it.mediaId, it.name, it.addedAtMillis) to it.folder }
     }
 
     override suspend fun add(folder: String) = dao.add(FolderRow(folder))

@@ -25,6 +25,7 @@ import java.util.concurrent.TimeUnit
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -48,7 +49,7 @@ class CompressTest {
     /** Other tests count the photos left to sort. */
     @After fun removePhoto() {
         shell("rm -f $PHOTO")
-        scan(PHOTO)
+        assertNull("photo still indexed", scan(PHOTO))
     }
 
     private fun shell(command: String) =
@@ -93,7 +94,7 @@ class CompressTest {
 
             screen.onNodeWithText("Alléger, gagner", substring = true).performClick()
             answerSystem("button1")
-            waitFor("Terminer"); captures.take("compress-3-result")
+            waitFor("Terminer"); waitFor("Libérer"); captures.take("compress-3-result")
             val lighter = read(uri)
             assertTrue("${lighter.size} of ${original.size}", lighter.size < original.size * 0.9)
             assertEquals("the original is in the trash", trashedBefore + 1, trashed())

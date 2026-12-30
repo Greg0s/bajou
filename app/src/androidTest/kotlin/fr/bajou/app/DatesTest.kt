@@ -32,11 +32,15 @@ import fr.bajou.core.details.readAll
 import fr.bajou.core.map.GeoPoint
 import fr.bajou.core.media.MediaKind
 import java.io.File
+import java.time.OffsetDateTime
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -137,6 +141,14 @@ class DatesTest {
         assertTrue("$place", place.distanceKm(biarritz) < 0.5)
         fun pixels(b: ByteArray) = JpegContainer.parse(b).let { b.copyOfRange(it.scanStart, b.size) }
         assertArrayEquals("the picture is untouched", pixels(photo), pixels(newPhoto))
+
+        // Android could hide the place, now that there is one, from whoever opens the file to write.
+        val services = (context.applicationContext as MainApplication).services
+        val item = runBlocking { services.library.items.first().single { it.name == PHOTO } }
+        val later = OffsetDateTime.parse("2025-06-01T12:00:00+02:00")
+        assertNull(runBlocking { services.details.editor.edit(item, DetailsChange(date = Change.To(later))) })
+        val redated = DetailsFile.read(ArraySource(content(before.getValue(PHOTO).first)), MediaKind.Photo)
+        assertEquals(later.toInstant() to place, redated.date!!.exact to redated.place)
 
         val uri = MediaStore.setRequireOriginal(before.getValue(VIDEO).first)
         val location = MediaMetadataRetriever().use { reader ->

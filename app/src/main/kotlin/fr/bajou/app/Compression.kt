@@ -28,3 +28,5 @@ class Compression(
         keepAlive()
     }
 }
+
+internal const val CACHE_MEASURE = 1

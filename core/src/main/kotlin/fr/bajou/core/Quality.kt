@@ -1,13 +1,11 @@
 package fr.bajou.core
 
-import kotlin.math.pow
-import kotlin.math.roundToInt
-
+/** How alike two pictures look. */
 object Quality {
     private const val C1 = 6.5025
     private const val C2 = 58.5225
 
-    /** Ressemblance de deux images en niveaux de gris (SSIM), de 0 à 1 pour identiques. */
+    /** Similarity of two greyscale pictures (SSIM), 1 when identical. */
     fun ssim(a: IntArray, b: IntArray, width: Int, height: Int): Double {
         require(a.size == b.size && a.size == width * height && width >= 8 && height >= 8)
         var total = 0.0
@@ -33,7 +31,7 @@ object Quality {
         return total / count
     }
 
-    /** Réduit l'image de moitié. */
+    /** Halves the picture. */
     fun half(a: IntArray, width: Int, height: Int): IntArray {
         val w = width / 2
         return IntArray(w * (height / 2)) {
@@ -60,7 +58,7 @@ object Quality {
         (((c shr 16) and 0xFF) * 77 + ((c shr 8) and 0xFF) * 150 + (c and 0xFF) * 29) shr 8
     }
 
-    /** Plus petite qualité de [range] dont le score atteint [target], ou le maximum sinon. */
+    /** Lowest quality of [range] whose score reaches [target], or the highest one. */
     fun lowestQuality(range: IntRange, target: Double, score: (Int) -> Double): Int {
         var lo = range.first
         var hi = range.last
@@ -69,11 +67,5 @@ object Quality {
             if (score(mid) >= target) hi = mid else lo = mid + 1
         }
         return lo
-    }
-
-    /** Débit vidéo visé : 8 Mbit/s (1 Mo/s) en 1080p30, 16 en 4K30, davantage à 60 images/s. */
-    fun videoBitrate(width: Int, height: Int, fps: Double, factor: Double): Int {
-        val pixels = width.toDouble() * height / (1920.0 * 1080.0)
-        return (8_000_000 * pixels.pow(0.5) * (fps.coerceIn(24.0, 60.0) / 30.0).pow(0.5) * factor).roundToInt()
     }
 }

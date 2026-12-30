@@ -42,6 +42,14 @@ A feature is a tile on the home screen and the screens behind it. Several are bu
 
 Photos: the main picture is encoded again, every other byte is copied (`JpegContainer`). What the person asks to remove is blanked in place, so that no offset inside the file moves. Videos: Media3 with the phone's hardware encoder; the sound is copied unless asked otherwise. The thresholds of `QualityLevel` come from measurements on a Pixel 9, do not change them without new ones.
 
+## Dates and places
+
+- `core/details` reads and edits the date and place inside JPEG, PNG, HEIC and MP4 files. `DetailsFile.edit` returns the few bytes to write, after checking the result as if it were written. Any doubt gives a `SkipReason`, and the file is left alone.
+- `SafeWriter` saves the bytes about to be replaced before it touches a file. After a power cut, the feature offers to put the file back before anything else.
+- Android does not list places, so `DeviceDetails` opens each camera photo once and remembers the result in its own `PlaceDatabase`.
+- `placeGaps` groups photos without a place and suggests the one of photos taken around the same time.
+- `core/map` holds a map of the world and 235,000 towns, bundled in the app (about 9 MB in the APK), so that choosing a place needs no internet access. It shows towns and main roads, not streets: for more precision the person taps one of their own photos or pastes coordinates. `tools/map/build.py` rebuilds both files.
+
 ## Tests
 
 | What | Where | Runs |

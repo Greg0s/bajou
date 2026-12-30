@@ -1,9 +1,11 @@
 package fr.bajou.app
 
 import android.app.Application
+import fr.bajou.app.ui.dates.DetailsTools
 import fr.bajou.core.media.MediaLibrary
 import fr.bajou.core.triage.DecisionStore
 import fr.bajou.core.triage.Triage
+import fr.bajou.data.DeviceDetails
 import fr.bajou.data.DeviceMediaImages
 import fr.bajou.data.DeviceMediaRequests
 import fr.bajou.data.MediaImages
@@ -20,6 +22,7 @@ class Services(
     store: DecisionStore,
     val images: MediaImages,
     val requests: MediaRequests,
+    val details: DetailsTools,
 ) {
     val triage = Triage(library, store)
 }
@@ -27,6 +30,8 @@ class Services(
 class MainApplication : Application() {
     val services by lazy {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-        Services(MediaStoreLibrary(this, scope), RoomDecisionStore(this), DeviceMediaImages(this), DeviceMediaRequests(this))
+        val library = MediaStoreLibrary(this, scope)
+        val details = DeviceDetails(this, library, scope)
+        Services(library, RoomDecisionStore(this), DeviceMediaImages(this), DeviceMediaRequests(this), DetailsTools(details, details))
     }
 }

@@ -32,8 +32,10 @@ import fr.bajou.app.ui.Navigation
 import fr.bajou.app.ui.NextStep
 import fr.bajou.app.ui.SortScreen
 import fr.bajou.app.ui.SortViewModel
+import fr.bajou.app.ui.dates.DetailsTools
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.testing.FakeDecisionStore
+import fr.bajou.core.testing.FakeDetails
 import fr.bajou.core.testing.FakeMediaLibrary
 import fr.bajou.core.testing.photo
 import fr.bajou.core.triage.LotId
@@ -81,7 +83,7 @@ class SortingFlowTest {
             }
             override fun edit(items: List<MediaItem>) = error("Sorting never edits a file")
         }
-        val services = Services(library, store, drawnImages, requests)
+        val services = Services(library, store, drawnImages, requests, FakeDetails(listOf(first, second, third)).let { DetailsTools(it, it) })
         CompositionLocalProvider(LocalActivityResultRegistryOwner provides system) { AppTheme { Navigation(services, false) {} } }
     }
     private fun tap(text: String) = compose.onNodeWithText(text).performClick()

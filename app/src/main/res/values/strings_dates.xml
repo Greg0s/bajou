@@ -1,0 +1,114 @@
+<resources>
+    <string name="dates_title">Dates et lieux</string>
+    <plurals name="dates_tile_left">
+        <item quantity="one">%1$s sans lieu</item>
+        <item quantity="other">%1$s sans lieu</item>
+    </plurals>
+    <plurals name="dates_tile_repair">
+        <item quantity="one">%1$s fichier à réparer</item>
+        <item quantity="other">%1$s fichiers à réparer</item>
+    </plurals>
+    <string name="dates_tile_done">Tout a un lieu</string>
+
+    <plurals name="dates_gap">
+        <item quantity="one">%1$s photo sans lieu</item>
+        <item quantity="other">%1$s photos sans lieu</item>
+    </plurals>
+    <plurals name="dates_neighbors">
+        <item quantity="one">Prises autour du même moment qu’une photo de %2$s. C’était sans doute au même endroit.</item>
+        <item quantity="other">Prises autour du même moment que %1$s photos de %2$s. C’était sans doute au même endroit.</item>
+    </plurals>
+    <string name="dates_no_suggestion">Aucune photo du même moment n’a de lieu. Choisis-le sur la carte.</string>
+    <plurals name="dates_selected">
+        <item quantity="one">%1$s élément choisi</item>
+        <item quantity="other">%1$s éléments choisis</item>
+    </plurals>
+
+    <string name="dates_place_suggested">Lieu proposé</string>
+    <string name="dates_place_current">Lieu actuel</string>
+    <string name="dates_place_new">Nouveau lieu</string>
+    <string name="dates_place_none">Aucun</string>
+    <string name="dates_place_several">Plusieurs lieux</string>
+    <string name="dates_place_removed">Retiré</string>
+    <string name="dates_date_current">Date actuelle</string>
+    <string name="dates_date_new">Nouvelle date</string>
+    <string name="dates_date_removed">Retirée</string>
+    <string name="dates_date_none">Aucune</string>
+    <string name="dates_edit">Modifier</string>
+    <string name="dates_edit_place">Modifier le lieu</string>
+    <string name="dates_edit_date">Modifier la date</string>
+    <plurals name="dates_apply">
+        <item quantity="one">Appliquer à %1$s élément</item>
+        <item quantity="other">Appliquer aux %1$s éléments</item>
+    </plurals>
+    <string name="dates_choose_place">Choisir le lieu</string>
+    <string name="dates_one_by_one">Photo par photo</string>
+    <string name="dates_later">Plus tard</string>
+    <string name="dates_others">Autres photos</string>
+
+    <string name="dates_search">Ville ou coordonnées</string>
+    <string name="dates_search_nothing">Aucun lieu trouvé. Tu peux coller les coordonnées copiées depuis une autre carte.</string>
+    <string name="dates_pick_place">Choisir ce lieu</string>
+    <string name="dates_remove_place">Retirer le lieu</string>
+    <string name="dates_pick_help">Déplace la carte, ou touche un point orange pour reprendre le lieu d’une de tes photos.</string>
+    <string name="dates_map_description">Carte. Utilise la recherche pour choisir une ville.</string>
+    <string name="dates_zoom_in">Agrandir la carte</string>
+    <string name="dates_zoom_out">Réduire la carte</string>
+    <string name="dates_map_credit">Villes : GeoNames</string>
+    <string name="dates_near">Près de %1$s</string>
+
+    <string name="dates_next">Suivant</string>
+    <string name="dates_cancel">Annuler</string>
+    <string name="dates_remove_date">Retirer la date</string>
+    <string name="dates_pick_time">À quelle heure ?</string>
+    <string name="dates_pick_date">Choisir cette date</string>
+    <string name="dates_shift_help">La plus ancienne passe à cette date. Les autres gardent leur écart avec elle.</string>
+    <string name="dates_removed_help">Sans date, le téléphone classera ces éléments à aujourd’hui.</string>
+
+    <string name="dates_files_title">Choisir des photos</string>
+    <string name="dates_select_month">Tout choisir</string>
+    <string name="dates_unselect_month">Ne rien choisir</string>
+    <plurals name="dates_files_confirm">
+        <item quantity="one">Continuer avec %1$s élément</item>
+        <item quantity="other">Continuer avec %1$s éléments</item>
+    </plurals>
+    <string name="dates_files_none">Choisis au moins un élément</string>
+
+    <string name="dates_reading">Je cherche les photos sans lieu…</string>
+    <plurals name="dates_reading_left">
+        <item quantity="one">Encore %1$s photo à regarder</item>
+        <item quantity="other">Encore %1$s photos à regarder</item>
+    </plurals>
+    <string name="dates_all_placed">Toutes les photos prises avec ce téléphone ont un lieu.</string>
+    <string name="dates_nothing_left">Plus rien à compléter pour l’instant.</string>
+    <string name="dates_working">Modification en cours</string>
+    <string name="dates_working_count">%1$s sur %2$s</string>
+    <plurals name="dates_changed">
+        <item quantity="one">%1$s élément modifié</item>
+        <item quantity="other">%1$s éléments modifiés</item>
+    </plurals>
+    <string name="dates_changed_none">Rien n’a été modifié</string>
+    <plurals name="dates_skipped_unsupported">
+        <item quantity="one">%1$s élément laissé intact : son format ne peut pas être modifié sans risque.</item>
+        <item quantity="other">%1$s éléments laissés intacts : leur format ne peut pas être modifié sans risque.</item>
+    </plurals>
+    <plurals name="dates_skipped_unreachable">
+        <item quantity="one">%1$s élément laissé intact : le téléphone n’a pas permis de l’ouvrir.</item>
+        <item quantity="other">%1$s éléments laissés intacts : le téléphone n’a pas permis de les ouvrir.</item>
+    </plurals>
+    <plurals name="dates_skipped_check">
+        <item quantity="one">%1$s élément laissé intact : la vérification avant écriture a échoué.</item>
+        <item quantity="other">%1$s éléments laissés intacts : la vérification avant écriture a échoué.</item>
+    </plurals>
+    <plurals name="dates_skipped_write">
+        <item quantity="one">%1$s élément remis comme avant : l’écriture a échoué. Il manque peut-être de la place.</item>
+        <item quantity="other">%1$s éléments remis comme avant : l’écriture a échoué. Il manque peut-être de la place.</item>
+    </plurals>
+    <string name="dates_continue">Continuer</string>
+    <plurals name="dates_repair_title">
+        <item quantity="one">Une modification a été coupée</item>
+        <item quantity="other">%1$s modifications ont été coupées</item>
+    </plurals>
+    <string name="dates_repair_text">Le téléphone s’est arrêté pendant l’écriture. L’original est à l’abri : Bajou peut le remettre comme avant.</string>
+    <string name="dates_repair">Remettre comme avant</string>
+</resources>

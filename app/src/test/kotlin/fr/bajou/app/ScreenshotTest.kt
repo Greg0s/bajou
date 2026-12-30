@@ -224,7 +224,7 @@ class ScreenshotTest {
 
     private val offered = lightenings(library + films.map { it.copy(id = it.id + 100) }, CompressionSettings.Optimal)
     private fun choice(chosen: Preset, picked: Boolean = false): ChoiceState {
-        val choices = (Preset.builtIn + mine).map { PresetChoice(it, plan(if (picked) library.take(12) else library.take(24) + films, it.settings, emptySet())) }
+        val choices = (Preset.builtIn + mine).map { PresetChoice(it, plan(if (picked) library.take(12) else library.take(24) + films, it.settings)) }
         return ChoiceState(choices, choices.first { it.preset == chosen }, choices.flatMapTo(HashSet()) { it.plan.items }.sumOf { it.sizeBytes }, offered, picked)
     }
 

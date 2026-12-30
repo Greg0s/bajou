@@ -36,7 +36,7 @@ class LightenActivity : ComponentActivity() {
             val (all, settings) = services.routines.fresh()
             val files = all.items.take(MediaRequests.MAX_ITEMS)
             if (files.isEmpty() || services.compression.job.state.value?.running == true) return@launch finish()
-            offer = plan(files, settings, emptySet()) to settings
+            offer = plan(files, settings) to settings
             question.launch(IntentSenderRequest.Builder(services.requests.edit(files)).build())
         }
     }

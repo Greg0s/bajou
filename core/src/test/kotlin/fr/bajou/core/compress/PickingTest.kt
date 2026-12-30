@@ -20,7 +20,7 @@ class PickingTest {
     @Test fun `only files that get lighter are offered, heaviest gain first`() {
         assertEquals(listOf(4L, 3L), files.take(2).map { it.item.id })
         assertTrue(files.none { it.item.id == 5L })
-        assertEquals(plan(files.map { it.item }, CompressionSettings.Optimal, emptySet()).gain, files.sumOf { it.gain })
+        assertEquals(plan(files.map { it.item }, CompressionSettings.Optimal).gain, files.sumOf { it.gain })
     }
 
     @Test fun `months go from the latest to the oldest`() {

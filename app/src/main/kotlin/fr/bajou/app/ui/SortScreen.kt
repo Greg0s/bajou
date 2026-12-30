@@ -58,6 +58,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dev.chrisbanes.haze.HazeState
 import fr.bajou.app.R
@@ -92,6 +93,12 @@ sealed interface SortState {
 /** What a feature offers to do with the files just kept. */
 class NextStep(@StringRes val label: Int, val open: (keptIds: List<Long>) -> Unit)
 
+@Composable
+fun nextSteps(features: List<Feature>, navigator: Navigator) = features.mapNotNull { it.afterSorting }.mapNotNull { after ->
+    val visible by after.visible.collectAsStateWithLifecycle(false)
+    if (visible) NextStep(after.label) { navigator.replace(after.route(it)) } else null
+}
+
 class SortViewModel(private val triage: Triage, lot: LotId) : ViewModel() {
     private val session = MutableStateFlow<SortSession?>(null)
 
@@ -125,7 +132,7 @@ class SortViewModel(private val triage: Triage, lot: LotId) : ViewModel() {
 @Composable
 fun SortScreen(
     lot: LotId, state: SortState, onDecide: (MediaItem, Verdict) -> Unit, onUndo: () -> Unit, onBack: () -> Unit, onReview: () -> Unit,
-    whileSorting: List<@Composable (MediaItem) -> Unit> = emptyList(), next: NextStep? = null,
+    whileSorting: List<SortingExtra> = emptyList(), next: List<NextStep> = emptyList(),
 ) = EveningTheme {
     if (state is SortState.Finished) RoomBackground(if (state.discarded > 0) Room.Fresh else Room.Tidy) { haze ->
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -148,7 +155,7 @@ private fun Header(lot: LotId, canUndo: Boolean, onUndo: () -> Unit, onBack: () 
 }
 
 @Composable
-private fun Sorting(state: SortState.Sorting, onDecide: (MediaItem, Verdict) -> Unit, extras: List<@Composable (MediaItem) -> Unit>) = Column {
+private fun Sorting(state: SortState.Sorting, onDecide: (MediaItem, Verdict) -> Unit, extras: List<SortingExtra>) = Column {
     val item = state.item
     Progress(state)
     key(item.key) { SwipeCard(item, Modifier.weight(1f).fillMaxWidth().padding(16.dp)) { onDecide(item, it) } }
@@ -157,7 +164,7 @@ private fun Sorting(state: SortState.Sorting, onDecide: (MediaItem, Verdict) -> 
         Modifier.fillMaxWidth().padding(horizontal = 16.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium,
     )
     if (item.kind == MediaKind.Video) PlayButton(item, Modifier.align(Alignment.CenterHorizontally))
-    for (extra in extras) extra(item)
+    for (extra in extras) extra(item) { onDecide(item, Verdict.Keep) }
     Row(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(12.dp)) {
         val shape = Modifier.weight(1f).heightIn(min = 58.dp)
         val cream = ButtonDefaults.buttonColors(containerColor = Palette.Rug, contentColor = Palette.Ink)
@@ -235,7 +242,7 @@ private fun PlayButton(item: MediaItem, modifier: Modifier) {
 }
 
 @Composable
-private fun Finished(state: SortState.Finished, haze: HazeState, onBack: () -> Unit, onReview: () -> Unit, next: NextStep?) = Column(
+private fun Finished(state: SortState.Finished, haze: HazeState, onBack: () -> Unit, onReview: () -> Unit, next: List<NextStep>) = Column(
     Modifier.fillMaxSize().verticalScroll(rememberScrollState(), reverseScrolling = true).padding(12.dp), Arrangement.Bottom,
 ) {
     Column(Modifier.fillMaxWidth().glass(Glass.Evening, RoundedCornerShape(32.dp), haze).padding(20.dp)) {
@@ -244,9 +251,9 @@ private fun Finished(state: SortState.Finished, haze: HazeState, onBack: () -> U
         if (state.kept > 0) Text(plural(R.plurals.sort_kept, state.kept), style = MaterialTheme.typography.bodyLarge)
         if (state.discarded > 0) Text(plural(R.plurals.sort_discarded, state.discarded), style = MaterialTheme.typography.bodyLarge)
         Spacer(Modifier.height(24.dp))
-        if (next != null && state.kept > 0) TextButton(
-            { next.open(state.keptIds) }, Modifier.fillMaxWidth().heightIn(min = 48.dp), colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
-        ) { Text(stringResource(next.label)) }
+        if (state.kept > 0) for (step in next) TextButton(
+            { step.open(state.keptIds) }, Modifier.fillMaxWidth().heightIn(min = 48.dp), colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
+        ) { Text(stringResource(step.label)) }
         if (state.discarded > 0) {
             MainButton(stringResource(R.string.sort_review), onClick = onReview)
             Spacer(Modifier.height(8.dp))

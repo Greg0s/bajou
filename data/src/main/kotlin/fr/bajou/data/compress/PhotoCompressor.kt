@@ -50,7 +50,7 @@ internal class PhotoCompressor {
                 is PhotoGoal.Jpeg -> goal.value.coerceIn(1, 100).let { it to encoder.encode(picture, it) }
                 is PhotoGoal.Weight -> {
                     if (original.size <= goal.bytes) skip(SkipReason.AlreadyLight, "${original.size} bytes")
-                    encodeForWeight(picture, encoder, goal.bytes - (expected.size - JpegContainer.parse(expected).end))
+                    encodeForWeight(picture, encoder, goal.bytes - JpegContainer.bytesBesidesPicture(expected))
                 }
             }
             quality = used

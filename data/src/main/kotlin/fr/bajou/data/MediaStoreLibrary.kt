@@ -1,5 +1,6 @@
 package fr.bajou.data
 
+import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.Context
 import android.database.ContentObserver
@@ -38,7 +39,6 @@ fun MediaItem.uri(): Uri = ContentUris.withAppendedId(
 @OptIn(FlowPreview::class)
 class MediaStoreLibrary(context: Context, scope: CoroutineScope) : MediaLibrary {
     private val resolver = context.contentResolver
-    private val files = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL)
     private val refreshes = MutableStateFlow(0)
 
     /** Android announces one change many times, for example during a burst: wait for a short calm. */
@@ -63,39 +63,43 @@ class MediaStoreLibrary(context: Context, scope: CoroutineScope) : MediaLibrary 
     override suspend fun stillPresent(keys: Set<MediaKey>): Set<MediaKey> =
         withContext(Dispatchers.IO) { query().map { it.key }.filterTo(HashSet()) { it in keys } }
 
-    private fun query(): List<MediaItem> {
-        // Android leaves out files in the trash and files still being written.
-        val kinds = "${FileColumns.MEDIA_TYPE} IN (${FileColumns.MEDIA_TYPE_IMAGE}, ${FileColumns.MEDIA_TYPE_VIDEO})"
-        val cursor = checkNotNull(resolver.query(files, COLUMNS, kinds, null, null)) { "MediaStore did not answer" }
-        return cursor.use { c ->
-            List(c.count) {
-                c.moveToPosition(it)
-                val addedSeconds = c.getLong(5)
-                MediaItem(
-                    id = c.getLong(0),
-                    name = c.getString(1).orEmpty(),
-                    kind = if (c.getInt(2) == FileColumns.MEDIA_TYPE_VIDEO) MediaKind.Video else MediaKind.Photo,
-                    sizeBytes = c.getLong(3),
-                    takenAt = when {
-                        c.getLong(4) > 0 -> Instant.ofEpochMilli(c.getLong(4))
-                        c.getLong(6) > 0 -> Instant.ofEpochSecond(c.getLong(6))
-                        else -> Instant.ofEpochSecond(addedSeconds)
-                    },
-                    addedAt = Instant.ofEpochSecond(addedSeconds),
-                    folder = c.getString(7).orEmpty(),
-                    width = c.getInt(8),
-                    height = c.getInt(9),
-                    duration = Duration.ofMillis(c.getLong(10)),
-                )
-            }
-        }
-    }
+    private fun query() = resolver.mediaItems()
+}
 
-    private companion object {
-        val COLUMNS = arrayOf(
-            MediaColumns._ID, MediaColumns.DISPLAY_NAME, FileColumns.MEDIA_TYPE, MediaColumns.SIZE, MediaColumns.DATE_TAKEN,
-            MediaColumns.DATE_ADDED, MediaColumns.DATE_MODIFIED, MediaColumns.RELATIVE_PATH, MediaColumns.WIDTH, MediaColumns.HEIGHT,
-            MediaColumns.DURATION,
-        )
+private val files = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL)
+
+private val COLUMNS = arrayOf(
+    MediaColumns._ID, MediaColumns.DISPLAY_NAME, FileColumns.MEDIA_TYPE, MediaColumns.SIZE, MediaColumns.DATE_TAKEN,
+    MediaColumns.DATE_ADDED, MediaColumns.DATE_MODIFIED, MediaColumns.RELATIVE_PATH, MediaColumns.WIDTH, MediaColumns.HEIGHT,
+    MediaColumns.DURATION,
+)
+
+/** Every photo and video, or only the one called [id]. */
+internal fun ContentResolver.mediaItems(id: Long? = null): List<MediaItem> {
+    // Android leaves out files in the trash and files still being written.
+    val kinds = "${FileColumns.MEDIA_TYPE} IN (${FileColumns.MEDIA_TYPE_IMAGE}, ${FileColumns.MEDIA_TYPE_VIDEO})"
+    val selection = if (id == null) kinds else "$kinds AND ${MediaColumns._ID} = $id"
+    val cursor = checkNotNull(query(files, COLUMNS, selection, null, null)) { "MediaStore did not answer" }
+    return cursor.use { c ->
+        List(c.count) {
+            c.moveToPosition(it)
+            val addedSeconds = c.getLong(5)
+            MediaItem(
+                id = c.getLong(0),
+                name = c.getString(1).orEmpty(),
+                kind = if (c.getInt(2) == FileColumns.MEDIA_TYPE_VIDEO) MediaKind.Video else MediaKind.Photo,
+                sizeBytes = c.getLong(3),
+                takenAt = when {
+                    c.getLong(4) > 0 -> Instant.ofEpochMilli(c.getLong(4))
+                    c.getLong(6) > 0 -> Instant.ofEpochSecond(c.getLong(6))
+                    else -> Instant.ofEpochSecond(addedSeconds)
+                },
+                addedAt = Instant.ofEpochSecond(addedSeconds),
+                folder = c.getString(7).orEmpty(),
+                width = c.getInt(8),
+                height = c.getInt(9),
+                duration = Duration.ofMillis(c.getLong(10)),
+            )
+        }
     }
 }

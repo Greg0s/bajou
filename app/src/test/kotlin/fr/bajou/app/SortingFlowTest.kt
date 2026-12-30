@@ -33,11 +33,8 @@ import fr.bajou.app.ui.Navigation
 import fr.bajou.app.ui.NextStep
 import fr.bajou.app.ui.SortScreen
 import fr.bajou.app.ui.SortViewModel
-import fr.bajou.app.ui.dates.DetailsTools
 import fr.bajou.core.media.MediaItem
-import fr.bajou.core.media.StorageSpace
 import fr.bajou.core.testing.FakeDecisionStore
-import fr.bajou.core.testing.FakeDetails
 import fr.bajou.core.testing.FakeMediaLibrary
 import fr.bajou.core.testing.FakeWallStore
 import fr.bajou.core.testing.photo
@@ -88,8 +85,7 @@ class SortingFlowTest {
             }
             override fun edit(items: List<MediaItem>) = error("Sorting never edits a file")
         }
-        val details = FakeDetails(listOf(first, second, third)).let { DetailsTools(it, it) }
-        val services = Services(library, store, walls, { StorageSpace(104_000_000_000, 128_000_000_000) }, drawnImages, requests, details)
+        val services = testServices(library, store, requests, walls = walls)
         CompositionLocalProvider(LocalActivityResultRegistryOwner provides system) { AppTheme { Navigation(services, false) {} } }
     }
     private val darkIcons get() = WindowCompat.getInsetsController(compose.activity.window, compose.activity.window.decorView).isAppearanceLightStatusBars

@@ -1,0 +1,96 @@
+package fr.bajou.core.compress
+
+import fr.bajou.core.media.FilesInUse
+import fr.bajou.core.testing.FakeCompressionEngine
+import fr.bajou.core.testing.FakeCompressionStore
+import fr.bajou.core.testing.FakeOriginalReplacer
+import fr.bajou.core.testing.photo
+import fr.bajou.core.testing.video
+import java.time.Duration
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+class CompressionJobTest {
+    @get:Rule val folder = TemporaryFolder()
+    private val engine = FakeCompressionEngine()
+    private val replacer = FakeOriginalReplacer()
+    private val store = FakeCompressionStore()
+    private val files = (1L..4L).map { photo(it) }
+    private val plan = plan(files, CompressionSettings.Optimal, emptySet())
+    private fun TestScope.job() = CompressionJob(engine, replacer, store, { folder.root }, backgroundScope)
+
+    @Test fun `replaces each file and says why others stay`() = runTest {
+        engine.refused[2] = SkipReason.AlreadyLight
+        engine.refused[3] = SkipReason.WeightTooLow
+        val job = job()
+        job.start(plan, CompressionSettings.Light); runCurrent()
+        val end = job.state.value!!
+        assertFalse(end.running)
+        assertEquals(1f, end.progress)
+        assertEquals(2 to 6_000_000L, end.compressed to end.gained)
+        assertEquals(mapOf(SkipReason.AlreadyLight to 1, SkipReason.WeightTooLow to 1), end.skipped)
+        assertEquals(listOf(1L, 4L), replacer.replaced)
+        assertEquals(1, replacer.recovered)
+        // Another setting could still reach the weight of file 3.
+        assertEquals(setOf(files[0].key, files[1].key, files[3].key), store.handled.value)
+        assertTrue(engine.asked.all { it.second == CompressionSettings.Light })
+        job.clear()
+        assertNull(job.state.value)
+    }
+
+    @Test fun `leaves alone a file that another part of the app is writing or left half written`() = runTest {
+        val inUse = FilesInUse { setOf(files[2].key) }
+        val writing = CompletableDeferred<Unit>()
+        backgroundScope.launch { inUse.use(files[1].key) { writing.await() } }; runCurrent()
+        val job = CompressionJob(engine, replacer, store, { folder.root }, backgroundScope, inUse)
+        job.start(plan, CompressionSettings.Optimal); runCurrent()
+        assertEquals(listOf(1L, 4L), replacer.replaced)
+        assertEquals("offered again later", setOf(files[0].key, files[3].key), store.handled.value)
+        writing.complete(Unit); runCurrent()
+        assertNotNull(inUse.use(files[1].key) {})
+    }
+
+    @Test fun `stopping leaves the current file alone`() = runTest {
+        engine.held[2] = CompletableDeferred()
+        val job = job()
+        job.start(plan, CompressionSettings.Optimal); runCurrent()
+        assertEquals(files[1], job.state.value!!.current)
+        assertEquals(1.5f / 4, job.state.value!!.progress)
+        job.start(plan, CompressionSettings.Optimal); runCurrent()
+        assertEquals("a second start changes nothing", 1, job.state.value!!.done)
+        job.stop()
+        assertEquals(listOf(1L), replacer.replaced)
+        assertFalse(job.state.value!!.running)
+        assertEquals(setOf(files[0].key), store.handled.value)
+        assertEquals(0, folder.root.list()!!.size)
+    }
+
+    @Test fun `a full phone stops the run and can be continued`() = runTest {
+        replacer.space = 9_000_000
+        val job = job()
+        job.start(plan, CompressionSettings.Optimal); runCurrent()
+        assertTrue(job.state.value!!.outOfSpace)
+        assertEquals(listOf(1L, 2L), replacer.replaced)
+        replacer.deleteKept()
+        job.start(plan(files, CompressionSettings.Optimal, store.handled.value), CompressionSettings.Optimal); runCurrent()
+        assertEquals(listOf(1L, 2L, 3L, 4L), replacer.replaced)
+        assertFalse(job.state.value!!.outOfSpace)
+    }
+
+    @Test fun `the plan keeps what is worth it, best gain first`() {
+        val small = photo(5, bytes = 300_000)
+        val heic = photo(6).copy(name = "IMG_6.HEIC")
+        val film = video(7).copy(duration = Duration.ofSeconds(20), width = 1920, height = 1080)
+        val plan = plan(files + small + heic + film, CompressionSettings.Optimal, setOf(files[0].key))
+        assertEquals(listOf(7L, 2L, 3L, 4L), plan.items.map { it.id })
+        assertEquals(212_000_000L, plan.before)
+        assertTrue(plan.gain in 180_000_000..plan.before)
+    }
+}

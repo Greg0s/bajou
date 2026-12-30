@@ -1,0 +1,157 @@
+package fr.bajou.app
+
+import android.app.Activity
+import android.app.PendingIntent
+import android.content.Intent
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.AnnotatedString
+import androidx.core.app.ActivityOptionsCompat
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import fr.bajou.app.ui.AppTheme
+import fr.bajou.app.ui.Navigation
+import fr.bajou.core.compress.Metadata
+import fr.bajou.core.compress.PhotoGoal
+import fr.bajou.core.compress.SkipReason
+import fr.bajou.core.media.MediaItem
+import fr.bajou.core.testing.FakeCompressionEngine
+import fr.bajou.core.testing.FakeCompressionStore
+import fr.bajou.core.testing.FakeDecisionStore
+import fr.bajou.core.testing.FakeMediaLibrary
+import fr.bajou.core.testing.FakeOriginalReplacer
+import fr.bajou.core.testing.photo
+import fr.bajou.data.MediaRequests
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Goes through the real compression screens like a person, on an in-memory library. */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "fr-w412dp-h915dp-420dpi")
+class CompressFlowTest {
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val engine = FakeCompressionEngine()
+    private val replacer = FakeOriginalReplacer()
+    private val store = FakeCompressionStore()
+    private val asked = ArrayList<Int>()
+    private var answer = Activity.RESULT_OK
+
+    private val system = object : ActivityResultRegistryOwner {
+        override val activityResultRegistry = object : ActivityResultRegistry() {
+            override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {
+                dispatchResult(requestCode, answer, null)
+            }
+        }
+    }
+
+    private fun start(files: Int) {
+        val requests = object : MediaRequests {
+            override fun trash(items: List<MediaItem>) = error("Compression never asks to throw a file away")
+            override fun edit(items: List<MediaItem>) = PendingIntent.getActivity(compose.activity, 0, Intent(), PendingIntent.FLAG_IMMUTABLE).intentSender.also { asked += items.size }
+        }
+        val library = FakeMediaLibrary(*Array(files) { photo(it + 1L) })
+        val services = testServices(library, FakeDecisionStore(), requests, store, engine, replacer)
+        compose.setContent { CompositionLocalProvider(LocalActivityResultRegistryOwner provides system) { AppTheme { Navigation(services, false) {} } } }
+        waitFor("Alléger")
+        compose.onNodeWithText("Alléger").performScrollTo().performClick()
+        waitFor("Alléger, gagner", part = true)
+    }
+
+    private fun waitFor(text: String, part: Boolean = false) =
+        compose.waitUntil(10_000) { compose.onAllNodes(hasText(text, substring = part)).fetchSemanticsNodes().isNotEmpty() }
+    private fun tap(text: String, part: Boolean = false) = compose.onNodeWithText(text, substring = part).performClick()
+    private fun choose(name: String) = compose.onNodeWithContentDescription(name).performScrollTo().performClick()
+
+    @Test fun compressesThenFreesTheOriginals() {
+        engine.refused[3] = SkipReason.AlreadyLight
+        start(3)
+        tap("Plus léger")
+        tap("Alléger, gagner", part = true)
+        waitFor("6,0\u00A0Mo gagnés")
+        compose.onNodeWithText("2 fichiers allégés.").assertExists()
+        compose.onNodeWithText("1 : déjà assez léger").assertExists()
+        assertEquals(listOf(1L, 2L), replacer.replaced.sorted())
+        waitFor("Libérer 8,0\u00A0Mo maintenant")
+        tap("Libérer 8,0\u00A0Mo maintenant")
+        assertEquals("asks first", 8_000_000L, replacer.kept)
+        tap("Supprimer")
+        compose.waitUntil(5_000) { replacer.kept == 0L }
+        tap("Terminer")
+        waitFor("Tout est léger")
+    }
+
+    @Test fun nothingHappensWhenThePersonRefuses() {
+        answer = Activity.RESULT_CANCELED
+        start(2)
+        tap("Alléger, gagner", part = true)
+        compose.waitForIdle()
+        assertEquals(listOf(2), asked)
+        assertEquals(emptyList<Any>(), engine.asked)
+        compose.onNodeWithText("Alléger, gagner", substring = true).assertExists()
+    }
+
+    @Test fun manyFilesAreAskedByGroups() {
+        start(1_200)
+        tap("Alléger, gagner", part = true)
+        compose.waitUntil(20_000) { replacer.replaced.size == 1_200 }
+        assertEquals(listOf(1_000, 200), asked)
+    }
+
+    @Test fun aProSettingIsTunedNamedAndKept() {
+        start(2)
+        tap("Mode pro")
+        waitFor("Je fixe")
+        choose("Je fixe : Poids")
+        choose("Poids : 500\u00A0ko")
+        choose("Date et lieu : Tout retirer")
+        choose("Animation : Garder")
+        compose.onNodeWithContentDescription("Date et lieu : Sans lieu").assertIsSelected()
+        tap("Voir")
+        compose.waitUntil(5_000) { compose.onAllNodes(hasContentDescription("La même zone, allégée")).fetchSemanticsNodes().isNotEmpty() }
+        tap("Revenir au réglage")
+        waitFor("Je fixe")
+        tap("Enregistrer")
+        waitFor("Comment l’appeler ?")
+        compose.onNode(hasSetTextAction()).performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString("Archives")) }
+        tap("Enregistrer")
+        waitFor("Archives")
+        val saved = store.presets.value.single()
+        assertEquals("Archives", saved.name)
+        assertEquals(PhotoGoal.Weight(500_000) to Metadata.NoPlace, saved.settings.photo.run { goal to metadata })
+        waitFor("500\u00A0ko au maximum", part = true)
+        compose.onNodeWithText("Supprimer ce réglage").performScrollTo().performClick()
+        tap("Supprimer")
+        compose.waitUntil(5_000) { store.presets.value.isEmpty() }
+    }
+
+    @Test fun theEffectScreenChangesTheChosenPreset() {
+        start(2)
+        tap("Voir l’effet")
+        compose.waitUntil(5_000) { compose.onAllNodes(hasContentDescription("La même zone, allégée")).fetchSemanticsNodes().isNotEmpty() }
+        choose("La même zone : Originale")
+        compose.onNodeWithContentDescription("La même zone, originale").assertExists()
+        choose("Réglage : Plus léger")
+        tap("Garder ce réglage")
+        waitFor("Environ 65 % de poids en moins", part = true)
+    }
+}

@@ -18,6 +18,7 @@ import fr.bajou.core.details.SkippedFileException
 import fr.bajou.core.details.isFromCamera
 import fr.bajou.core.details.pinning
 import fr.bajou.core.map.GeoPoint
+import fr.bajou.core.media.FilesInUse
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKey
 import fr.bajou.core.media.MediaKind
@@ -55,11 +56,12 @@ class DeviceDetails internal constructor(
     private val open: (MediaItem, write: Boolean) -> DeviceFile,
     private val announce: suspend (MediaItem) -> Unit,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
+    private val inUse: FilesInUse = FilesInUse(),
 ) : PlaceReader, DetailsEditor {
-    constructor(context: Context, library: MediaLibrary, scope: CoroutineScope) : this(
-        library, scope, PlaceDatabase.open(context), File(context.noBackupFilesDir, "edits"),
+    constructor(context: Context, library: MediaLibrary, scope: CoroutineScope, inUse: FilesInUse) : this(
+        library, scope, PlaceDatabase.open(context), backups(context),
         open = { item, write -> if (write) DeviceFile.openToWrite(context.contentResolver, item) else DeviceFile.open(context.contentResolver, item) },
-        announce = { rescan(context, it) },
+        announce = { rescan(context, it) }, inUse = inUse,
     )
 
     private val dao = database.places()
@@ -119,16 +121,7 @@ class DeviceDetails internal constructor(
     override suspend fun edit(item: MediaItem, change: DetailsChange): SkipReason? = withContext(NonCancellable + Dispatchers.IO) {
         writing.withLock {
             try {
-                val original = open(item, false).use { DetailsFile.read(it, item.kind) }
-                val (size, place) = open(item, true).use { file ->
-                    // Android can hide the place from an app. Writing from such a copy would lose it.
-                    if (DetailsFile.read(file, item.kind) != original) throw SkippedFileException(SkipReason.CheckFailed, "the original is hidden")
-                    val pinned = change.pinning(item, original, zone())
-                    writer.apply(label(item), file, DetailsFile.edit(file, item.kind, pinned))
-                    file.size to DetailsFile.read(file, item.kind).place
-                }
-                dao.save(listOf(row(item, size, place)))
-                announce(item)
+                inUse.use(item.key) { write(item, change) } ?: throw SkippedFileException(SkipReason.Busy, "used by another part of the app")
                 null
             } catch (e: SkippedFileException) {
                 skipped(e.reason, e)
@@ -140,6 +133,19 @@ class DeviceDetails internal constructor(
                 skipped(SkipReason.Unreachable, e) // The location permission was refused: writing could lose the place.
             }
         }
+    }
+
+    private suspend fun write(item: MediaItem, change: DetailsChange) {
+        val original = open(item, false).use { DetailsFile.read(it, item.kind) }
+        val (size, place) = open(item, true).use { file ->
+            // Android can hide the place from an app. Writing from such a copy would lose it.
+            if (DetailsFile.read(file, item.kind) != original) throw SkippedFileException(SkipReason.CheckFailed, "the original is hidden")
+            val pinned = change.pinning(item, original, zone())
+            writer.apply(label(item), file, DetailsFile.edit(file, item.kind, pinned))
+            file.size to DetailsFile.read(file, item.kind).place
+        }
+        dao.save(listOf(row(item, size, place)))
+        announce(item)
     }
 
     private fun skipped(reason: SkipReason, cause: Exception): SkipReason {
@@ -171,20 +177,25 @@ class DeviceDetails internal constructor(
 
     internal fun close() = database.close()
 
-    private companion object {
-        const val READ_AT_ONCE = 40
+    companion object {
+        private const val READ_AT_ONCE = 40
 
-        fun label(item: MediaItem) = "${item.id}/${item.kind}/${item.addedAt.toEpochMilli()}/${item.name}"
+        private fun backups(context: Context) = File(context.noBackupFilesDir, "edits")
+
+        /** Files whose edit was cut short and that still have to be put back. */
+        fun halfWritten(context: Context): Set<MediaKey> = SafeWriter(backups(context)).unfinished().mapTo(HashSet()) { item(it).key }
+
+        private fun label(item: MediaItem) = "${item.id}/${item.kind}/${item.addedAt.toEpochMilli()}/${item.name}"
 
         /** Enough of the file to reach it and to ask for permission. */
-        fun item(label: String): MediaItem {
+        private fun item(label: String): MediaItem {
             val (id, kind, added, name) = label.split('/', limit = 4)
             val addedAt = Instant.ofEpochMilli(added.toLong())
             return MediaItem(id.toLong(), name, MediaKind.valueOf(kind), 0, addedAt, addedAt, "")
         }
 
         /** Makes Android read the new date at once. */
-        suspend fun rescan(context: Context, item: MediaItem) {
+        private suspend fun rescan(context: Context, item: MediaItem) {
             val resolver: ContentResolver = context.contentResolver
             @Suppress("DEPRECATION") // Only the scanner needs the path: the file itself is opened by its address.
             val path = resolver.query(item.uri(), arrayOf(MediaStore.MediaColumns.DATA), null, null, null)

@@ -290,6 +290,7 @@ private fun Done(state: DatesState.Done, actions: DatesActions) {
                 SkipReason.Unreachable -> R.plurals.dates_skipped_unreachable
                 SkipReason.CheckFailed -> R.plurals.dates_skipped_check
                 SkipReason.WriteFailed -> R.plurals.dates_skipped_write
+                SkipReason.Busy -> R.plurals.dates_skipped_busy
             },
             count,
         ),

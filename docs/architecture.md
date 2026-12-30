@@ -17,7 +17,7 @@ The project is written mostly by AI, so the structure favours two things: a mist
 
 1. `MediaLibrary.items` lists the files, `DecisionStore.history` lists the decisions.
 2. `overview()` combines both into the `Overview` that every screen shows. It is recomputed, never saved, so it cannot disagree with the phone.
-3. `Triage.decide()` only saves a decision. Files leave in one place, the review screen, through a system request that Android itself asks the person to confirm.
+3. `Triage.decide()` only saves a decision. Files leave in one place, the review screen, through a system request that Android itself asks the person to confirm, unless they turned on "manage media" for the routines.
 4. After the answer, the library is read again. Only files that really left are counted.
 
 A sorted month is saved, because it must stay sorted when a photo is added to it later.
@@ -38,6 +38,14 @@ A sorted month is saved, because it must stay sorted when a photo is added to it
 New files only add boxes and floor photos: they never take a book or a frame away (`RoomStateTest`).
 
 `ui/Room.kt` draws the empty room, by day or in the evening, then one picture per thing, each with its own shadow. `ui/RoomArt.kt` and the `room_*` pictures are generated: do not edit them by hand. The Blender sources are kept with the design files, outside the repository. The shelf holds 14 books and the floor 7 boxes; beyond that the room is full and the texts carry the exact counts.
+
+## How folders work
+
+1. `folders()` in `core/folders` places every file: the person's folders, what is left to put in order, and the rest. Like the overview, it is computed and never saved.
+2. While sorting, a folder is only a plan, saved in `FolderStore`. It counts once the file is kept, so undoing or discarding needs nothing more.
+3. `Filing.move()` moves files after Android has asked the person. `MediaMover` renames them through MediaStore: the id, the content and the dates stay, and a name already taken gets a number. Android refuses to rename files out of `Android/media/<app>`, where WhatsApp keeps its photos: those are copied, compared with the original, and only then is the original deleted. Each file is read again before its plan is dropped.
+
+New folders go in `Pictures/`, the only place besides `DCIM/` where Android accepts both photos and videos.
 
 ## Adding a feature
 
@@ -66,6 +74,10 @@ The thresholds lean the same way: when in doubt, a face is shown.
 2. `CompressionEngine.compress()` writes a lighter version into a separate file, reads it back and compares it with what was expected. It only reads the original.
 3. Anything unusual ends in a `SkippedException` with a reason. A file left alone is always better than a damaged one.
 
+4. `CompressionJob` runs a plan file after file in the application's scope, and `CompressionService` keeps the app alive meanwhile. Anything that compresses on its own, routines included, must go through this job: two runs at once could touch the same file.
+5. `MediaReplacer` first copies the original into the system trash and reads the copy back, then rewrites the file in place and reads it back too. A note on disk covers the rewriting: after a crash, the original is put back at the next start.
+6. `CompressionStore` remembers the files already handled, which are never offered again, and the person's presets.
+
 Photos: the main picture is encoded again, every other byte is copied (`JpegContainer`). What the person asks to remove is blanked in place, so that no offset inside the file moves. Videos: Media3 with the phone's hardware encoder; the sound is copied unless asked otherwise. The thresholds of `QualityLevel` come from measurements on a Pixel 9, do not change them without new ones.
 
 ## Dates and places
@@ -75,6 +87,27 @@ Photos: the main picture is encoded again, every other byte is copied (`JpegCont
 - Android does not list places, so `DeviceDetails` opens each camera photo once and remembers the result in its own `PlaceDatabase`.
 - `placeGaps` groups photos without a place and suggests the one of photos taken around the same time.
 - `core/map` holds a map of the world and 235,000 towns, bundled in the app (about 9 MB in the APK), so that choosing a place needs no internet access. It shows towns and main roads, not streets: for more precision the person taps one of their own photos or pastes coordinates. `tools/map/build.py` rebuilds both files.
+- `FilesInUse` keeps an edit and a compression away from the same file, and compression away from a file whose edit was cut short.
+
+## How routines work
+
+`Routines` (`core`) says what each one does, `RoutineScheduler` (`app`) tells Android when to wake it up. No routine ever throws a file away.
+
+| Routine | Woken up by | Does |
+| --- | --- | --- |
+| `Night` | a daily job, phone charging and unused | compresses files older than 30 days with the chosen preset |
+| `Sunday` | an alarm, Sunday around 21:00 | a notification, only if something is left to sort |
+| `RightAfter` | a job that watches MediaStore | a notification; one tap compresses (`LightenActivity`) |
+
+What Android allows shapes the rest. Checked on Android 14:
+
+- A file of another app can only be rewritten after a request made from a screen, even with the "manage media" access (`MANAGE_MEDIA`). That access only removes the question. This is why `RightAfter` needs a tap.
+- Once accepted, a file stays writable until the phone restarts, even with the app closed. So `UnlockForNights` asks for the files of the coming nights each time the app is shown, 1,000 at most, and only when no question would appear.
+- After a restart, nights find nothing writable. They say so in a notification, once a week at most, until the app is opened.
+- A job can be stopped after ten minutes: videos over five minutes are left to the person. The limit is a guess, to be measured on a phone.
+- Nights always leave a tenth of the phone free, as originals stay 30 days in the trash.
+
+With `MANAGE_MEDIA` on, Android also stops confirming the other requests of the app, the trash included. The review screen is then the only confirmation: never send anything to the trash without one.
 
 ## Tests
 
@@ -93,8 +126,9 @@ Photos: the main picture is encoded again, every other byte is copied (`JpegCont
 
 - **Navigation 3**: the back stack is a plain list the app owns.
 - **Room 3** with the system's SQLite. Schemas are committed in `data/schemas`; any change needs a migration and its test.
-- **No dependency injection library**: `Services` is one small class. Reconsider Hilt when workers or many scopes appear.
+- **No dependency injection library**: `Services` is one small class. Reconsider Hilt when many scopes appear.
 - **No image library**: thumbnails come from Android, and `MediaImages` is easy to replace.
 - **Faces without a library**: ML Kit sends usage data to Google and ONNX Runtime asks for internet access, both against the privacy rule. The network is small enough for plain Kotlin, tested against the original's answers. `third_party/yunet` holds its license and the conversion script.
+- **No WorkManager**: routines use Android's `JobScheduler` and `AlarmManager` directly. WorkManager adds the network state permission, which the privacy rule refuses.
 - **Haze** blurs the room behind the glass panes.
 - **Look**: colors, glass and type live in `ui/Theme.kt`, the room in `ui/Room.kt`, texts and the name in `strings.xml`, pictures in `drawable-nodpi`. Font licenses are in `third_party/fonts`.

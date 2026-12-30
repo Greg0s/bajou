@@ -1,0 +1,105 @@
+package fr.bajou.data.compress
+
+import android.content.Context
+import androidx.room3.Dao
+import androidx.room3.Database
+import androidx.room3.Embedded
+import androidx.room3.Entity
+import androidx.room3.Insert
+import androidx.room3.OnConflictStrategy
+import androidx.room3.PrimaryKey
+import androidx.room3.Query
+import androidx.room3.Room
+import androidx.room3.RoomDatabase
+import androidx.sqlite.driver.AndroidSQLiteDriver
+import fr.bajou.core.compress.CompressionSettings
+import fr.bajou.core.compress.CompressionStore
+import fr.bajou.core.compress.Metadata
+import fr.bajou.core.compress.PhotoGoal
+import fr.bajou.core.compress.PhotoSettings
+import fr.bajou.core.compress.Preset
+import fr.bajou.core.compress.QualityLevel
+import fr.bajou.core.compress.Sound
+import fr.bajou.core.compress.VideoCodec
+import fr.bajou.core.compress.VideoGoal
+import fr.bajou.core.compress.VideoSettings
+import fr.bajou.core.media.MediaKey
+import java.time.Instant
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+
+@Entity(tableName = "handled", primaryKeys = ["mediaId", "name", "addedAtMillis"])
+internal data class HandledRow(val mediaId: Long, val name: String, val addedAtMillis: Long)
+
+/** One goal column is filled for photos, and one for videos. */
+internal data class SettingsColumns(
+    val photoLevel: String?, val photoBytes: Long?, val photoJpeg: Int?,
+    val maxMegapixels: Int?, val keepHdr: Boolean, val keepMotion: Boolean, val metadata: String,
+    val videoLevel: String?, val videoBytes: Long?, val videoBitrate: Int?,
+    val maxShortSide: Int?, val maxFps: Int?, val codec: String, val sound: String,
+)
+
+@Entity(tableName = "preset")
+internal data class PresetRow(@PrimaryKey(autoGenerate = true) val id: Long, val name: String, @Embedded val settings: SettingsColumns)
+
+/** A single row. A built-in preset has a negative id. */
+@Entity(tableName = "choice")
+internal data class ChoiceRow(@PrimaryKey val only: Int, val presetId: Long)
+
+private fun CompressionSettings.columns() = SettingsColumns(
+    (photo.goal as? PhotoGoal.Quality)?.level?.name, (photo.goal as? PhotoGoal.Weight)?.bytes, (photo.goal as? PhotoGoal.Jpeg)?.value,
+    photo.maxMegapixels, photo.keepHdr, photo.keepMotion, photo.metadata.name,
+    (video.goal as? VideoGoal.Quality)?.level?.name, (video.goal as? VideoGoal.Weight)?.bytes, (video.goal as? VideoGoal.Bitrate)?.bitsPerSecond,
+    video.maxShortSide, video.maxFps, video.codec.name, video.sound.name,
+)
+
+private fun SettingsColumns.settings() = CompressionSettings(
+    PhotoSettings(
+        photoLevel?.let { PhotoGoal.Quality(QualityLevel.valueOf(it)) } ?: photoBytes?.let(PhotoGoal::Weight) ?: PhotoGoal.Jpeg(photoJpeg!!),
+        maxMegapixels, keepHdr, keepMotion, Metadata.valueOf(metadata),
+    ),
+    VideoSettings(
+        videoLevel?.let { VideoGoal.Quality(QualityLevel.valueOf(it)) } ?: videoBytes?.let(VideoGoal::Weight) ?: VideoGoal.Bitrate(videoBitrate!!),
+        maxShortSide, maxFps, VideoCodec.valueOf(codec), Sound.valueOf(sound),
+    ),
+)
+
+@Dao
+internal interface CompressionDao {
+    @Query("SELECT * FROM handled") fun handled(): Flow<List<HandledRow>>
+    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun markHandled(row: HandledRow)
+    @Query("SELECT * FROM preset ORDER BY id") fun presets(): Flow<List<PresetRow>>
+    @Insert suspend fun save(row: PresetRow): Long
+    @Query("DELETE FROM preset WHERE id = :id") suspend fun deletePreset(id: Long)
+    @Query("SELECT presetId FROM choice") fun choice(): Flow<List<Long>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun choose(row: ChoiceRow)
+}
+
+@Database(entities = [HandledRow::class, PresetRow::class, ChoiceRow::class], version = 1)
+internal abstract class CompressionDatabase : RoomDatabase() {
+    abstract fun compression(): CompressionDao
+}
+
+/** [name] is null for a database that lives in memory. */
+class RoomCompressionStore(context: Context, name: String? = "compression.db") : CompressionStore {
+    private val database =
+        (if (name == null) Room.inMemoryDatabaseBuilder<CompressionDatabase>(context) else Room.databaseBuilder<CompressionDatabase>(context, name))
+            .setDriver(AndroidSQLiteDriver())
+            .build()
+    private val dao = database.compression()
+
+    override val handled = dao.handled().map { rows -> rows.mapTo(HashSet()) { MediaKey(it.mediaId, it.name, Instant.ofEpochMilli(it.addedAtMillis)) } }
+    override suspend fun markHandled(key: MediaKey) = dao.markHandled(HandledRow(key.id, key.name, key.addedAt.toEpochMilli()))
+
+    override val presets = dao.presets().map { rows -> rows.map { Preset(it.id, it.name, it.settings.settings()) } }
+    override suspend fun savePreset(name: String, settings: CompressionSettings) = dao.save(PresetRow(0, name, settings.columns()))
+    override suspend fun deletePreset(id: Long) = dao.deletePreset(id)
+
+    override val chosen = combine(presets, dao.choice()) { mine, choice ->
+        (Preset.builtIn + mine).firstOrNull { it.id == choice.firstOrNull() } ?: Preset.Optimal
+    }
+    override suspend fun choose(id: Long) = dao.choose(ChoiceRow(0, id))
+
+    fun close() = database.close()
+}

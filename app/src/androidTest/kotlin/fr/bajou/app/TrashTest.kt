@@ -2,11 +2,10 @@ package fr.bajou.app
 
 import android.Manifest
 import android.content.ContentResolver
-import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Bundle
-import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -20,12 +19,8 @@ import androidx.test.rule.GrantPermissionRule
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import java.io.File
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,17 +40,7 @@ class TrashTest {
     private val device = UiDevice.getInstance(instrumentation)
     private val bytes = instrumentation.context.assets.open("photo.jpg").use { it.readBytes() }
 
-    /** Copied by the shell, so that the photo does not belong to the app, like the ones taken by the camera. */
-    private fun addPhoto(name: String) {
-        val source = File(context.getExternalFilesDir(null), name).apply { writeBytes(bytes) }
-        val target = "/sdcard/DCIM/Camera/$name"
-        for (command in listOf("mkdir -p /sdcard/DCIM/Camera", "cp $source $target")) {
-            ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use { it.readBytes() }
-        }
-        val scanned = CountDownLatch(1)
-        MediaScannerConnection.scanFile(context, arrayOf(target), null) { _, uri -> if (uri != null) scanned.countDown() }
-        assertTrue("$name not indexed", scanned.await(20, TimeUnit.SECONDS))
-    }
+    private fun addPhoto(name: String) = SharedStorage.addPhoto("DCIM/Camera/", name, bytes)
 
     /** Photos of this test, with whether they are in the trash. */
     private fun photos(): Map<Uri, Boolean> {
@@ -70,7 +55,12 @@ class TrashTest {
         }
     }
 
-    private fun waitFor(text: String) = captures.onFailure("app-failed") { screen.waitUntilAtLeastOneExists(hasText(text, substring = true), 20_000) }
+    private fun waitFor(text: String) = try {
+        screen.waitUntilAtLeastOneExists(hasText(text, substring = true), 20_000)
+    } catch (e: ComposeTimeoutException) {
+        captures.take("app-failure")
+        throw e
+    }
     private fun tap(text: String) { waitFor(text); screen.onNodeWithText(text, substring = true).performClick() }
     private fun answerSystem(button: String) = checkNotNull(device.wait(Until.findObject(By.res("android:id/$button")), 20_000)) { "No system question" }.click()
 
@@ -78,6 +68,7 @@ class TrashTest {
         addPhoto("trash-test-1.jpg")
         addPhoto("trash-test-2.jpg")
         ActivityScenario.launch(MainActivity::class.java).use {
+            waitFor("2 à trier") // A session keeps the list it started with, so the last change must have arrived.
             tap("Trier les photos")
             waitFor("1 sur 2"); captures.take("app-1-sort")
             tap("Jeter")

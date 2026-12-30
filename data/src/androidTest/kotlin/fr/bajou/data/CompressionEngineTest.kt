@@ -119,6 +119,16 @@ class CompressionEngineTest {
         assertTrue("${result.bytes} for $wanted", result.bytes <= wanted)
     }
 
+    @Test fun previewsShowTheSamePictureTwice() = runBlocking {
+        for ((asset, kind) in listOf("photo.jpg" to MediaKind.Photo, "video.mp4" to MediaKind.Video)) {
+            val item = addMedia(asset, kind)
+            val settings = CompressionSettings(video = VideoSettings(codec = VideoCodec.Hevc))
+            val preview = engine.load(item, settings)
+            assertEquals(asset, preview.before.width to preview.before.height, preview.after.width to preview.after.height)
+            assertTrue("$asset: ${preview.bytes}", preview.bytes in 1 until item.sizeBytes)
+        }
+    }
+
     /** The emulator's encoder cannot do a height of 362: a silent change of size must be refused. */
     @Test fun videoWhoseSizeWouldChangeIsRefused() {
         val error = runCatching { compress(addMedia("video-taille-rare.mp4", MediaKind.Video), CompressionSettings(video = VideoSettings(codec = VideoCodec.Hevc))) }.exceptionOrNull()

@@ -104,6 +104,10 @@
         <item quantity="one">%1$s élément remis comme avant : l’écriture a échoué. Il manque peut-être de la place.</item>
         <item quantity="other">%1$s éléments remis comme avant : l’écriture a échoué. Il manque peut-être de la place.</item>
     </plurals>
+    <plurals name="dates_skipped_busy">
+        <item quantity="one">%1$s élément laissé intact : il est en cours de compression. Réessaie dans un moment.</item>
+        <item quantity="other">%1$s éléments laissés intacts : ils sont en cours de compression. Réessaie dans un moment.</item>
+    </plurals>
     <string name="dates_continue">Continuer</string>
     <plurals name="dates_repair_title">
         <item quantity="one">Une modification a été coupée</item>

@@ -33,6 +33,9 @@ enum class SkipReason {
 
     /** Writing failed, for example because the phone is full. The file is back to its former content. */
     WriteFailed,
+
+    /** Another part of the app is rewriting the file, for example to compress it. */
+    Busy,
 }
 
 /** The file is left alone rather than risking to damage it. */

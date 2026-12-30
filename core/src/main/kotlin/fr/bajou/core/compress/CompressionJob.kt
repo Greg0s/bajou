@@ -1,0 +1,129 @@
+package fr.bajou.core.compress
+
+import fr.bajou.core.media.FilesInUse
+import fr.bajou.core.media.MediaItem
+import java.io.File
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Puts a compressed file in place of its original. */
+interface OriginalReplacer {
+    /**
+     * Keeps the original in the system trash, writes [lighter] in its place, and reads the result back.
+     * The file keeps its id, name, dates and folder. If anything goes wrong the original is put back.
+     *
+     * @throws SkippedException when the original stays as it was.
+     */
+    suspend fun replace(item: MediaItem, lighter: File)
+
+    /** Finishes or undoes a replacement that a crash interrupted. Call it before any other work. */
+    suspend fun recover()
+
+    /** Weight of the originals still in the trash. */
+    suspend fun keptBytes(): Long
+
+    /** Deletes these originals for good, to free their space now. Returns the bytes freed. */
+    suspend fun deleteKept(): Long
+}
+
+data class CompressionProgress(
+    val total: Int,
+    val expectedGain: Long,
+    val done: Int = 0,
+    val gained: Long = 0,
+    val compressed: Int = 0,
+    val skipped: Map<SkipReason, Int> = emptyMap(),
+    /** The file being compressed, and how far it is, from 0 to 1. */
+    val current: MediaItem? = null,
+    val currentProgress: Float = 0f,
+    val running: Boolean = true,
+    /** The phone is full: the others wait until space is freed. */
+    val outOfSpace: Boolean = false,
+) {
+    val progress get() = if (total == 0) 1f else ((done + currentProgress) / total).coerceIn(0f, 1f)
+}
+
+/** Compresses files one after the other, whatever screen is shown. */
+class CompressionJob(
+    private val engine: CompressionEngine,
+    private val replacer: OriginalReplacer,
+    private val store: CompressionStore,
+    private val workFolder: () -> File,
+    private val scope: CoroutineScope,
+    private val inUse: FilesInUse = FilesInUse(),
+    /** Called after each replaced file, as Android announces changes late. */
+    private val onReplaced: () -> Unit = {},
+) {
+    private val progress = MutableStateFlow<CompressionProgress?>(null)
+
+    /** Null when nothing was started, or once the result has been seen. */
+    val state: StateFlow<CompressionProgress?> = progress
+    private var job: Job? = null
+
+    /** Does nothing while another run is going on. */
+    fun start(plan: CompressionPlan, settings: CompressionSettings) {
+        if (progress.value?.running == true) return
+        progress.value = CompressionProgress(plan.items.size, plan.gain)
+        job = scope.launch {
+            try {
+                val target = File(workFolder().apply { mkdirs() }, "current")
+                replacer.recover()
+                for (item in plan.items) if (!compress(item, settings, target)) break
+                target.delete()
+            } finally {
+                progress.update { it?.copy(running = false, current = null, currentProgress = 0f) }
+            }
+        }
+    }
+
+    /** Leaves the current file as it was. Files already replaced stay so. */
+    suspend fun stop() { job?.cancelAndJoin() }
+
+    fun clear() { progress.update { if (it?.running == true) it else null } }
+
+    /** Returns false when it is no use going on. */
+    private suspend fun compress(item: MediaItem, settings: CompressionSettings, target: File): Boolean {
+        progress.update { it?.copy(current = item, currentProgress = 0f) }
+        val skipped = try {
+            inUse.use(item.key) { replace(item, settings, target) } ?: throw SkippedException(SkipReason.Failed, "used by another part of the app")
+            null
+        } catch (e: CancellationException) {
+            target.delete()
+            throw e
+        } catch (e: SkippedException) {
+            e.reason
+        }
+        if (skipped == SkipReason.NotEnoughSpace) {
+            progress.update { it?.copy(outOfSpace = true) }
+            return false
+        }
+        if (skipped != null) {
+            if (skipped.lasting) store.markHandled(item.key)
+            progress.update { it?.copy(skipped = it.skipped + (skipped to (it.skipped[skipped] ?: 0) + 1)) }
+        }
+        progress.update { it?.copy(done = it.done + 1, currentProgress = 0f) }
+        return true
+    }
+
+    private suspend fun replace(item: MediaItem, settings: CompressionSettings, target: File) {
+        val lighter = engine.compress(item, settings, target) { done -> progress.update { it?.copy(currentProgress = done) } }
+        // From here on, stopping in the middle would only mean undoing the work.
+        withContext(NonCancellable) {
+            replacer.replace(item, lighter.file)
+            store.markHandled(item.key)
+            progress.update { it?.copy(gained = it.gained + item.sizeBytes - lighter.bytes, compressed = it.compressed + 1) }
+            onReplaced()
+        }
+    }
+
+    /** The others can succeed another day or with another setting. */
+    private val SkipReason.lasting get() = this in setOf(SkipReason.AlreadyLight, SkipReason.UnsupportedFormat, SkipReason.Unreadable, SkipReason.WouldLose)
+}

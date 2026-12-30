@@ -1,5 +1,6 @@
 package fr.bajou.core.triage
 
+import fr.bajou.core.folders.sameFolder
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKey
 import fr.bajou.core.media.MediaKind
@@ -22,17 +23,24 @@ data class Overview(
     val pendingCount = lots.sumOf { it.items.size }
     val nextLot get() = lots.firstOrNull()
 
-    fun lot(id: LotId) = lots.firstOrNull { it.id == id }
+    fun lot(id: LotId): Lot? {
+        if (id !is LotId.Folder) return lots.firstOrNull { it.id == id }
+        val files = lots.flatMap { it.items }.filter { sameFolder(it.folder, id.path) }.sortedWith(latestFirst)
+        return if (files.isEmpty()) null else Lot(id, files)
+    }
 }
 
 /** From this size a video is worth looking at before anything else. */
 const val HEAVY_VIDEO_BYTES = 50_000_000L
 
+private val latestFirst = compareByDescending(MediaItem::takenAt).thenByDescending(MediaItem::id)
+
+val MediaItem.isScreenshot get() = folder.split('/').any { it.equals("Screenshots", ignoreCase = true) }
+
 fun MediaItem.month(zone: ZoneId): YearMonth = YearMonth.from(takenAt.atZone(zone))
 
 fun overview(items: List<MediaItem>, history: TriageHistory, zone: ZoneId): Overview {
     val pending = items.filter { it.key !in history.verdicts }
-    val latestFirst = compareByDescending(MediaItem::takenAt).thenByDescending(MediaItem::id)
     val lots = pending.groupBy { it.lotId(zone) }.map { (id, files) ->
         Lot(id, files.sortedWith(if (id == LotId.HeavyVideos) compareByDescending(MediaItem::sizeBytes).then(latestFirst) else latestFirst))
     }
@@ -57,11 +65,11 @@ fun monthCompletedBy(item: MediaItem, items: List<MediaItem>, history: TriageHis
 private val LotId.pass get() = when (this) {
     LotId.HeavyVideos -> 0
     LotId.Screenshots -> 1
-    is LotId.Month -> 2
+    is LotId.Month, is LotId.Folder -> 2
 }
 
 private fun MediaItem.lotId(zone: ZoneId): LotId = when {
     kind == MediaKind.Video && sizeBytes >= HEAVY_VIDEO_BYTES -> LotId.HeavyVideos
-    folder.split('/').any { it.equals("Screenshots", ignoreCase = true) } -> LotId.Screenshots
+    isScreenshot -> LotId.Screenshots
     else -> LotId.Month(month(zone))
 }

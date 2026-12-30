@@ -62,6 +62,9 @@ class SafeWriter(private val folder: File) {
         load(file)?.label ?: null.also { file.delete() }
     }
 
+    /** The same, without cleaning up: safe while another edit is being saved. */
+    fun unfinished(): List<String> = backups().mapNotNull { load(it)?.label }
+
     /** Puts back the file as it was before the edit. */
     fun restore(label: String, file: EditableFile) {
         for (backup in backups()) {

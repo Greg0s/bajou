@@ -13,6 +13,7 @@ import fr.bajou.core.details.PlaceIndex
 import fr.bajou.core.details.SafeWriter
 import fr.bajou.core.details.SkipReason
 import fr.bajou.core.map.GeoPoint
+import fr.bajou.core.media.FilesInUse
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.testing.FakeMediaLibrary
 import fr.bajou.core.testing.photo
@@ -92,6 +93,15 @@ class DeviceDetailsTest {
         assertEquals("not a photo", file(broken).readText())
         file(b).delete()
         assertEquals(SkipReason.Unreachable, details.edit(b, change))
+    }
+
+    @Test fun leavesAloneAFileBeingCompressed() = runBlocking {
+        val inUse = FilesInUse()
+        val busy = DeviceDetails(library, scope, PlaceDatabase.open(context, null), File(folder.root, "edits"), ::open, {}, { ZoneOffset.UTC }, inUse)
+        assertEquals(SkipReason.Busy, inUse.use(a.key) { busy.edit(a, DetailsChange(place = Change.To(biarritz)))!! })
+        assertArrayEquals(JPEG, file(a).readBytes())
+        assertNull(busy.edit(a, DetailsChange(place = Change.To(biarritz))))
+        busy.close()
     }
 
     @Test fun neverWritesFromACopyWhosePlaceIsHidden() = runBlocking {

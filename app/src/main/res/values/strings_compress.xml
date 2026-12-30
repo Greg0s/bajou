@@ -32,8 +32,8 @@
     <string name="effort_hint">photos, à qualité égale</string>
     <string name="effort_fast">Rapide</string>
     <string name="effort_thorough">Soigné</string>
-    <string name="effort_fast_why">Presque 3 fois plus rapide, mais des photos un peu plus lourdes.</string>
-    <string name="effort_thorough_why" formatted="false">Des photos environ 14 % plus légères, mais presque 3 fois plus long.</string>
+    <string name="effort_fast_why">2 à 3 fois plus rapide, mais des photos un peu plus lourdes.</string>
+    <string name="effort_thorough_why" formatted="false">Des photos environ 13 % plus légères, mais 2 à 3 fois plus long.</string>
     <string name="see_effect">Voir l’effet</string>
     <string name="pro_mode">Mode pro</string>
     <string name="see">Voir</string>

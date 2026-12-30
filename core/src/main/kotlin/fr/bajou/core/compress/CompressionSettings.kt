@@ -46,7 +46,7 @@ enum class PhotoEffort(val weight: Double) {
     Fast(1.0),
 
     /** mozjpeg: 1 s per photo. */
-    Thorough(0.86),
+    Thorough(0.87),
 }
 
 /** Null limits keep the size of the original. A limit never enlarges anything. */

@@ -45,15 +45,16 @@ internal class PhotoCompressor {
         try {
             // The color profile is copied from the original: pixels must stay in its color space.
             if (picture.colorSpace !in KNOWN_SPACES) skip(SkipReason.UnsupportedFormat, "color space ${picture.colorSpace}")
-            quality = when (val goal = settings.goal) {
-                is PhotoGoal.Quality -> bestQuality(picture, encoder, encoder.fidelity(goal.level))
-                is PhotoGoal.Jpeg -> goal.value.coerceIn(1, 100)
+            val (used, main) = when (val goal = settings.goal) {
+                is PhotoGoal.Quality -> bestQuality(picture, encoder, encoder.fidelity(goal.level)).let { it to encoder.encode(picture, it) }
+                is PhotoGoal.Jpeg -> goal.value.coerceIn(1, 100).let { it to encoder.encode(picture, it) }
                 is PhotoGoal.Weight -> {
                     if (original.size <= goal.bytes) skip(SkipReason.AlreadyLight, "${original.size} bytes")
-                    qualityForWeight(picture, encoder, goal.bytes - (expected.size - JpegContainer.parse(expected).end))
+                    encodeForWeight(picture, encoder, goal.bytes - (expected.size - JpegContainer.parse(expected).end))
                 }
             }
-            result = JpegContainer.replacePrimary(expected, encoder.encode(picture, quality), resized = limit != null)
+            quality = used
+            result = JpegContainer.replacePrimary(expected, main, resized = limit != null)
         } finally {
             picture.recycle()
         }
@@ -125,12 +126,32 @@ internal class PhotoCompressor {
         return Quality.lowestQuality(40..95, fidelity) { score(sample, encoder, it) }.also { sample.bitmap.recycle() }
     }
 
-    /** Highest quality whose picture weighs at most [bytes]. */
-    private fun qualityForWeight(picture: Bitmap, encoder: JpegEncoder, bytes: Long): Int {
-        if (encoder.encode(picture, 95).size <= bytes) return 95
-        val tooHeavy = Quality.lowestQuality(LOWEST_USEFUL..95, 1.0) { if (encoder.encode(picture, it).size > bytes) 1.0 else 0.0 }
-        if (tooHeavy == LOWEST_USEFUL) skip(SkipReason.WeightTooLow, "$bytes bytes for ${picture.width}x${picture.height}")
-        return tooHeavy - 1
+    /**
+     * The picture weighs at most [bytes], and close to it. Small areas tell how the weight follows the quality,
+     * so the whole picture is encoded two or three times instead of seven.
+     */
+    private fun encodeForWeight(picture: Bitmap, encoder: JpegEncoder, bytes: Long): Pair<Int, ByteArray> {
+        val sample = sample(picture).bitmap
+        val sizes = HashMap<Int, Int>()
+        fun size(quality: Int) = sizes.getOrPut(quality) { encoder.encode(sample, quality).size }
+        var best: Pair<Int, ByteArray>? = null
+        val tried = HashSet<Int>()
+        var quality = 75
+        while (true) {
+            tried += quality
+            val whole = encoder.encode(picture, quality)
+            if (whole.size <= bytes && whole.size > (best?.second?.size ?: 0)) best = quality to whole
+            if (best != null && (best.second.size >= bytes * 0.94 || tried.size >= 5)) break
+            val wanted = size(quality) * (bytes * 0.98 / whole.size)
+            val next = if (size(95) <= wanted) 95 else Quality.lowestQuality(LOWEST_USEFUL..95, 1.0) { if (size(it) > wanted) 1.0 else 0.0 } - 1
+            quality = next.coerceAtLeast(LOWEST_USEFUL)
+            if (quality !in tried) continue
+            if (best != null) break
+            if (LOWEST_USEFUL in tried) skip(SkipReason.WeightTooLow, "$bytes bytes for ${picture.width}x${picture.height}")
+            quality = (tried.min() - 2).coerceAtLeast(LOWEST_USEFUL)
+        }
+        sample.recycle()
+        return best!!
     }
 
     private class Sample(val bitmap: Bitmap, val tile: Int, val luma: List<IntArray>)

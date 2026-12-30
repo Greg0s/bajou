@@ -44,7 +44,7 @@ class CompressionMathTest {
         assertTrue(light.bytes < best.bytes && best.bytes < 2_000_000)
         val fast = estimate(item, CompressionSettings.Optimal.with(PhotoEffort.Fast))
         assertEquals(ExpectedLoss.None, fast.loss)
-        assertEquals(0.86, best.bytes.toDouble() / fast.bytes, 0.001)
+        assertEquals(0.87, best.bytes.toDouble() / fast.bytes, 0.001)
         assertEquals(1_300_000L, estimate(photo(1, bytes = 1_300_000), CompressionSettings.Optimal).bytes)
         val pro = CompressionSettings(PhotoSettings(PhotoGoal.Weight(300_000)))
         assertEquals(300_000L, estimate(item, pro).bytes)

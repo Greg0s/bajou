@@ -30,7 +30,13 @@ internal object Mozjpeg : JpegEncoder {
 
     override fun encode(picture: Bitmap, quality: Int) = write(picture, quality) ?: error("mozjpeg failed")
 
-    override fun fidelity(level: QualityLevel) = level.fidelity
+    /** Its losses look less bad than their score. Each value gives the same average SSIMULACRA2 as Android's encoder, over ten photos of three cameras. */
+    override fun fidelity(level: QualityLevel) = when (level) {
+        QualityLevel.Low -> 0.965
+        QualityLevel.Light -> 0.981
+        QualityLevel.Optimal -> 0.988
+        QualityLevel.Max -> 0.998
+    }
 
     private external fun write(picture: Bitmap, quality: Int): ByteArray?
 }

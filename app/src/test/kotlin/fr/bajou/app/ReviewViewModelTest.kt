@@ -56,6 +56,12 @@ class ReviewViewModelTest {
         assertEquals(Verdict.Discard, store.history.value.verdicts[a.key])
     }
 
+    @Test fun theWallIsOfferedOnlyWhenAKeptPhotoCanHang() = review { model ->
+        assertTrue(model.state.value!!.canHang)
+        library.remove(c)
+        model.state.first { !it!!.canHang }
+    }
+
     @Test fun aFileTakenBackIsNotSentToTheTrash() = review { model ->
         model.toggle(model.state.value!!.rows.first { it.item == a })
         model.state.first { it!!.toDiscard == listOf(b) }

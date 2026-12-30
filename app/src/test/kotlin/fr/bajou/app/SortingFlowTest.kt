@@ -25,6 +25,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.core.app.ActivityOptionsCompat
+import androidx.core.view.WindowCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.bajou.app.ui.AppTheme
 import fr.bajou.app.ui.LocalMediaImages
@@ -88,6 +89,7 @@ class SortingFlowTest {
         val services = Services(library, store, walls, { StorageSpace(104_000_000_000, 128_000_000_000) }, drawnImages, requests)
         CompositionLocalProvider(LocalActivityResultRegistryOwner provides system) { AppTheme { Navigation(services, false) {} } }
     }
+    private val darkIcons get() = WindowCompat.getInsetsController(compose.activity.window, compose.activity.window.decorView).isAppearanceLightStatusBars
     private fun tap(text: String) = compose.onNodeWithText(text).performClick()
     private fun picture(day: Int) = compose.onNodeWithContentDescription("Photo du $day août 2026")
     private fun waitFor(vararg anyOf: String) =
@@ -123,9 +125,14 @@ class SortingFlowTest {
         tap("Jeter"); waitFor("2 sur 3")
         tap("Garder"); waitFor("3 sur 3")
         tap("Garder"); waitFor("Août 2026 est rangé")
+        assertEquals("light icons on the dark room", false, darkIcons)
         tap("Vérifier avant de jeter"); waitFor("Mettre 1 élément à la corbeille")
+        compose.waitForIdle()
+        assertEquals("dark icons on the light list", true, darkIcons)
         tap("Mettre 1 élément à la corbeille")
         waitFor("1 élément est dans la corbeille. Tu peux le récupérer pendant 30 jours.")
+        compose.waitForIdle()
+        assertEquals("light icons again, on the same screen", false, darkIcons)
         assertEquals(listOf(first), requested)
         tap("Terminer")
         waitFor("Tout est trié")

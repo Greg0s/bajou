@@ -17,8 +17,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -62,6 +65,18 @@ internal class RoomArt(
     val books: List<Layer>, val boxes: List<Layer>, val photos: List<Layer>, val frames: List<FrameLayer>, val bajou: Map<Cheeks, Layer>,
 )
 
+/** How many rooms are on screen. The icons of the system bars follow it, so no screen has to declare its own. */
+val LocalRoomsOnScreen = staticCompositionLocalOf { mutableIntStateOf(0) }
+
+@Composable
+private fun CountRoom() {
+    val rooms = LocalRoomsOnScreen.current
+    DisposableEffect(rooms) {
+        rooms.intValue++
+        onDispose { rooms.intValue-- }
+    }
+}
+
 /**
  * The room fills the screen and shows [state]. A change is animated piece by piece: a book slides onto the shelf, a box goes.
  * It repeats what the text says, so screen readers skip it.
@@ -69,6 +84,7 @@ internal class RoomArt(
 @Composable
 fun RoomBackground(state: RoomState, wall: List<MediaItem>, content: @Composable BoxScope.(HazeState) -> Unit) =
     Box(Modifier.fillMaxSize().background(Palette.Wall)) {
+        CountRoom()
         val haze = rememberHazeState()
         val light by animateFloatAsState(if (state.lit) 1f else 0f, tween(900), label = "light")
         Box(Modifier.fillMaxSize().hazeSource(haze)) {
@@ -149,6 +165,7 @@ private fun DrawScope.hang(photo: Bitmap, corners: FloatArray) {
 /** The room out of focus, behind a photo to look at. */
 @Composable
 fun BlurredRoom(content: @Composable BoxScope.() -> Unit) = Box(Modifier.fillMaxSize().background(Palette.Ink)) {
+    CountRoom()
     Image(painterResource(R.drawable.room_blurred), null, Modifier.fillMaxSize().blur(22.dp), contentScale = ContentScale.Crop)
     Box(Modifier.fillMaxSize().background(Color(0x8C231C47)))
     CompositionLocalProvider(LocalContentColor provides Color.White) { content() }

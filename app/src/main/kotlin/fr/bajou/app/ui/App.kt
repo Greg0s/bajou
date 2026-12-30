@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -74,8 +75,9 @@ fun Navigation(services: Services, partialAccess: Boolean, onChangeAccess: () ->
     val stack = rememberNavBackStack(HomeRoute)
     val navigator = remember(stack) { Navigator(stack) }
     val features = remember(services) { features(services) }
-    SystemBarIcons(light = isSystemInDarkTheme() || stack.lastOrNull() != ReviewRoute)
-    CompositionLocalProvider(LocalMediaImages provides services.images) {
+    val rooms = remember { mutableIntStateOf(0) }
+    SystemBarIcons(light = isSystemInDarkTheme() || rooms.intValue > 0)
+    CompositionLocalProvider(LocalMediaImages provides services.images, LocalRoomsOnScreen provides rooms) {
         NavDisplay(
             backStack = stack,
             onBack = navigator::back,
@@ -131,7 +133,7 @@ fun Navigation(services: Services, partialAccess: Boolean, onChangeAccess: () ->
     }
 }
 
-/** The room is dark behind the clock and the battery, whatever the phone's setting. */
+/** The clock and the battery stay readable: the room behind them is dark, whatever the phone's setting. */
 @Composable
 private fun SystemBarIcons(light: Boolean) {
     val view = LocalView.current

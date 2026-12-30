@@ -53,7 +53,7 @@ import kotlinx.coroutines.launch
 /** [rows] keeps the files the person takes back, so that a wrong tap can be undone. */
 data class ReviewState(
     val rows: List<Row>, val trashed: Int, val trashedBytes: Long,
-    val room: RoomState, val wall: List<MediaItem> = emptyList(),
+    val room: RoomState, val wall: List<MediaItem> = emptyList(), val canHang: Boolean = false,
 ) {
     data class Row(val item: MediaItem, val discard: Boolean)
 
@@ -69,9 +69,9 @@ class ReviewViewModel(private val triage: Triage, wall: Wall) : ViewModel() {
     private var requested = emptyList<MediaItem>()
 
     /** Null until the library has been read. A file that left has no verdict any more, and disappears. */
-    val state = combine(triage.overview, shown, trashed, wall.photos) { overview, shown, trashed, photos ->
+    val state = combine(triage.overview, shown, trashed, wall.photos, wall.choices(emptySet())) { overview, shown, trashed, photos, choices ->
         val rows = shown?.mapNotNull { item -> overview.verdicts[item.key]?.let { ReviewState.Row(item, it == Verdict.Discard) } }
-        rows?.let { ReviewState(it, trashed.size, trashed.sumOf(MediaItem::sizeBytes), overview.room, photos) }
+        rows?.let { ReviewState(it, trashed.size, trashed.sumOf(MediaItem::sizeBytes), overview.room, photos, choices.isNotEmpty()) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     init {
@@ -155,7 +155,7 @@ private fun Done(state: ReviewState, onBack: () -> Unit, onWall: () -> Unit) = E
                 )
                 Spacer(Modifier.height(24.dp))
                 MainButton(stringResource(R.string.done), onClick = onBack)
-                if (state.trashed > 0) QuietButton(stringResource(R.string.wall_hang), onClick = onWall)
+                if (state.canHang) QuietButton(stringResource(R.string.wall_hang), onClick = onWall)
             }
         }
     }

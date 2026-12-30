@@ -88,7 +88,7 @@ class ScreenshotTest {
     @Composable private fun Sort(state: SortState = sorting) = SortScreen(LotId.Month(YearMonth.of(2026, 8)), state, { _, _ -> }, {}, {}, {}, {})
 
     @Composable private fun Review(rows: List<ReviewState.Row>, trashed: Int = 0) =
-        ReviewScreen(ReviewState(rows, trashed, trashed * 4_000_000L, after, library.take(1)), {}, {}, {}, {})
+        ReviewScreen(ReviewState(rows, trashed, trashed * 4_000_000L, after, library.take(1), canHang = true), {}, {}, {}, {})
 
     private val someDiscarded = TriageHistory(library.take(4).associate { it.key to Verdict.Discard }, setOf(YearMonth.of(2026, 5)))
 

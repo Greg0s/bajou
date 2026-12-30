@@ -50,14 +50,16 @@ class ExifBlock private constructor(private var b: ByteArray) {
         }
     }
 
-    /** Everything that an edit must leave as it was. */
+    /** Everything that an edit must leave as it was. Its order means nothing: many Android apps do not sort it, an edit does. */
     fun untouched(): List<Any> {
-        val main = entries(ifd0)
+        val main = sorted(ifd0)
         return main.filter { it.tag !in setOf(DATE, EXIF, GPS) }.map(::describe) +
-            pointer(EXIF)?.let { exif -> entries(exif).filter { it.tag !in EXIF_DATES && it.tag != EXIF_VERSION }.map(::describe) }.orEmpty() +
+            pointer(EXIF)?.let { exif -> sorted(exif).filter { it.tag !in EXIF_DATES && it.tag != EXIF_VERSION }.map(::describe) }.orEmpty() +
             // The preview picture inside the Exif data.
             nextIfd(ifd0).let { next -> if (next == 0) emptyList() else entries(next).map(::describe) }
     }
+
+    private fun sorted(ifd: Int) = entries(ifd).sortedBy { it.tag }
 
     private fun describe(e: Entry): Any = Triple(e.tag, e.type, b.copyOfRange(e.valueAt, e.valueAt + e.valueSize).toList())
 
@@ -162,18 +164,18 @@ class ExifBlock private constructor(private var b: ByteArray) {
     }
 
     private fun set(ifd: () -> Int, moveTo: (Int) -> Unit, values: List<Value>) {
-        val present = entries(ifd()).associateBy { it.tag }
+        val present = entries(ifd()).groupBy { it.tag }
         val fresh = values.filter { v ->
-            val e = present[v.tag]
+            val e = present[v.tag]?.singleOrNull()
             val fits = e != null && e.type == v.type && e.count == v.count
             if (fits) v.bytes.copyInto(b, e.valueAt)
             !fits
         }
         if (fresh.isEmpty()) return
         val next = nextIfd(ifd())
-        val rows = entries(ifd()).filter { e -> fresh.none { it.tag == e.tag } }.associate { it.tag to b.copyOfRange(it.at, it.at + 12) }.toSortedMap()
-        for (v in fresh) rows[v.tag] = row(v)
-        moveTo(append(list(rows.values, next)))
+        val kept = entries(ifd()).filter { e -> fresh.none { it.tag == e.tag } }.map { it.tag to b.copyOfRange(it.at, it.at + 12) }
+        val rows = (kept + fresh.map { it.tag to row(it) }).sortedBy { it.first }.map { it.second }
+        moveTo(append(list(rows, next)))
     }
 
     private fun create(tag: Int, values: List<Value>): Int {

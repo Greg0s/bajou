@@ -37,8 +37,5 @@ fun examples(items: List<MediaItem>, settings: CompressionSettings, kind: MediaK
         MediaKind.Photo -> photos
         MediaKind.Video -> videos
         null -> photos.take(3) + videos.take(2) + photos.drop(3) + videos.drop(2)
-    }.take(MAX_EXAMPLES)
+    }
 }
-
-/** Each one can cost a real try: the search must end. */
-private const val MAX_EXAMPLES = 20

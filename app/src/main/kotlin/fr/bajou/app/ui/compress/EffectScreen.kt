@@ -3,6 +3,7 @@ package fr.bajou.app.ui.compress
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
@@ -59,6 +60,11 @@ fun EffectScreen(state: EffectState, @StringRes keepLabel: Int, onPick: (Preset)
             Box(Modifier.fillMaxWidth().aspectRatio(0.92f).clip(RoundedCornerShape(24.dp)), Alignment.Center) {
                 when (result) {
                     EffectState.Result.Loading -> CircularProgressIndicator()
+                    EffectState.Result.Searching -> Column(Modifier.padding(24.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
+                        CircularProgressIndicator()
+                        Text(stringResource(R.string.effect_searching), textAlign = TextAlign.Center)
+                    }
+                    EffectState.Result.NothingYet -> Text(stringResource(R.string.effect_nothing_yet), Modifier.padding(24.dp), textAlign = TextAlign.Center)
                     EffectState.Result.LeftAlone -> Text(stringResource(R.string.effect_left_alone), Modifier.padding(24.dp), textAlign = TextAlign.Center)
                     EffectState.Result.Failed -> Text(stringResource(R.string.effect_failed), Modifier.padding(24.dp), textAlign = TextAlign.Center)
                     is EffectState.Result.Ready -> {

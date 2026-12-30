@@ -178,6 +178,10 @@ class ScreenshotTest {
         val ready = EffectState.Result.Ready(picture, picture, 2_100_000, ExpectedLoss.None)
         EveningTheme { EffectScreen(EffectState(library[0], Preset.builtIn + mine, Preset.Optimal, ready, canChange = true), R.string.effect_keep, {}, {}, {}, {}) }
     }
+    @Test fun effectNothingYet() = check("effect-nothing-yet") {
+        val state = EffectState(null, Preset.builtIn, Preset.Optimal, EffectState.Result.NothingYet, canChange = true)
+        EveningTheme { EffectScreen(state, R.string.effect_keep, {}, {}, {}, {}) }
+    }
     @Test fun working() = check("working") { EveningTheme { WorkingScreen(halfway, {}, {}) } }
     @Test fun result() = check("result") {
         val end = halfway.copy(done = 1_014, running = false, current = null, skipped = mapOf(SkipReason.AlreadyLight to 31, SkipReason.WouldLose to 2))

@@ -19,17 +19,28 @@ import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.bajou.app.ui.AppTheme
+import fr.bajou.app.ui.LocalMediaImages
 import fr.bajou.app.ui.Navigation
+import fr.bajou.app.ui.NextStep
+import fr.bajou.app.ui.SortScreen
+import fr.bajou.app.ui.SortViewModel
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.testing.FakeDecisionStore
 import fr.bajou.core.testing.FakeMediaLibrary
 import fr.bajou.core.testing.photo
+import fr.bajou.core.triage.LotId
+import fr.bajou.core.triage.Triage
 import fr.bajou.core.triage.Verdict
 import fr.bajou.data.MediaRequests
+import java.time.YearMonth
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -113,6 +124,28 @@ class SortingFlowTest {
         assertEquals(listOf(first), requested)
         tap("Terminer")
         waitFor("Tout est trié")
+    }
+
+    @Test fun aFeatureCanKeepTheFileAndOfferTheNextStep() {
+        var opened: List<Long>? = null
+        val screens = SortViewModel(Triage(library, store), LotId.Month(YearMonth.of(2026, 8)))
+        compose.setContent {
+            CompositionLocalProvider(LocalMediaImages provides drawnImages) {
+                val state by screens.state.collectAsState()
+                SortScreen(
+                    LotId.Month(YearMonth.of(2026, 8)), state, screens::decide, screens::undo, {}, {},
+                    whileSorting = listOf { _, keep -> Button(keep) { Text("Famille") } }, next = listOf(NextStep(R.string.done) { opened = it }),
+                )
+            }
+        }
+        waitFor("1 sur 3")
+        tap("Famille"); waitFor("2 sur 3")
+        tap("Annuler"); waitFor("1 sur 3")
+        tap("Famille"); waitFor("2 sur 3")
+        tap("Jeter"); waitFor("3 sur 3")
+        tap("Famille"); waitFor("2 éléments gardés")
+        compose.onAllNodes(hasText("Terminer"))[0].performClick()
+        assertEquals(listOf(first.id, third.id), opened)
     }
 
     @Test fun aShortSwipeDecidesNothing() {

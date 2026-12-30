@@ -1,0 +1,127 @@
+package fr.bajou.data
+
+import android.content.Context
+import android.graphics.BitmapFactory
+import android.media.MediaMetadataRetriever
+import android.os.Build
+import android.util.Log
+import androidx.exifinterface.media.ExifInterface
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import fr.bajou.core.JpegContainer
+import fr.bajou.core.compress.*
+import fr.bajou.core.media.MediaItem
+import fr.bajou.core.media.MediaKind
+import fr.bajou.data.compress.DeviceCompressionEngine
+import fr.bajou.data.testing.addMedia
+import fr.bajou.data.testing.grantMedia
+import java.io.File
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Real files, real MediaStore, real encoders. */
+@RunWith(AndroidJUnit4::class)
+class CompressionEngineTest {
+    @get:Rule val permissions = grantMedia()
+
+    private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val engine = DeviceCompressionEngine(context)
+    private lateinit var target: File
+
+    @Before fun before() { target = File.createTempFile("test", null, context.cacheDir) }
+    @After fun after() { target.delete() }
+
+    private fun bytes(item: MediaItem) = context.contentResolver.openInputStream(item.uri())!!.use { it.readBytes() }
+
+    /** Compresses, and checks that the original did not move by a byte. */
+    private fun compress(item: MediaItem, settings: CompressionSettings): Compressed = runBlocking {
+        val original = bytes(item)
+        val result = try { engine.compress(item, settings, target) } finally { assertArrayEquals(original, bytes(item)) }
+        Log.i("Compression", "${item.name}: ${item.sizeBytes} to $result")
+        assertEquals(target.length(), result.bytes)
+        assertTrue(result.bytes < item.sizeBytes * 0.9)
+        result
+    }
+
+    private fun photo(settings: PhotoSettings) = compress(addMedia("photo.jpg", MediaKind.Photo), CompressionSettings(photo = settings))
+    private fun video(settings: VideoSettings) = compress(addMedia("video.mp4", MediaKind.Video), CompressionSettings(video = settings))
+    private fun exif() = ExifInterface(target)
+    private fun assertHdr(expected: Boolean) {
+        if (Build.VERSION.SDK_INT >= 34) assertEquals(expected, BitmapFactory.decodeFile(target.path).hasGainmap())
+    }
+
+    @Test fun photoKeepsEverythingByDefault() {
+        photo(PhotoSettings())
+        assertEquals(6, exif().getAttributeInt(ExifInterface.TAG_ORIENTATION, 0))
+        assertNotNull(exif().getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL))
+        assertNotNull(exif().latLong)
+        assertHdr(true)
+        assertTrue(JpegContainer.extras(target.readBytes()).motionVideoBytes > 0)
+    }
+
+    @Test fun photoSmallerWithoutPlaceNorMotion() {
+        val source = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        InstrumentationRegistry.getInstrumentation().context.assets.open("photo.jpg").use { BitmapFactory.decodeStream(it, null, source) }
+        val megapixels = (source.outWidth * source.outHeight / 2_000_000).coerceAtLeast(1)
+        val result = photo(PhotoSettings(maxMegapixels = megapixels, keepMotion = false, metadata = Metadata.NoPlace))
+        val limited = limitPhoto(source.outWidth, source.outHeight, megapixels)
+        assertEquals(limited ?: (source.outWidth to source.outHeight), result.width to result.height)
+        assertNull(exif().latLong)
+        assertNotNull(exif().getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL))
+        assertEquals(0L, JpegContainer.extras(target.readBytes()).motionVideoBytes)
+        assertHdr(true)
+    }
+
+    @Test fun photoWithoutHdrNorMetadata() {
+        photo(PhotoSettings(PhotoGoal.Jpeg(60), keepHdr = false, metadata = Metadata.None))
+        assertEquals(6, exif().getAttributeInt(ExifInterface.TAG_ORIENTATION, 0))
+        assertNull(exif().getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL))
+        assertNull(exif().getAttribute(ExifInterface.TAG_MODEL))
+        assertNull(exif().latLong)
+        assertHdr(false)
+    }
+
+    @Test fun photoReachesTheWantedWeight() {
+        val item = addMedia("photo.jpg", MediaKind.Photo)
+        val wanted = item.sizeBytes * 6 / 10
+        val result = compress(item, CompressionSettings(PhotoSettings(PhotoGoal.Weight(wanted))))
+        assertTrue("${result.bytes} for $wanted", result.bytes in wanted * 8 / 10..wanted)
+        assertHdr(true)
+    }
+
+    private fun read(key: Int): String? = MediaMetadataRetriever().run {
+        try { setDataSource(target.path); extractMetadata(key) } finally { release() }
+    }
+
+    @Test fun videoKeepsEverythingByDefault() {
+        // The engine itself refuses a result that lost its date, place, sound, size or frame rate.
+        video(VideoSettings(codec = VideoCodec.Hevc))
+        assertNotNull(read(MediaMetadataRetriever.METADATA_KEY_LOCATION))
+        assertEquals("yes", read(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO))
+    }
+
+    @Test fun videoSmallerSlowerAndSilent() {
+        val result = video(VideoSettings(VideoGoal.Quality(QualityLevel.Light), maxShortSide = 180, maxFps = 15, codec = VideoCodec.H264, sound = Sound.Removed))
+        assertEquals(180, minOf(result.width, result.height))
+        assertNull(read(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO))
+        assertNotNull(read(MediaMetadataRetriever.METADATA_KEY_LOCATION))
+    }
+
+    @Test fun videoReachesTheWantedWeight() {
+        val item = addMedia("video.mp4", MediaKind.Video)
+        val wanted = item.sizeBytes / 2
+        val result = compress(item, CompressionSettings(video = VideoSettings(VideoGoal.Weight(wanted), codec = VideoCodec.Hevc, sound = Sound.Lighter)))
+        assertTrue("${result.bytes} for $wanted", result.bytes <= wanted)
+    }
+
+    /** The emulator's encoder cannot do a height of 362: a silent change of size must be refused. */
+    @Test fun videoWhoseSizeWouldChangeIsRefused() {
+        val error = runCatching { compress(addMedia("video-taille-rare.mp4", MediaKind.Video), CompressionSettings(video = VideoSettings(codec = VideoCodec.Hevc))) }.exceptionOrNull()
+        assertTrue("$error", error is SkippedException && error.reason == SkipReason.WouldLose && "size" in error.message!!)
+    }
+}

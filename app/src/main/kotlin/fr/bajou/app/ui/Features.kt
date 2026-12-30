@@ -14,6 +14,7 @@ import androidx.navigation3.runtime.NavKey
 import fr.bajou.app.Services
 import fr.bajou.core.media.MediaItem
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 /**
  * The features next to sorting, in the order of their tiles on the home screen.
@@ -31,15 +32,22 @@ class Feature(
     val left: Flow<Long?>,
     /** The line under the label, such as "31 sans lieu" or "Tout est en ordre". */
     val describe: @Composable (left: Long) -> String,
-    /** Shown under the photo while sorting, such as the folders to file it in. */
-    val whileSorting: (@Composable (MediaItem) -> Unit)? = null,
+    /** Shown under the photo while sorting, such as the folders to file it in. `keep` does the same as the "Garder" button. */
+    val whileSorting: SortingExtra? = null,
     /** Offered once a lot is sorted, about the files just kept. */
     val afterSorting: AfterSorting? = null,
     /** Declares every screen of the feature, one `entry<SomeRoute> { }` each. */
     val screens: EntryProviderScope<NavKey>.(Navigator) -> Unit,
 )
 
-class AfterSorting(@StringRes val label: Int, val route: (keptIds: List<Long>) -> NavKey)
+typealias SortingExtra = @Composable (item: MediaItem, keep: () -> Unit) -> Unit
+
+class AfterSorting(
+    @StringRes val label: Int,
+    /** Hides the button while there is nothing to do. */
+    val visible: Flow<Boolean> = flowOf(true),
+    val route: (keptIds: List<Long>) -> NavKey,
+)
 
 /** Moves between screens. */
 class Navigator(private val stack: NavBackStack<NavKey>) {

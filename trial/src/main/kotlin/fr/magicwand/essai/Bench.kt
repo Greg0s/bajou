@@ -1,43 +1,39 @@
 package fr.magicwand.essai
 
 import android.os.Bundle
+import android.os.SystemClock
 import android.util.Log
 import android.view.Gravity
 import android.view.WindowManager
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
+import fr.bajou.core.compress.CompressionSettings
+import fr.bajou.core.compress.QualityLevel
+import fr.bajou.core.compress.PhotoGoal
+import fr.bajou.core.compress.PhotoSettings
+import fr.bajou.core.compress.SkippedException
+import fr.bajou.core.compress.VideoCodec
+import fr.bajou.core.compress.VideoGoal
+import fr.bajou.core.compress.VideoSettings
+import fr.bajou.core.media.MediaKind
+import fr.bajou.data.MediaStoreLibrary
+import fr.bajou.data.compress.DeviceCompressionEngine
+import fr.bajou.data.compress.hasHardwareEncoder
 import java.io.File
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Compresses one file. A file that cannot be compressed yields an outcome with a reason, never an exception. */
-suspend fun compressOrSkip(
-    media: Media, level: Level, codec: Codec, keepMotion: Boolean,
-    photos: PhotoCompressor, videos: VideoCompressor, progress: (Float) -> Unit = {},
-): Outcome = try {
-    if (media.isVideo) videos.compress(media, level, codec, progress)
-    else withContext(Dispatchers.Default) { photos.compress(media, level, keepMotion) }
-} catch (e: CancellationException) {
-    throw e
-} catch (e: SkipException) {
-    Outcome(media, skipped = e.message, notes = e.notes)
-} catch (_: OutOfMemoryError) {
-    Outcome(media, skipped = "mémoire insuffisante")
-} catch (e: Exception) {
-    Outcome(media, skipped = "erreur : ${e.message ?: e.javaClass.simpleName}")
-}
-
 /**
- * Measures every setting on the files of the `magicwand-test` folder, without any tap. Only adb can start it:
+ * Measures the engine of the real app on the files of the `magicwand-test` folders, without any tap. Only adb can start it:
  * `adb shell am start -n fr.magicwand.essai/.BenchActivity`
  *
  * Option: `--ez videos true` skips photos.
  *
  * Results go to `Android/data/fr.magicwand.essai/files/bench`: the compressed files and `report.txt`,
- * whose last line is `DONE`. Nothing stays in the gallery, so no backup app picks the results up.
+ * whose last line is `DONE`. Nothing goes to the gallery, so no backup app picks the results up.
  */
 class BenchActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -53,36 +49,36 @@ class BenchActivity : ComponentActivity() {
     }
 
     private suspend fun measure(show: (String) -> Unit) {
-        val library = Library(this)
-        val photos = PhotoCompressor(library)
-        val videos = VideoCompressor(this, library)
-        val videosOnly = intent.getBooleanExtra("videos", false)
+        val engine = DeviceCompressionEngine(this)
         val folder = File(getExternalFilesDir(null), "bench")
-        val files = withContext(Dispatchers.IO) {
-            folder.deleteRecursively()
-            folder.mkdirs()
-            ((if (videosOnly) emptyList() else library.recent(false, folder = FOLDER)) + library.recent(true, folder = FOLDER)).sortedBy { it.name }
-        }
+        withContext(Dispatchers.IO) { folder.deleteRecursively(); folder.mkdirs() }
+        val videosOnly = intent.getBooleanExtra("videos", false)
+        val files = MediaStoreLibrary(this, lifecycleScope).items.first()
+            .filter { it.folder.endsWith("/$FOLDER/") && (it.kind == MediaKind.Video || !videosOnly) }
+            .sortedBy { it.name }
         val report = File(folder, "report.txt")
         suspend fun log(line: String) = withContext(Dispatchers.IO) {
             report.appendText(line + "\n")
-            line.lines().forEach { Log.i("Bench", it) }
+            Log.i("Bench", line)
         }
-        log("${files.size} files, AV1 hardware encoder: ${VideoCompressor.hasHardwareEncoder(Codec.Av1)}")
-        files.forEachIndexed { i, media ->
-            for (level in Level.entries) for (codec in if (media.isVideo) Codec.entries else listOf(Codec.Hevc)) {
-                if (media.isVideo && !VideoCompressor.hasHardwareEncoder(codec) && codec == Codec.Av1) continue
+        val codecs = listOf(VideoCodec.Hevc, VideoCodec.Av1).filter { it == VideoCodec.Hevc || hasHardwareEncoder(it) }
+        log("${files.size} files, codecs $codecs")
+        files.forEachIndexed { i, item ->
+            val video = item.kind == MediaKind.Video
+            for (level in listOf(QualityLevel.Optimal, QualityLevel.Light)) for (codec in if (video) codecs else codecs.take(1)) {
                 show("${i + 1} / ${files.size}")
-                val outcome = compressOrSkip(media, level, codec, keepMotion = true, photos, videos)
-                val label = media.name + "." + level.name + if (media.isVideo) "." + codec.name else ""
-                outcome.output?.let { uri ->
-                    withContext(Dispatchers.IO) {
-                        val extension = if (media.isVideo) "mp4" else "jpg"
-                        library.open(uri).use { input -> File(folder, "$label.$extension").outputStream().use(input::copyTo) }
-                        library.deleteCopy(uri)
-                    }
+                val label = item.name + "." + level.name + if (video) "." + codec.name else ""
+                val target = File(folder, label + if (video) ".mp4" else ".jpg")
+                val settings = CompressionSettings(PhotoSettings(PhotoGoal.Quality(level)), VideoSettings(VideoGoal.Quality(level), codec = codec))
+                val start = SystemClock.elapsedRealtime()
+                val outcome = try {
+                    val done = engine.compress(item, settings, target)
+                    "${item.sizeBytes} to ${done.bytes} bytes (${done.bytes * 100 / item.sizeBytes} %), ${done.width}x${done.height}, ${done.detail}"
+                } catch (e: SkippedException) {
+                    withContext(Dispatchers.IO) { target.delete() }
+                    "skipped, ${e.reason}: ${e.message}"
                 }
-                log("== $label\n" + report(listOf(outcome), level))
+                log("$label: $outcome, ${SystemClock.elapsedRealtime() - start} ms")
             }
         }
         log("DONE")

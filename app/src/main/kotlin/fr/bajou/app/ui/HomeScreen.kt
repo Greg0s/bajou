@@ -98,9 +98,10 @@ fun HomeScreen(
                         Arrangement.spacedBy(12.dp),
                     ) {
                         Summary(overview, state.space, glass)
+                        // Above the tiles, so that the next thing to do never needs scrolling, however many features there are.
+                        Actions(overview, onSort, onReview)
                         if (partialAccess) PartialAccess(onChangeAccess)
                         Tiles(listOf(sortTile(overview, onLots)) + features, glass)
-                        Actions(overview, onSort, onReview)
                     }
                 }
             }

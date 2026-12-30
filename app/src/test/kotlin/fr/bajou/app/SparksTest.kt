@@ -46,6 +46,17 @@ class SparksTest {
         }
     }
 
+    @Test fun heartsMoveWithoutJumps() {
+        for (seed in 0 until 20) for (i in 0 until Burst.Hearts.pieces) {
+            val moments = List((Burst.Hearts.seconds * 60).toInt() + 1) { spark(Burst.Hearts, seed, i, it / 60f, 412f) }
+            for ((a, b) in moments.zipWithNext()) {
+                assertTrue(hypot(b.x - a.x, b.y - a.y) < 3)
+                assertTrue(kotlin.math.abs(b.alpha - a.alpha) < 0.15f && kotlin.math.abs(b.size - a.size) < 2)
+                assertTrue("they only go up", b.y <= a.y)
+            }
+        }
+    }
+
     @Test fun anOrdinarySuccessMakesNoShow() {
         val sparks = Sparks()
         compose.mainClock.autoAdvance = false

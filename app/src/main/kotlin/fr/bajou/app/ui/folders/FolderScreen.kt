@@ -1,5 +1,10 @@
 package fr.bajou.app.ui.folders
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -32,6 +37,7 @@ import fr.bajou.app.ui.BlurredRoom
 import fr.bajou.app.ui.EveningTheme
 import fr.bajou.app.ui.Loading
 import fr.bajou.app.ui.MainButton
+import fr.bajou.app.ui.Motion
 import fr.bajou.app.ui.ScreenHeader
 import fr.bajou.app.ui.SelectableTile
 import fr.bajou.app.ui.plural
@@ -135,8 +141,10 @@ fun FolderScreen(
                 items(state.items, key = { it.id }) { item -> SelectableTile(item, item.id in state.selected) { if (!moving) onToggle(item) } }
             }
             if (state.move != MoveState.Idle) MoveProgress(state.move, Modifier.padding(16.dp, 12.dp))
-            if (state.selected.isNotEmpty() && !moving) MainButton(plural(R.plurals.folder_move, state.selected.size), Modifier.padding(16.dp)) {
-                if (state.targets.isEmpty()) naming = true else choosing = true
+            AnimatedVisibility(
+                state.selected.isNotEmpty() && !moving, enter = expandVertically(Motion.out(260)) + fadeIn(Motion.out(260)), exit = shrinkVertically(Motion.out(200)) + fadeOut(Motion.out(120)),
+            ) {
+                MainButton(plural(R.plurals.folder_move, state.selected.size.coerceAtLeast(1)), Modifier.padding(16.dp)) { if (state.targets.isEmpty()) naming = true else choosing = true }
             }
         }
     }

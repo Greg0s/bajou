@@ -2,6 +2,13 @@ package fr.bajou.app.ui
 
 import android.graphics.Bitmap
 import androidx.annotation.PluralsRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,16 +31,20 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -43,6 +54,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import fr.bajou.app.R
 import fr.bajou.app.ui.folders.folderLabel
@@ -50,6 +62,7 @@ import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKind
 import fr.bajou.core.triage.LotId
 import fr.bajou.data.MediaImages
+import kotlinx.coroutines.delay
 
 val LocalMediaImages = staticCompositionLocalOf<MediaImages> { error("No MediaImages provided") }
 
@@ -79,8 +92,9 @@ fun rememberPicture(item: MediaItem, side: Int): Bitmap? {
 fun MediaPicture(item: MediaItem, side: Int, modifier: Modifier = Modifier, crop: Boolean = false, placeholder: Color = Color.Transparent) {
     val picture = rememberPicture(item, side)
     val description = describe(item)
-    Box(modifier.background(if (picture == null) placeholder else Color.Transparent).semantics { contentDescription = description }) {
-        picture?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = if (crop) ContentScale.Crop else ContentScale.Fit) }
+    Box(modifier.background(placeholder).semantics { contentDescription = description }) {
+        val shown by animateFloatAsState(if (picture == null) 0f else 1f, Motion.out(180), label = "picture")
+        picture?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize().graphicsLayer { alpha = shown }, contentScale = if (crop) ContentScale.Crop else ContentScale.Fit) }
     }
 }
 
@@ -88,16 +102,27 @@ fun MediaPicture(item: MediaItem, side: Int, modifier: Modifier = Modifier, crop
 @Composable
 fun SelectableTile(item: MediaItem, selected: Boolean, modifier: Modifier = Modifier, onToggle: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
+    val frame by animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0f), Motion.out(160), label = "frame")
     Box(
-        modifier.aspectRatio(1f).clip(shape).toggleable(selected, role = Role.Checkbox) { onToggle() }
-            .then(if (selected) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, shape) else Modifier),
+        modifier.aspectRatio(1f).springy().clip(shape).toggleable(selected, role = Role.Checkbox) { onToggle() }.border(3.dp, frame, shape),
     ) {
         MediaPicture(item, 320, Modifier.fillMaxSize(), crop = true, placeholder = MaterialTheme.colorScheme.surfaceContainerHighest)
-        if (selected) Icon(
-            painterResource(R.drawable.ic_check), null,
-            Modifier.align(Alignment.TopEnd).padding(8.dp).background(MaterialTheme.colorScheme.primary, CircleShape).padding(4.dp).size(16.dp),
-            tint = MaterialTheme.colorScheme.onPrimary,
-        )
+        Check(selected, Modifier.align(Alignment.TopEnd).padding(8.dp), 24.dp)
+    }
+}
+
+/** A check mark that settles in place when the person picks something. */
+@Composable
+fun Check(shown: Boolean, modifier: Modifier = Modifier, size: Dp = 28.dp) {
+    Box(modifier.size(size)) {
+        AnimatedVisibility(
+            shown, enter = scaleIn(Motion.out(220), 0.7f) + fadeIn(Motion.out(140)), exit = scaleOut(Motion.out(120), 0.8f) + fadeOut(Motion.out(120)),
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_check), null,
+                Modifier.size(size).background(MaterialTheme.colorScheme.primary, CircleShape).padding(size / 6), tint = MaterialTheme.colorScheme.onPrimary,
+            )
+        }
     }
 }
 
@@ -105,21 +130,32 @@ fun SelectableTile(item: MediaItem, selected: Boolean, modifier: Modifier = Modi
 fun ScreenHeader(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit = {}) = Row(
     Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically,
 ) {
-    IconButton(onBack) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) }
+    IconButton(onBack, Modifier.springy(to = 0.92f)) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) }
     Text(title, Modifier.weight(1f).padding(horizontal = 4.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
     actions()
 }
 
 @Composable
-fun Loading() = Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+fun Loading() = Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    // Most of the time the screen is ready first: a wheel that only flashes feels slower than nothing.
+    val late by produceState(false) { delay(400); value = true }
+    if (late) CircularProgressIndicator()
+}
+
+/** A pane that opens something. It gives way under the finger. */
+@Composable
+fun PressableTile(onClick: () -> Unit, glass: Glass, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Surface(onClick, modifier.springy(), color = glass.tile, contentColor = glass.text, shape = RoundedCornerShape(24.dp), content = content)
+}
 
 /** Everything else that can be done. It takes the color of what is around it. */
 @Composable
 fun QuietButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) = TextButton(
-    onClick, modifier.fillMaxWidth().heightIn(min = 48.dp), colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
+    onClick, modifier.fillMaxWidth().heightIn(min = 48.dp).springy(), colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
 ) { Text(label, textAlign = TextAlign.Center) }
 
 /** The one thing to do on this screen. */
 @Composable
-fun MainButton(label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) =
-    Button(onClick, modifier.fillMaxWidth().heightIn(min = 58.dp), enabled) { Text(label, textAlign = TextAlign.Center) }
+fun MainButton(label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    Button(onClick, modifier.fillMaxWidth().heightIn(min = 58.dp).springy(enabled), enabled) { Text(label, textAlign = TextAlign.Center) }
+}

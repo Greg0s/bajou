@@ -34,7 +34,7 @@ fun foldersFeature(services: Services) = Feature(
     left = services.filing.folders.map { it.left.toLong() },
     describe = { if (it == 0L) stringResource(R.string.folders_all_good) else plural(R.plurals.folders_left, it.toInt()) },
     whileSorting = { item, keep -> FolderChips(services.filing, item, keep) },
-    afterSorting = AfterSorting(R.string.after_sorting_file, visible = services.filing.folders.map { it.planned.isNotEmpty() }) { FoldersRoute },
+    afterSorting = AfterSorting(R.string.after_sorting_file, R.drawable.ic_folder, visible = services.filing.folders.map { it.planned.isNotEmpty() }) { FoldersRoute },
 ) { navigator ->
     entry<FoldersRoute> {
         val model = viewModel { FoldersViewModel(services.filing) }

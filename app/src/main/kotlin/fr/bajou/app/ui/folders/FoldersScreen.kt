@@ -56,6 +56,9 @@ import fr.bajou.app.ui.MediaPicture
 import fr.bajou.app.ui.ScreenHeader
 import fr.bajou.app.ui.formatCount
 import fr.bajou.app.ui.plural
+import fr.bajou.app.ui.rememberOpening
+import fr.bajou.app.ui.rises
+import fr.bajou.app.ui.springy
 import fr.bajou.core.folders.Filing
 import fr.bajou.core.folders.Folder
 import fr.bajou.core.folders.Folders
@@ -84,12 +87,13 @@ fun FoldersScreen(
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         ScreenHeader(stringResource(R.string.folders_title), onBack)
         if (folders == null) return@Column Loading()
+        val opening = rememberOpening()
         CompositionLocalProvider(LocalContentColor provides Glass.Day.text) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp), Arrangement.spacedBy(12.dp)) {
-                if (folders.planned.isNotEmpty() || move != MoveState.Idle) Planned(folders.planned, move, onMove)
-                Mine(folders.mine, onOpen) { naming = true }
-                ToOrder(folders, onOpen)
-                if (folders.others.isNotEmpty()) Section(R.string.folders_others) {
+                if (folders.planned.isNotEmpty() || move != MoveState.Idle) Planned(folders.planned, move, onMove, Modifier.rises(opening))
+                Mine(folders.mine, onOpen, Modifier.rises(opening, 1)) { naming = true }
+                ToOrder(folders, onOpen, Modifier.rises(opening, 2))
+                if (folders.others.isNotEmpty()) Section(R.string.folders_others, Modifier.rises(opening, 3)) {
                     for (folder in folders.others) Line(R.drawable.ic_folder, folderLabel(folder.path), plural(R.plurals.home_items, folder.items.size)) { onOpen(folder.path) }
                 }
             }
@@ -98,8 +102,8 @@ fun FoldersScreen(
 }
 
 @Composable
-private fun Planned(planned: List<Move>, move: MoveState, onMove: (List<Move>) -> Unit) =
-    Column(Modifier.fillMaxWidth().pane().padding(16.dp), Arrangement.spacedBy(12.dp)) {
+private fun Planned(planned: List<Move>, move: MoveState, onMove: (List<Move>) -> Unit, modifier: Modifier) =
+    Column(modifier.fillMaxWidth().pane().padding(16.dp), Arrangement.spacedBy(12.dp)) {
         MoveProgress(move)
         if (planned.isEmpty() || move is MoveState.Moving) return@Column
         Text(plural(R.plurals.planned_title, planned.size), style = MaterialTheme.typography.titleMedium)
@@ -109,7 +113,7 @@ private fun Planned(planned: List<Move>, move: MoveState, onMove: (List<Move>) -
     }
 
 @Composable
-private fun Mine(mine: List<Folder>, onOpen: (String) -> Unit, onNew: () -> Unit) = Column(Modifier.fillMaxWidth().pane().padding(12.dp), Arrangement.spacedBy(10.dp)) {
+private fun Mine(mine: List<Folder>, onOpen: (String) -> Unit, modifier: Modifier, onNew: () -> Unit) = Column(modifier.fillMaxWidth().pane().padding(12.dp), Arrangement.spacedBy(10.dp)) {
     if (mine.isEmpty()) Text(stringResource(R.string.folders_empty), Modifier.padding(6.dp), style = MaterialTheme.typography.bodyLarge)
     // Null stands for the "new folder" tile, always last.
     for (pair in (mine + null).chunked(2)) Row(Modifier.height(IntrinsicSize.Max), Arrangement.spacedBy(10.dp)) {
@@ -122,7 +126,7 @@ private fun Mine(mine: List<Folder>, onOpen: (String) -> Unit, onNew: () -> Unit
 }
 
 @Composable
-private fun FolderTile(folder: Folder, modifier: Modifier, onOpen: () -> Unit) = Surface(onOpen, modifier, color = Glass.Day.tile, contentColor = Glass.Day.text, shape = tileShape) {
+private fun FolderTile(folder: Folder, modifier: Modifier, onOpen: () -> Unit) = Surface(onOpen, modifier.springy(), color = Glass.Day.tile, contentColor = Glass.Day.text, shape = tileShape) {
     Column(Modifier.padding(8.dp, 8.dp, 8.dp, 12.dp), Arrangement.spacedBy(10.dp)) {
         Collage(folder)
         Column(Modifier.padding(horizontal = 6.dp)) {
@@ -149,7 +153,7 @@ private fun Collage(folder: Folder) = Row(
 private fun NewFolderTile(modifier: Modifier, onNew: () -> Unit) {
     val line = Glass.Day.softText.copy(alpha = 0.6f)
     Box(
-        modifier.heightIn(min = 64.dp).clip(tileShape).clickable(role = Role.Button, onClick = onNew).drawBehind {
+        modifier.springy().heightIn(min = 64.dp).clip(tileShape).clickable(role = Role.Button, onClick = onNew).drawBehind {
             val width = 2.dp.toPx()
             drawRoundRect(line, cornerRadius = CornerRadius(20.dp.toPx()), style = Stroke(width * 2, pathEffect = PathEffect.dashPathEffect(floatArrayOf(width * 3, width * 3))))
         }.padding(12.dp),
@@ -158,10 +162,10 @@ private fun NewFolderTile(modifier: Modifier, onNew: () -> Unit) {
 }
 
 @Composable
-private fun ToOrder(folders: Folders, onOpen: (String) -> Unit) {
+private fun ToOrder(folders: Folders, onOpen: (String) -> Unit, modifier: Modifier) {
     val screenshots = folders.screenshots
     if (folders.toSort.isEmpty() && screenshots == null && folders.small.isEmpty()) return
-    Section(R.string.folders_to_order) {
+    Section(R.string.folders_to_order, modifier) {
         for (folder in folders.toSort) Line(R.drawable.ic_box, folderLabel(folder.path), plural(R.plurals.folders_unsorted, folder.unsorted)) { onOpen(folder.path) }
         if (screenshots != null) {
             val count = plural(R.plurals.home_items, screenshots.items.size)
@@ -175,14 +179,14 @@ private fun ToOrder(folders: Folders, onOpen: (String) -> Unit) {
 }
 
 @Composable
-private fun Section(title: Int, content: @Composable () -> Unit) = Column(Modifier.fillMaxWidth().pane().padding(12.dp), Arrangement.spacedBy(8.dp)) {
+private fun Section(title: Int, modifier: Modifier, content: @Composable () -> Unit) = Column(modifier.fillMaxWidth().pane().padding(12.dp), Arrangement.spacedBy(8.dp)) {
     Text(stringResource(title), Modifier.padding(6.dp, 4.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
     content()
 }
 
 @Composable
 private fun Line(@DrawableRes icon: Int, title: String, detail: String, onClick: () -> Unit) =
-    Surface(onClick, Modifier.fillMaxWidth(), color = Glass.Day.tile, contentColor = Glass.Day.text, shape = tileShape) {
+    Surface(onClick, Modifier.fillMaxWidth().springy(), color = Glass.Day.tile, contentColor = Glass.Day.text, shape = tileShape) {
         Row(Modifier.heightIn(min = 60.dp).padding(14.dp, 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Icon(painterResource(icon), null)
             Column(Modifier.weight(1f)) {

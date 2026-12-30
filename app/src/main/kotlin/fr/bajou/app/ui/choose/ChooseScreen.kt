@@ -31,7 +31,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -51,7 +50,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -69,6 +67,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import fr.bajou.app.R
 import fr.bajou.app.ui.BlurredRoom
+import fr.bajou.app.ui.Celebrate
+import fr.bajou.app.ui.Check
 import fr.bajou.app.ui.EveningTheme
 import fr.bajou.app.ui.Glass
 import fr.bajou.app.ui.Loading
@@ -76,9 +76,12 @@ import fr.bajou.app.ui.LocalMediaImages
 import fr.bajou.app.ui.MainButton
 import fr.bajou.app.ui.MediaPicture
 import fr.bajou.app.ui.RoomBackground
+import fr.bajou.app.ui.Scenes
 import fr.bajou.app.ui.ScreenHeader
+import fr.bajou.app.ui.Steps
 import fr.bajou.app.ui.glass
 import fr.bajou.app.ui.plural
+import fr.bajou.app.ui.springy
 import fr.bajou.core.choose.Box as Area
 import fr.bajou.core.choose.FaceDetector
 import fr.bajou.core.choose.Person
@@ -90,8 +93,14 @@ fun ChooseScreen(
     state: ChooseState, onToggle: (Int) -> Unit, onConfirm: (Pick) -> Unit, onLater: (Series) -> Unit, onUndo: () -> Unit,
     onBack: () -> Unit, onReview: () -> Unit,
 ) = EveningTheme {
-    if (state is ChooseState.Finished) Finished(state, onUndo, onBack, onReview)
-    else BlurredRoom {
+    Scenes(state, key = { it is ChooseState.Finished }) { if (it is ChooseState.Finished) Finished(it, onUndo, onBack, onReview) else Step(it, onToggle, onConfirm, onLater, onUndo, onBack) }
+}
+
+@Composable
+private fun Step(
+    state: ChooseState, onToggle: (Int) -> Unit, onConfirm: (Pick) -> Unit, onLater: (Series) -> Unit, onUndo: () -> Unit, onBack: () -> Unit,
+) {
+    BlurredRoom {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             val choosing = state as? ChooseState.Choosing
             ScreenHeader(stringResource(R.string.choose_title), onBack) {
@@ -101,10 +110,9 @@ fun ChooseScreen(
                 )
             }
             if (choosing == null) Loading() else {
-                Box(Modifier.weight(1f).fillMaxWidth()) {
-                    if (choosing.people == null) Comparing()
-                    // Each series starts at the top, with its unchanged faces folded.
-                    else key(choosing.pick.series.keys) { Comparison(choosing.pick, choosing.people, onToggle) }
+                // Each series starts at the top, with its unchanged faces folded.
+                Steps(choosing, Modifier.weight(1f).fillMaxWidth(), key = { it.pick.series.keys to (it.people == null) }) {
+                    if (it.people == null) Comparing() else Comparison(it.pick, it.people, onToggle)
                 }
                 Decide(choosing, onConfirm, onLater, onUndo)
             }
@@ -141,7 +149,7 @@ private fun Decide(state: ChooseState.Choosing, onConfirm: (Pick) -> Unit, onLat
 
 @Composable
 private fun QuietButton(label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) =
-    TextButton(onClick, modifier.heightIn(min = 48.dp), enabled, colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) { Text(label) }
+    TextButton(onClick, modifier.heightIn(min = 48.dp).springy(enabled), enabled, colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) { Text(label) }
 
 @Composable
 private fun Comparison(pick: Pick, people: List<Person>, onToggle: (Int) -> Unit) {
@@ -186,13 +194,13 @@ private fun RowScope.GridPhoto(
     val shape = RoundedCornerShape(22.dp)
     val opacity by animateFloatAsState(if (kept || !dimmed) 1f else 0.6f)
     Box(
-        Modifier.weight(1f).aspectRatio(1f).clip(shape).background(Glass.Evening.tile).photoChoice(index, kept, onToggle, onHold)
+        Modifier.weight(1f).aspectRatio(1f).springy().clip(shape).background(Glass.Evening.tile).photoChoice(index, kept, onToggle, onHold)
             .border(if (kept) 4.dp else 1.dp, if (kept) MaterialTheme.colorScheme.primary else Glass.Evening.edge, shape),
     ) {
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = opacity }, content = picture)
         // Drawn again above the picture, which would hide it.
         if (kept) Box(Modifier.fillMaxSize().border(4.dp, MaterialTheme.colorScheme.primary, shape))
-        if (kept) Check(Modifier.align(Alignment.TopEnd).padding(12.dp))
+        Check(kept, Modifier.align(Alignment.TopEnd).padding(12.dp))
     }
 }
 
@@ -249,7 +257,7 @@ private fun FaceColumn(
     val frame by animateColorAsState(if (kept) MaterialTheme.colorScheme.primary else Color.Transparent)
     val pictures = closeUps(item, faces.filterNotNull())
     Column(
-        modifier.clip(shape).background(if (kept) Color(0x38FFD48A) else Color.Transparent).border(3.dp, frame, shape)
+        modifier.springy().clip(shape).background(if (kept) Color(0x38FFD48A) else Color.Transparent).border(3.dp, frame, shape)
             .photoChoice(index, kept, onToggle, onHold).padding(6.dp),
         Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally,
     ) {
@@ -259,7 +267,8 @@ private fun FaceColumn(
             Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(16.dp)).background(Glass.Evening.tile),
         )
         Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
-            if (kept) Check() else Text("${index + 1}", style = MaterialTheme.typography.titleMedium)
+            Check(kept)
+            if (!kept) Text("${index + 1}", style = MaterialTheme.typography.titleMedium)
         }
     }
 }
@@ -278,12 +287,6 @@ private fun Modifier.photoChoice(index: Int, kept: Boolean, onToggle: (Int) -> U
         toggleableState = ToggleableState(kept)
     }
 }
-
-@Composable
-private fun Check(modifier: Modifier = Modifier) = Icon(
-    painterResource(R.drawable.ic_check), null,
-    modifier.background(MaterialTheme.colorScheme.primary, CircleShape).padding(5.dp).size(18.dp), tint = MaterialTheme.colorScheme.onPrimary,
-)
 
 /** Null until the photo is read. All its faces come together, because reading it is the slow part. */
 @Composable
@@ -313,6 +316,7 @@ private fun WholePhoto(item: MediaItem, index: Int, onClose: () -> Unit) = Dialo
 private fun Finished(state: ChooseState.Finished, onUndo: () -> Unit, onBack: () -> Unit, onReview: () -> Unit) {
     val decided = state.kept + state.discarded > 0
     RoomBackground(state.room, state.wall) { haze ->
+        Celebrate(decided)
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             ScreenHeader("", onBack) { QuietButton(stringResource(R.string.undo), enabled = state.canUndo, onClick = onUndo) }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState(), reverseScrolling = true).padding(12.dp), Arrangement.Bottom) {

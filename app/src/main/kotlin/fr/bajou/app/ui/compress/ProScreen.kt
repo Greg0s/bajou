@@ -1,5 +1,6 @@
 package fr.bajou.app.ui.compress
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,9 +42,11 @@ import androidx.compose.ui.unit.dp
 import fr.bajou.app.R
 import fr.bajou.app.ui.Glass
 import fr.bajou.app.ui.MainButton
+import fr.bajou.app.ui.Motion
 import fr.bajou.app.ui.Palette
 import fr.bajou.app.ui.ProgressBar
 import fr.bajou.app.ui.formatSize
+import fr.bajou.app.ui.springy
 import fr.bajou.core.compress.CompressionSettings
 import fr.bajou.core.compress.ExpectedLoss
 import fr.bajou.core.compress.Metadata
@@ -202,11 +205,14 @@ internal fun <T> Segments(label: String, choices: List<Pair<T, String>>, chosen:
 }
 
 @Composable
-private fun Choice(name: String, chosen: Boolean, modifier: Modifier, shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(14.dp), onChoose: () -> Unit) = Box(
-    modifier.clip(shape).background(if (chosen) Palette.Lamp else Color.Transparent).selectable(chosen, role = Role.RadioButton, onClick = onChoose)
-        .heightIn(min = 48.dp).padding(horizontal = if (shape == CircleShape) 14.dp else 2.dp),
-    Alignment.Center,
-) { Text(name, color = if (chosen) Palette.Ink else Color.White, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center) }
+private fun Choice(name: String, chosen: Boolean, modifier: Modifier, shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(14.dp), onChoose: () -> Unit) {
+    val fill by animateColorAsState(if (chosen) Palette.Lamp else Palette.Lamp.copy(alpha = 0f), Motion.out(180), label = "fill")
+    Box(
+        modifier.springy().clip(shape).background(fill).selectable(chosen, role = Role.RadioButton, onClick = onChoose)
+            .heightIn(min = 48.dp).padding(horizontal = if (shape == CircleShape) 14.dp else 2.dp),
+        Alignment.Center,
+    ) { Text(name, color = if (chosen) Palette.Ink else Color.White, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center) }
+}
 
 /** What the setting gives on an ordinary file of the phone. */
 @Composable
@@ -242,7 +248,7 @@ private fun Outcome(settings: CompressionSettings, sample: MediaItem, onSee: () 
         )
     }
     Row(Modifier.height(IntrinsicSize.Max), Arrangement.spacedBy(8.dp)) {
-        Surface(onSee, Modifier.fillMaxHeight().widthIn(min = 112.dp), color = Glass.Evening.tile, contentColor = Color.White, shape = CircleShape) {
+        Surface(onSee, Modifier.springy().fillMaxHeight().widthIn(min = 112.dp), color = Glass.Evening.tile, contentColor = Color.White, shape = CircleShape) {
             Box(Modifier.padding(16.dp), Alignment.Center) { Text(stringResource(R.string.see), style = MaterialTheme.typography.labelLarge) }
         }
         MainButton(stringResource(R.string.save), Modifier.weight(1f), onClick = onSave)

@@ -61,6 +61,7 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import fr.bajou.app.R
+import fr.bajou.app.ui.Celebrate
 import fr.bajou.app.ui.Glass
 import fr.bajou.app.ui.MainButton
 import fr.bajou.app.ui.MediaPicture
@@ -68,9 +69,11 @@ import fr.bajou.app.ui.Palette
 import fr.bajou.app.ui.ProgressBar
 import fr.bajou.app.ui.ScreenHeader
 import fr.bajou.app.ui.SelectableTile
+import fr.bajou.app.ui.Steps
 import fr.bajou.app.ui.formatCount
 import fr.bajou.app.ui.glass
 import fr.bajou.app.ui.plural
+import fr.bajou.app.ui.springy
 import fr.bajou.core.details.Change
 import fr.bajou.core.details.SkipReason
 import fr.bajou.core.map.GeoPoint
@@ -113,28 +116,33 @@ fun DatesScreen(state: DatesState, atlas: Atlas?, dots: List<GeoPoint>, actions:
     }) { haze ->
         if (draft != null && point != null && !draft.hasSeveralPlaces) Pin(draft.items.firstOrNull() ?: draft.all.first())
         Panel(haze) {
-            when (state) {
-                is DatesState.Editing -> Editing(state.draft, atlas, actions) { picking = true }
-                is DatesState.Reading -> {
-                    Title(stringResource(R.string.dates_reading))
-                    if (state.toRead > 0) Text(plural(R.plurals.dates_reading_left, state.toRead), style = MaterialTheme.typography.bodyLarge)
-                }
-                is DatesState.Working -> {
-                    Title(stringResource(R.string.dates_working))
-                    ProgressBar(state.done.toFloat() / state.total, Glass.Day, Modifier.fillMaxWidth())
-                    Text(stringResource(R.string.dates_working_count, formatCount(state.done), formatCount(state.total)), style = MaterialTheme.typography.bodyMedium)
-                }
-                is DatesState.Done -> Done(state, actions)
-                is DatesState.Repair -> {
-                    Title(plural(R.plurals.dates_repair_title, state.items.size))
-                    Text(stringResource(R.string.dates_repair_text), style = MaterialTheme.typography.bodyLarge)
-                    MainButton(stringResource(R.string.dates_repair)) { actions.onRepair(state.items) }
-                }
-                is DatesState.NothingLeft -> {
-                    Title(stringResource(if (state.skippedSome) R.string.dates_nothing_left else R.string.dates_all_placed))
-                    MainButton(stringResource(R.string.done), onClick = actions.onBack)
-                }
-            }
+            Steps(state, key = { it::class }) { Step(it, atlas, actions) { picking = true } }
+        }
+    }
+}
+
+@Composable
+private fun Step(state: DatesState, atlas: Atlas?, actions: DatesActions, onPickPlace: () -> Unit) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+    when (state) {
+        is DatesState.Editing -> Editing(state.draft, atlas, actions, onPickPlace)
+        is DatesState.Reading -> {
+            Title(stringResource(R.string.dates_reading))
+            if (state.toRead > 0) Text(plural(R.plurals.dates_reading_left, state.toRead), style = MaterialTheme.typography.bodyLarge)
+        }
+        is DatesState.Working -> {
+            Title(stringResource(R.string.dates_working))
+            ProgressBar(state.done.toFloat() / state.total, Glass.Day, Modifier.fillMaxWidth())
+            Text(stringResource(R.string.dates_working_count, formatCount(state.done), formatCount(state.total)), style = MaterialTheme.typography.bodyMedium)
+        }
+        is DatesState.Done -> Done(state, actions)
+        is DatesState.Repair -> {
+            Title(plural(R.plurals.dates_repair_title, state.items.size))
+            Text(stringResource(R.string.dates_repair_text), style = MaterialTheme.typography.bodyLarge)
+            MainButton(stringResource(R.string.dates_repair)) { actions.onRepair(state.items) }
+        }
+        is DatesState.NothingLeft -> {
+            Title(stringResource(if (state.skippedSome) R.string.dates_nothing_left else R.string.dates_all_placed))
+            MainButton(stringResource(R.string.done), onClick = actions.onBack)
         }
     }
 }
@@ -228,7 +236,7 @@ private fun Editing(draft: Draft, atlas: Atlas?, actions: DatesActions, onPickPl
 
 @Composable
 internal fun SmallButton(label: Int, onClick: () -> Unit) = TextButton(
-    onClick, Modifier.heightIn(min = 48.dp), colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
+    onClick, Modifier.heightIn(min = 48.dp).springy(), colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
 ) { Text(stringResource(label), textAlign = TextAlign.Center) }
 
 @Composable
@@ -267,7 +275,7 @@ private fun DateRow(draft: Draft, onEdit: () -> Unit) {
 
 @Composable
 private fun DetailRow(@DrawableRes icon: Int, label: String, value: String, action: String, onEdit: () -> Unit) =
-    Surface(onEdit, Modifier.fillMaxWidth(), color = Glass.Day.tile, contentColor = Glass.Day.text, shape = RoundedCornerShape(20.dp)) {
+    Surface(onEdit, Modifier.fillMaxWidth().springy(), color = Glass.Day.tile, contentColor = Glass.Day.text, shape = RoundedCornerShape(20.dp)) {
         Row(Modifier.heightIn(min = 64.dp).padding(16.dp, 10.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
             Icon(painterResource(icon), null, Modifier.size(22.dp))
             Column(Modifier.weight(1f)) {
@@ -282,6 +290,7 @@ private fun Modifier.underlined() = drawBehind { drawLine(Palette.Ink, Offset(0f
 
 @Composable
 private fun Done(state: DatesState.Done, actions: DatesActions) {
+    Celebrate(state.changed > 0 && !state.hasMore)
     Title(if (state.changed > 0) plural(R.plurals.dates_changed, state.changed) else stringResource(R.string.dates_changed_none))
     for ((reason, count) in state.skipped.toSortedMap()) Text(
         plural(

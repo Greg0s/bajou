@@ -2,6 +2,8 @@ package fr.bajou.app.ui.compress
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -55,11 +57,15 @@ import fr.bajou.app.ui.BlurredRoom
 import fr.bajou.app.ui.Glass
 import fr.bajou.app.ui.Loading
 import fr.bajou.app.ui.MainButton
+import fr.bajou.app.ui.Motion
 import fr.bajou.app.ui.Palette
 import fr.bajou.app.ui.ProgressBar
 import fr.bajou.app.ui.ScreenHeader
 import fr.bajou.app.ui.formatSize
 import fr.bajou.app.ui.plural
+import fr.bajou.app.ui.rememberOpening
+import fr.bajou.app.ui.rises
+import fr.bajou.app.ui.springy
 import fr.bajou.core.compress.Preset
 
 /** A pane over the blurred room. What is behind it is out of focus already, so a tint is enough. */
@@ -86,6 +92,7 @@ fun CompressScreen(
 ) {
     if (state == null) return BlurredRoom { Loading() }
     val gain = state.chosen.plan.gain
+    val opening = rememberOpening()
     EveningScreen(
         stringResource(R.string.compress), onBack,
         actions = { Text(plural(R.plurals.compress_files, state.chosen.plan.items.size), Modifier.padding(end = 8.dp), style = MaterialTheme.typography.titleSmall) },
@@ -94,7 +101,7 @@ fun CompressScreen(
             else MainButton(stringResource(R.string.compress_action, formatSize(gain)), onClick = onStart)
         },
     ) {
-        Column(Modifier.pane().padding(10.dp, 14.dp, 10.dp, 10.dp)) {
+        Column(Modifier.rises(opening).pane().padding(10.dp, 14.dp, 10.dp, 10.dp)) {
             if (state.before > 0) Row(
                 Modifier.padding(6.dp, 0.dp, 6.dp, 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
             ) {
@@ -104,10 +111,10 @@ fun CompressScreen(
                 Text(formatSize(after), color = Palette.Lamp, style = MaterialTheme.typography.titleMedium)
             }
             Column(Modifier.selectableGroup(), Arrangement.spacedBy(8.dp)) {
-                for (choice in state.presets) PresetCard(
-                    choice.preset, formatSize(state.after(choice)).takeIf { state.before > 0 }, choice == state.chosen, hasAv1,
+                state.presets.forEachIndexed { i, choice -> PresetCard(
+                    Modifier.rises(opening, 1 + i), choice.preset, formatSize(state.after(choice)).takeIf { state.before > 0 }, choice == state.chosen, hasAv1,
                     onChoose = { onChoose(choice.preset) }, onDelete = { onDelete(choice.preset) },
-                )
+                ) }
             }
             Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(8.dp)) {
                 SmallAction(R.drawable.ic_eye, R.string.see_effect, onEffect)
@@ -124,7 +131,7 @@ fun CompressScreen(
 
 @Composable
 private fun RowScope.SmallAction(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> Unit) =
-    Surface(onClick, Modifier.weight(1f), color = Glass.Evening.tile, contentColor = Glass.Evening.text, shape = RoundedCornerShape(20.dp)) {
+    Surface(onClick, Modifier.weight(1f).springy(), color = Glass.Evening.tile, contentColor = Glass.Evening.text, shape = RoundedCornerShape(20.dp)) {
         Row(Modifier.heightIn(min = 52.dp).padding(8.dp), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
             Icon(painterResource(icon), null, Modifier.size(22.dp))
             Text(stringResource(label), style = MaterialTheme.typography.titleSmall)
@@ -158,16 +165,18 @@ internal fun Confirm(@StringRes title: Int, text: String?, @StringRes action: In
 
 @Composable
 internal fun PlainButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) = TextButton(
-    onClick, modifier.heightIn(min = 48.dp), colors = ButtonDefaults.textButtonColors(contentColor = Palette.Lamp),
+    onClick, modifier.heightIn(min = 48.dp).springy(), colors = ButtonDefaults.textButtonColors(contentColor = Palette.Lamp),
 ) { Text(label, textAlign = TextAlign.Center) }
 
 @Composable
-private fun PresetCard(preset: Preset, after: String?, chosen: Boolean, hasAv1: Boolean, onChoose: () -> Unit, onDelete: () -> Unit) {
+private fun PresetCard(modifier: Modifier, preset: Preset, after: String?, chosen: Boolean, hasAv1: Boolean, onChoose: () -> Unit, onDelete: () -> Unit) {
     val shape = RoundedCornerShape(24.dp)
     val glass = Glass.Evening
+    val color = MaterialTheme.colorScheme.primary
+    val frame by animateColorAsState(if (chosen) color else color.copy(alpha = 0f), Motion.out(200), label = "frame")
     Column(
-        Modifier.clip(shape).background(glass.tile).then(if (chosen) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, shape) else Modifier)
-            .selectable(chosen, role = Role.RadioButton, onClick = onChoose).fillMaxWidth().padding(14.dp),
+        modifier.springy().clip(shape).background(glass.tile).border(3.dp, frame, shape)
+            .selectable(chosen, role = Role.RadioButton, onClick = onChoose).fillMaxWidth().animateContentSize(Motion.out(260)).padding(14.dp),
         Arrangement.spacedBy(10.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {

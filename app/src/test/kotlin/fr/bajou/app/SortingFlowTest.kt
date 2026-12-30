@@ -164,7 +164,7 @@ class SortingFlowTest {
                 val state by screens.state.collectAsState()
                 SortScreen(
                     LotId.Month(YearMonth.of(2026, 8)), state, screens::decide, screens::undo, {}, {}, {},
-                    whileSorting = listOf { _, keep -> Button(keep) { Text("Famille") } }, next = listOf(NextStep(R.string.done) { opened = it }),
+                    whileSorting = listOf { _, keep -> Button(keep) { Text("Famille") } }, next = listOf(NextStep(R.string.compress_kept_files, R.drawable.ic_shrink) { opened = it }),
                 )
             }
         }
@@ -174,7 +174,7 @@ class SortingFlowTest {
         tap("Famille"); waitFor("2 sur 3")
         tap("Jeter"); waitFor("3 sur 3")
         tap("Famille"); waitFor("2 éléments gardés")
-        compose.onAllNodes(hasText("Terminer"))[0].performClick()
+        tap("Alléger ce que je garde")
         assertEquals(listOf(first.id, third.id), opened)
     }
 

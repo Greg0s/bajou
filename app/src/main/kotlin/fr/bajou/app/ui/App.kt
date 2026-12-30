@@ -6,7 +6,9 @@ import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -27,6 +29,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -79,11 +82,17 @@ fun Navigation(services: Services, partialAccess: Boolean, onChangeAccess: () ->
     val rooms = remember { mutableIntStateOf(0) }
     SystemBarIcons(light = isSystemInDarkTheme() || rooms.intValue > 0)
     UnlockForNights(services)
-    CompositionLocalProvider(LocalMediaImages provides services.images, LocalRoomsOnScreen provides rooms) {
+    val sparks = remember { Sparks() }
+    CompositionLocalProvider(LocalMediaImages provides services.images, LocalRoomsOnScreen provides rooms, LocalSparks provides sparks) {
         NavDisplay(
             backStack = stack,
+            // Seen through a page that is being covered.
+            modifier = Modifier.background(Palette.Ink),
             onBack = navigator::back,
-            entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
+            transitionSpec = { pageOpens() },
+            popTransitionSpec = { pageCloses() },
+            predictivePopTransitionSpec = { edge -> pageFollowsFinger(edge) },
+            entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator(), remember { opaquePages() }),
             entryProvider = entryProvider {
                 entry<HomeRoute> {
                     val model = viewModel { HomeViewModel(services.triage, services.wall, services.storage) }
@@ -132,7 +141,13 @@ fun Navigation(services: Services, partialAccess: Boolean, onChangeAccess: () ->
                 for (feature in features) feature.screens(this, navigator)
             },
         )
+        SparkLayer(sparks, Modifier.fillMaxSize())
     }
+}
+
+/** A page slides over another one: nothing may show through it. */
+private fun opaquePages() = NavEntryDecorator<NavKey> { page ->
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { page.Content() }
 }
 
 /** The clock and the battery stay readable: the room behind them is dark, whatever the phone's setting. */

@@ -14,8 +14,10 @@ import fr.bajou.app.ui.BlurredRoom
 import fr.bajou.app.ui.EveningTheme
 import fr.bajou.app.ui.Feature
 import fr.bajou.app.ui.Loading
+import fr.bajou.app.ui.Scenes
 import fr.bajou.app.ui.formatSize
 import fr.bajou.app.ui.rememberSystemQuestion
+import fr.bajou.core.compress.CompressionProgress
 import fr.bajou.core.compress.CompressionSettings
 import fr.bajou.core.media.MediaKind
 import kotlinx.coroutines.launch
@@ -34,7 +36,7 @@ fun compress(services: Services) = Feature(
     route = CompressRoute(),
     left = compressionGain(services),
     describe = { gain -> if (gain == 0L) stringResource(R.string.compress_tile_done) else stringResource(R.string.compress_tile_gain, formatSize(gain)) },
-    afterSorting = AfterSorting(R.string.compress_kept_files) { CompressRoute(it) },
+    afterSorting = AfterSorting(R.string.compress_kept_files, R.drawable.ic_shrink) { CompressRoute(it) },
 ) { navigator ->
     val compression = services.compression
     entry<CompressRoute> { route ->
@@ -47,8 +49,8 @@ fun compress(services: Services) = Feature(
         // Several questions follow each other when there are more files than Android accepts at once.
         LaunchedEffect(model) { model.questions.collect { ask(services.requests.edit(it)) } }
         EveningTheme {
-            val progress = work
-            if (progress == null) CompressScreen(
+            val stage: (CompressionProgress?) -> Int = { if (it == null) 0 else if (it.running) 1 else 2 }
+            Scenes(work, key = stage) { progress -> if (progress == null) CompressScreen(
                 choice, kept, compression.hasAv1, onChoose = model::choose, onDelete = model::delete, onFree = model::free, onBack = navigator::back,
                 onEffect = { navigator.open(EffectRoute(draft = false)) },
                 onPro = {
@@ -60,7 +62,7 @@ fun compress(services: Services) = Feature(
             else if (progress.running) WorkingScreen(progress, onStop = model::stop, onBack = navigator::back)
             else room?.let { (state, wall) ->
                 ResultScreen(progress, kept, state, wall, onFree = model::free, onContinue = model::closeResult, onDone = { model.closeResult(); navigator.back() })
-            } ?: BlurredRoom { Loading() }
+            } ?: BlurredRoom { Loading() } }
         }
     }
     entry<EffectRoute> { route ->

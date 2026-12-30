@@ -36,10 +36,15 @@ import fr.bajou.app.ui.BlurredRoom
 import fr.bajou.app.ui.Glass
 import fr.bajou.app.ui.Loading
 import fr.bajou.app.ui.RoomBackground
+import fr.bajou.app.ui.Scenes
 import fr.bajou.app.ui.ScreenHeader
 import fr.bajou.app.ui.formatCount
 import fr.bajou.app.ui.formatSize
 import fr.bajou.app.ui.glass
+import fr.bajou.app.ui.rememberOpening
+import fr.bajou.app.ui.rises
+import fr.bajou.app.ui.roomPanel
+import fr.bajou.app.ui.springy
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.routines.NightReport
 import fr.bajou.core.routines.Routine
@@ -54,7 +59,12 @@ data class RoutinesState(
 
 @Composable
 fun RoutinesScreen(state: RoutinesState?, onTurn: (Routine, Boolean) -> Unit, onBack: () -> Unit) {
-    if (state == null) return BlurredRoom { Loading() }
+    Scenes(state, key = { it == null }) { if (it == null) BlurredRoom { Loading() } else Routines(it, onTurn, onBack) }
+}
+
+@Composable
+private fun Routines(state: RoutinesState, onTurn: (Routine, Boolean) -> Unit, onBack: () -> Unit) {
+    val opening = rememberOpening()
     val glass = Glass.Evening
     // The evening light whatever is left to sort: this screen is about the night.
     RoomBackground(state.room.copy(lit = true), state.wall) { haze ->
@@ -62,9 +72,9 @@ fun RoutinesScreen(state: RoutinesState?, onTurn: (Routine, Boolean) -> Unit, on
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = maxHeight), Arrangement.SpaceBetween) {
                 ScreenHeader(stringResource(R.string.routines_title), onBack)
                 Column(
-                    Modifier.padding(12.dp).fillMaxWidth().glass(glass, RoundedCornerShape(32.dp), haze).padding(12.dp), Arrangement.spacedBy(8.dp),
+                    Modifier.padding(12.dp).rises(opening).fillMaxWidth().roomPanel(glass, haze).padding(12.dp), Arrangement.spacedBy(8.dp),
                 ) {
-                    for (routine in Routine.entries) RoutineRow(routine, routine in state.on) { onTurn(routine, it) }
+                    for (routine in Routine.entries) RoutineRow(Modifier.rises(opening, 1 + routine.ordinal), routine, routine in state.on) { onTurn(routine, it) }
                     Column(Modifier.padding(8.dp, 4.dp), Arrangement.spacedBy(8.dp)) {
                         if (state.noSpace) Text(stringResource(R.string.routines_no_space), style = MaterialTheme.typography.titleSmall)
                         else state.lastNight?.let {
@@ -82,8 +92,8 @@ fun RoutinesScreen(state: RoutinesState?, onTurn: (Routine, Boolean) -> Unit, on
 }
 
 @Composable
-private fun RoutineRow(routine: Routine, on: Boolean, onTurn: (Boolean) -> Unit) = Row(
-    Modifier.clip(RoundedCornerShape(24.dp)).background(Glass.Evening.tile).toggleable(on, role = Role.Switch, onValueChange = onTurn).fillMaxWidth().padding(14.dp),
+private fun RoutineRow(modifier: Modifier, routine: Routine, on: Boolean, onTurn: (Boolean) -> Unit) = Row(
+    modifier.springy().clip(RoundedCornerShape(24.dp)).background(Glass.Evening.tile).toggleable(on, role = Role.Switch, onValueChange = onTurn).fillMaxWidth().padding(14.dp),
     Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
 ) {
     Icon(painterResource(routine.icon), null, Modifier.align(Alignment.Top))

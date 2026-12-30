@@ -151,9 +151,9 @@ class CompressFlowTest {
 
     @Test fun theChosenEffortIsUsed() {
         start(1)
-        choose("Rythme des photos : Soigné")
-        compose.onNodeWithContentDescription("Rythme des photos : Soigné").assertIsSelected()
-        choose("Rythme des photos : Rapide")
+        choose("Rapidité : Soigné")
+        compose.onNodeWithContentDescription("Rapidité : Soigné").assertIsSelected()
+        choose("Rapidité : Rapide")
         compose.waitUntil(PATIENCE) { store.effort.value == PhotoEffort.Fast }
         tap("Alléger, gagner", part = true)
         compose.waitUntil(PATIENCE) { engine.asked.isNotEmpty() }

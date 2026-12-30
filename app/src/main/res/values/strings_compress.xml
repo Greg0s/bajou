@@ -28,8 +28,8 @@
     <string name="preset_video_optimal">%1$s, même définition, mêmes images par seconde</string>
     <string name="preset_video_light">%1$s, même définition, débit réduit de 40 %%</string>
 
-    <string name="effort">Rythme des photos</string>
-    <string name="effort_hint">même qualité</string>
+    <string name="effort">Rapidité</string>
+    <string name="effort_hint">photos, à qualité égale</string>
     <string name="effort_fast">Rapide</string>
     <string name="effort_thorough">Soigné</string>
     <string name="effort_fast_why">Presque 3 fois plus rapide, mais des photos un peu plus lourdes.</string>

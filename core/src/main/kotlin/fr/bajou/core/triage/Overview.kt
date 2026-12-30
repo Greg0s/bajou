@@ -20,7 +20,9 @@ data class Overview(
     val verdicts: Map<MediaKey, Verdict>,
     val room: RoomState,
 ) {
-    val pendingCount = lots.sumOf { it.items.size }
+    /** Files still to sort. Built here, away from the main thread, as the sorting screen needs it after each decision. */
+    val pending: Set<MediaKey> = lots.flatMapTo(HashSet()) { lot -> lot.items.map { it.key } }
+    val pendingCount get() = pending.size
     val nextLot get() = lots.firstOrNull()
 
     fun lot(id: LotId): Lot? {

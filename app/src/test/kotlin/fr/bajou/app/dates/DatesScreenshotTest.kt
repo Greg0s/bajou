@@ -24,6 +24,7 @@ import fr.bajou.app.ui.dates.DatesState
 import fr.bajou.app.ui.dates.Draft
 import fr.bajou.app.ui.dates.LocalMapWork
 import fr.bajou.app.ui.dates.PlacePicker
+import fr.bajou.app.ui.dates.filesByMonth
 import fr.bajou.core.details.Change
 import fr.bajou.core.details.PlaceGap
 import fr.bajou.core.details.SkipReason
@@ -73,7 +74,7 @@ class DatesScreenshotTest {
     @Test fun picker() = check("dates-picker") { PlacePicker(gap.copy(places = files.associate { it.key to biarritz }), atlas, dots, {}, {}) }
     @Test fun pickerWorld() = check("dates-picker-france") { PlacePicker(Draft(files), atlas, dots, {}, {}) }
     @Test fun search() = check("dates-search") { PlacePicker(gap, atlas, dots, {}, {}, search = "saint-jean") }
-    @Test fun chooseFiles() = check("dates-files") { ChooseFilesScreen(files.take(5) + photo(90, "2026-07-02"), {}, {}) }
+    @Test fun chooseFiles() = check("dates-files") { ChooseFilesScreen(filesByMonth(files.take(5) + photo(90, "2026-07-02")), {}, {}) }
 
     private companion object { val atlas = Atlas(WorldMap.bundled(), Places.bundled()) }
 }

@@ -4,9 +4,11 @@ import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKey
 import fr.bajou.core.media.MediaKind
 import fr.bajou.core.media.MediaLibrary
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -22,22 +24,22 @@ class Wall(private val library: MediaLibrary, private val decisions: DecisionSto
 
     /** Photos on the wall, from the first frame to the last. One that left the phone leaves its frame. */
     val photos: Flow<List<MediaItem>> = combine(library.items, store.hung) { items, hung ->
-        val byKey = items.associateBy { it.key }
-        hung.mapNotNull(byKey::get)
-    }
+        val present = items.filter { it.key in hung }.associateBy { it.key }
+        hung.mapNotNull(present::get)
+    }.flowOn(Dispatchers.Default)
 
     /** Whether one more photo can hang: a frame is free and a kept photo is not on the wall yet. */
     val hasRoom: Flow<Boolean> = combine(library.items, decisions.history, store.hung) { items, history, hung ->
         val free = FRAMES - if (hung.isEmpty()) 0 else items.count { it.key in hung }
         free > 0 && items.any { it.key !in hung && it.isKeptPhoto(history) }
-    }
+    }.flowOn(Dispatchers.Default)
 
     /** Photos to choose from for one [frame]: the one it holds, then the latest photos kept. What hangs in the other frames is left out. */
     fun choices(frame: Int): Flow<List<MediaItem>> = combine(library.items, decisions.history, photos) { items, history, photos ->
         val held = photos.getOrNull(frame)
         val hung = photos.mapTo(HashSet()) { it.key }
         listOfNotNull(held) + items.filter { it.key !in hung && it.isKeptPhoto(history) }.sortedByDescending { it.takenAt }.take(MAX_CHOICES)
-    }
+    }.flowOn(Dispatchers.Default)
 
     private fun MediaItem.isKeptPhoto(history: TriageHistory) = kind == MediaKind.Photo && history.verdicts[key] == Verdict.Keep
 

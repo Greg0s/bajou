@@ -88,7 +88,7 @@ class FoldersFlowTest {
         file("Famille"); waitFor("2 sur 2")
         assertEquals("nothing moves while sorting", first.folder, folderOf(first.id))
         file("Famille"); waitFor("Août 2026 est rangé")
-        tap("Ranger dans mes dossiers")
+        waitFor("Ranger dans mes dossiers"); tap("Ranger dans mes dossiers")
         accepts = false
         tap("Ranger 2 éléments")
         compose.waitForIdle()

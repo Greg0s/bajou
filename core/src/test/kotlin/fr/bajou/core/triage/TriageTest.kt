@@ -5,9 +5,14 @@ import fr.bajou.core.testing.FakeMediaLibrary
 import fr.bajou.core.testing.photo
 import java.time.YearMonth
 import java.time.ZoneOffset
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -70,5 +75,18 @@ class TriageTest {
         assertEquals(1, triage.settleTrashed(setOf(a.key)).size)
         assertEquals(emptyList<Lot>(), state().lots)
         assertEquals(1, state().itemCount)
+    }
+
+    @Test fun `screens that watch at the same time share one computation`() = runBlocking {
+        val store = FakeDecisionStore()
+        val shared = CoroutineScope(Dispatchers.Default)
+        val triage = Triage(library, store, shared) { ZoneOffset.UTC }
+        val screens = List(3) { launch { triage.overview.collect {} } }
+        withTimeout(10_000) { store.history.subscriptionCount.first { it > 0 } }
+        assertEquals(2, withTimeout(10_000) { triage.overview.first() }.pendingCount)
+        assertEquals(1, store.history.subscriptionCount.value)
+        assertEquals(1, library.items.subscriptionCount.value)
+        screens.forEach { it.cancel() }
+        shared.cancel()
     }
 }

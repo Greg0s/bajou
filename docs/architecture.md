@@ -23,6 +23,11 @@ The project is written mostly by AI, so the structure favours two things: a mist
 
 A sorted month is saved, because it must stay sorted when a photo is added to it later.
 
+A library can hold 20,000 files, so what is computed from all of them follows two rules, checked by `MainThreadTest` and `TriageTest`:
+
+- Never on the main thread. A flow collected by a screen runs there unless it ends with `flowOn(Dispatchers.Default)`.
+- Once for everyone. `Triage.overview` and `Filing.folders` are shared between the screens. The shared state can be a moment late: code that decides from it reads the store again.
+
 ## The room
 
 `RoomState` (`core`) says what the room shows, from the same files as everything else:

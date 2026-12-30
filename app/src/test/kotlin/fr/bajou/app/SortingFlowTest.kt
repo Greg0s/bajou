@@ -1,8 +1,11 @@
 package fr.bajou.app
 
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -94,6 +97,16 @@ class SortingFlowTest {
     private fun waitFor(vararg anyOf: String) =
         compose.waitUntil(PATIENCE) { anyOf.any { compose.onAllNodes(hasText(it)).fetchSemanticsNodes().isNotEmpty() } }
 
+    /** The wall is read away from the main thread: what hangs is saved a moment after the tap. */
+    private fun waitForWall(vararg photos: MediaItem) = compose.waitUntil("the wall holds ${photos.map { it.name }}", PATIENCE) {
+        // Lets the main thread save: reading the store alone does not.
+        compose.waitForIdle()
+        walls.hung.value == photos.map { it.key }
+    }
+
+    /** The screen follows the store a moment later: a tap before that is about the photo still shown. */
+    private fun waitFor(node: SemanticsMatcher) = compose.waitUntil(node.description, PATIENCE) { compose.onAllNodes(node).fetchSemanticsNodes().isNotEmpty() }
+
     @Test fun sortUndoAndReview() {
         start()
         waitFor("Trier les photos d’août 2026")
@@ -152,10 +165,9 @@ class SortingFlowTest {
         compose.onNodeWithContentDescription("Cadre vide").performClick()
         waitFor("Accrocher une photo")
         picture(10).performClick()
-        compose.waitForIdle()
-        assertEquals(listOf(second.key), walls.hung.value)
+        waitForWall(second)
         compose.onNodeWithContentDescription("Fermer").performClick()
-        compose.waitForIdle()
+        waitFor(hasContentDescription("Photo du 10 août 2026, au mur"))
 
         val frame = compose.onNodeWithContentDescription("Photo du 10 août 2026, au mur")
         frame.performClick()
@@ -167,11 +179,11 @@ class SortingFlowTest {
         frame.performClick()
         tap("Changer"); waitFor("Changer cette photo")
         picture(20).performClick()
-        compose.waitForIdle()
-        assertEquals("only this frame changes", listOf(first.key), walls.hung.value)
+        waitForWall(first)
+        waitFor(hasContentDescription("Photo du 20 août 2026") and isOn())
         tap("Décrocher")
+        waitForWall()
         compose.waitForIdle()
-        assertEquals(emptyList<Any>(), walls.hung.value)
         compose.onNodeWithText("Changer cette photo").assertDoesNotExist()
     }
 

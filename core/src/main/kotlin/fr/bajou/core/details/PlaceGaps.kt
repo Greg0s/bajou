@@ -3,6 +3,7 @@ package fr.bajou.core.details
 import fr.bajou.core.map.GeoPoint
 import fr.bajou.core.media.MediaItem
 import java.time.Duration
+import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneId
 
@@ -21,6 +22,9 @@ fun placeGaps(items: List<MediaItem>, index: PlaceIndex): List<PlaceGap> {
     val shots = items.filter { it.isFromCamera && index.known[it.key].let { place -> place != null && place != KnownPlace.Unreadable } }
         .sortedWith(compareBy(MediaItem::takenAt).thenBy(MediaItem::id))
     val located = shots.filter { index.place(it) != null }
+
+    /** Where the first located photo taken at [time] or later is in [located]. */
+    fun from(time: Instant) = located.binarySearch { if (it.takenAt < time) -1 else 1 }.let { -it - 1 }
 
     /** The closest located photo in time, unless the person was on the move. */
     fun anchor(item: MediaItem): MediaItem? {
@@ -45,8 +49,12 @@ fun placeGaps(items: List<MediaItem>, index: PlaceIndex): List<PlaceGap> {
     }
     return drafts.map { draft ->
         val point = draft.anchor?.let { index.place(it)!! }
-        val neighbors = if (point == null) 0 else located.count { near ->
-            index.place(near)!!.distanceKm(point) <= SAME_AREA_KM && (near.isNear(draft.items.first()) || near.isNear(draft.items.last()))
+        val first = draft.items.first()
+        val last = draft.items.last()
+        // Only the photos of those hours: going through years of them for each gap takes seconds.
+        val around = located.subList(from(first.takenAt - SAME_OUTING), from(last.takenAt + SAME_OUTING.plusNanos(1)))
+        val neighbors = if (point == null) 0 else around.count { near ->
+            (near.isNear(first) || near.isNear(last)) && index.place(near)!!.distanceKm(point) <= SAME_AREA_KM
         }
         PlaceGap(draft.items, point, neighbors)
     }.sortedWith(compareBy<PlaceGap> { it.suggestion == null }.thenByDescending { it.items.last().takenAt })

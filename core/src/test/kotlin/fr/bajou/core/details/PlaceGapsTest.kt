@@ -2,6 +2,7 @@ package fr.bajou.core.details
 
 import fr.bajou.core.map.GeoPoint
 import fr.bajou.core.media.MediaItem
+import fr.bajou.core.media.MediaKey
 import fr.bajou.core.testing.photo
 import java.time.Duration
 import java.time.Instant
@@ -9,6 +10,7 @@ import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlaceGapsTest {
@@ -60,5 +62,14 @@ class PlaceGapsTest {
         assertEquals(Change.To(OffsetDateTime.parse("2026-08-14T10:00Z")), change.pinning(item, Details(null, null), ZoneOffset.UTC).date)
         val known = Details(DateTaken(java.time.LocalDateTime.parse("2026-08-14T10:00"), null), null)
         assertEquals(change, change.pinning(item, known, ZoneOffset.UTC))
+    }
+
+    @Test fun `a gap only looks at the photos around it, however large the library is`() {
+        val files = List(3_000) { at(it + 1L, "01T00:00").copy(takenAt = Instant.parse("2020-01-01T00:00:00Z") + Duration.ofHours(11L * it)) }
+        val places = files.associate { it.key to if (it.id % 2 == 0L) KnownPlace.At(biarritz) else KnownPlace.None }
+        var reads = 0
+        val counted = object : Map<MediaKey, KnownPlace> by places { override fun get(key: MediaKey) = places[key].also { reads++ } }
+        assertEquals(1_500, placeGaps(files, PlaceIndex(counted, 0)).size)
+        assertTrue("$reads reads", reads < 20 * files.size)
     }
 }

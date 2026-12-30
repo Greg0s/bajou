@@ -1,0 +1,6 @@
+core/src/main/resources/fr/bajou/core/map/world.bin
+  Made with Natural Earth 1:10m data. Public domain. https://www.naturalearthdata.com
+
+core/src/main/resources/fr/bajou/core/map/places.bin
+  Contains data from GeoNames (cities500), modified: French names and regions come from Natural Earth.
+  Licensed under Creative Commons Attribution 4.0. https://www.geonames.org https://creativecommons.org/licenses/by/4.0/

@@ -14,6 +14,7 @@ import androidx.navigation3.runtime.NavKey
 import fr.bajou.app.Services
 import fr.bajou.app.ui.choose.choose
 import fr.bajou.app.ui.compress.compress
+import fr.bajou.app.ui.dates.dates
 import fr.bajou.app.ui.folders.foldersFeature
 import fr.bajou.app.ui.routines.routines
 import fr.bajou.core.media.MediaItem
@@ -28,6 +29,7 @@ fun features(services: Services): List<Feature> = listOf(
     choose(services),
     compress(services),
     foldersFeature(services),
+    dates(services),
     routines(services),
 )
 

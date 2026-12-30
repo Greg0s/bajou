@@ -1,5 +1,6 @@
 package fr.bajou.core.compress
 
+import fr.bajou.core.media.FilesInUse
 import fr.bajou.core.testing.FakeCompressionEngine
 import fr.bajou.core.testing.FakeCompressionStore
 import fr.bajou.core.testing.FakeOriginalReplacer
@@ -7,6 +8,7 @@ import fr.bajou.core.testing.photo
 import fr.bajou.core.testing.video
 import java.time.Duration
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -41,6 +43,18 @@ class CompressionJobTest {
         assertTrue(engine.asked.all { it.second == CompressionSettings.Light })
         job.clear()
         assertNull(job.state.value)
+    }
+
+    @Test fun `leaves alone a file that another part of the app is writing or left half written`() = runTest {
+        val inUse = FilesInUse { setOf(files[2].key) }
+        val writing = CompletableDeferred<Unit>()
+        backgroundScope.launch { inUse.use(files[1].key) { writing.await() } }; runCurrent()
+        val job = CompressionJob(engine, replacer, store, { folder.root }, backgroundScope, inUse)
+        job.start(plan, CompressionSettings.Optimal); runCurrent()
+        assertEquals(listOf(1L, 4L), replacer.replaced)
+        assertEquals("offered again later", setOf(files[0].key, files[3].key), store.handled.value)
+        writing.complete(Unit); runCurrent()
+        assertNotNull(inUse.use(files[1].key) {})
     }
 
     @Test fun `stopping leaves the current file alone`() = runTest {

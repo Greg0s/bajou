@@ -103,6 +103,53 @@ object JpegContainer {
         return out
     }
 
+    /** The Exif data of the photo, without its header, or null if there is none. */
+    fun exif(b: ByteArray): ByteArray? =
+        parse(b).segments.firstOrNull { isExif(b, it) }?.let { b.copyOfRange(it.start + 4 + EXIF_ID.length, it.end) }
+
+    /** Same as [exif], from the first bytes of a file only. Null as well when the Exif data comes after them. */
+    fun exifInHead(b: ByteArray): ByteArray? {
+        var p = 2
+        while (p + 4 <= b.size && u8(b, p) == 0xFF && u8(b, p + 1) != 0xDA) {
+            val end = p + 2 + u16(b, p + 2)
+            if (end > b.size) return null
+            if (isExif(b, Segment(u8(b, p + 1), p, end))) return b.copyOfRange(p + 4 + EXIF_ID.length, end)
+            p = end
+        }
+        return null
+    }
+
+    /** Replaces the Exif data, or adds it. Every other byte is kept, and the index of the pictures that follow is adjusted. */
+    fun withExif(original: ByteArray, exif: ByteArray): ByteArray {
+        val o = parse(original)
+        val length = 2 + EXIF_ID.length + exif.size
+        if (length > 0xFFFF) unsupported("no room left for the Exif data")
+        val old = o.segments.firstOrNull { isExif(original, it) }
+        // The Exif data comes first, or right after the JFIF header.
+        val from = old?.start ?: o.segments.firstOrNull()?.takeIf { it.marker == 0xE0 }?.end ?: 2
+        val to = old?.end ?: from
+        val shift = 2 + length - (to - from)
+        val out = ByteArray(original.size + shift)
+        original.copyInto(out, 0, 0, from)
+        byteArrayOf(0xFF.toByte(), 0xE1.toByte(), (length ushr 8).toByte(), length.toByte()).copyInto(out, from)
+        EXIF_ID.toByteArray(Charsets.ISO_8859_1).copyInto(out, from + 4)
+        exif.copyInto(out, from + 4 + EXIF_ID.length)
+        original.copyInto(out, to + shift, to)
+        for (s in o.segments) if (isMpf(original, s)) {
+            patchMpf(out, if (s.start >= to) s.start + shift else s.start, s.end - s.start, s.start, o.end, o.end + shift)
+        }
+        return out
+    }
+
+    /** The positions of the pictures that the index announces after the main one. */
+    fun indexedPictures(b: ByteArray): List<Int> {
+        val found = ArrayList<Int>()
+        for (s in parse(b).segments) if (isMpf(b, s)) eachMpfEntry(b, s.start, s.end - s.start) { entry, get32, _ ->
+            if (get32(entry + 8) != 0) found += s.start + 8 + get32(entry + 8)
+        }
+        return found
+    }
+
     /** Checks that nothing but the main picture changed. Returns the first difference. */
     fun findDifference(original: ByteArray, result: ByteArray): String? {
         val o = parse(original)
@@ -128,22 +175,31 @@ object JpegContainer {
      * it must follow when the main picture changes weight.
      */
     private fun patchMpf(out: ByteArray, at: Int, size: Int, oldAt: Int, oldEnd: Int, newEnd: Int, growth: Int = newEnd - oldEnd) {
+        val shift = (newEnd - at) - (oldEnd - oldAt)
+        var isFirst = true
+        eachMpfEntry(out, at, size) { entry, get32, put32 ->
+            if (isFirst) put32(entry + 4, get32(entry + 4) + growth)
+            else if (get32(entry + 8) != 0) put32(entry + 8, get32(entry + 8) + shift)
+            isFirst = false
+        }
+    }
+
+    private fun eachMpfEntry(b: ByteArray, at: Int, size: Int, action: (entry: Int, get32: (Int) -> Int, put32: (Int, Int) -> Unit) -> Unit) {
         val h = at + 8
         val limit = at + size
         val little = when {
-            matches(out, h, "II") -> true
-            matches(out, h, "MM") -> false
+            matches(b, h, "II") -> true
+            matches(b, h, "MM") -> false
             else -> unsupported("unreadable MPF index")
         }
-        fun get16(i: Int) = if (little) u8(out, i) or (u8(out, i + 1) shl 8) else u16(out, i)
+        fun get16(i: Int) = if (little) u8(b, i) or (u8(b, i + 1) shl 8) else u16(b, i)
         fun get32(i: Int) = if (little) get16(i) or (get16(i + 2) shl 16) else (get16(i) shl 16) or get16(i + 2)
         fun put32(i: Int, v: Int) {
-            for (k in 0..3) out[i + k] = (v ushr (if (little) 8 * k else 24 - 8 * k)).toByte()
+            for (k in 0..3) b[i + k] = (v ushr (if (little) 8 * k else 24 - 8 * k)).toByte()
         }
         fun need(ok: Boolean) { if (!ok) unsupported("unreadable MPF index") }
         val ifd = h + get32(h + 4)
         need(ifd in h until limit - 2)
-        val shift = (newEnd - at) - (oldEnd - oldAt)
         for (n in 0 until get16(ifd)) {
             val f = ifd + 2 + 12 * n
             need(f + 12 <= limit)
@@ -151,11 +207,7 @@ object JpegContainer {
             val bytes = get32(f + 4)
             val entries = h + get32(f + 8)
             need(bytes % 16 == 0 && entries >= h && entries + bytes <= limit)
-            for (i in 0 until bytes / 16) {
-                val entry = entries + 16 * i
-                if (i == 0) put32(entry + 4, get32(entry + 4) + growth)
-                else if (get32(entry + 8) != 0) put32(entry + 8, get32(entry + 8) + shift)
-            }
+            for (i in 0 until bytes / 16) action(entries + 16 * i, ::get32, ::put32)
         }
     }
 
@@ -292,10 +344,11 @@ object JpegContainer {
         }
     }
 
-    private fun isExif(b: ByteArray, s: Segment) = s.marker == 0xE1 && s.end - s.start > 18 && matches(b, s.start + 4, "Exif\u0000\u0000")
+    private fun isExif(b: ByteArray, s: Segment) = s.marker == 0xE1 && s.end - s.start > 18 && matches(b, s.start + 4, EXIF_ID)
     private fun isGainMapInfo(b: ByteArray, s: Segment) = s.marker == 0xE2 && matches(b, s.start + 4, "urn:iso:std:iso:ts:21496")
 
-    private const val XMP_ID = "http://ns.adobe.com/xap/1.0/\u0000"
+    private const val EXIF_ID = "Exif\u0000\u0000"
+    internal const val XMP_ID = "http://ns.adobe.com/xap/1.0/\u0000"
 
     private fun matches(b: ByteArray, at: Int, s: String) =
         at + s.length <= b.size && s.indices.all { u8(b, at + it) == s[it].code }

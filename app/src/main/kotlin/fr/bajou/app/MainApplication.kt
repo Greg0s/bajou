@@ -3,12 +3,14 @@ package fr.bajou.app
 import android.app.Application
 import fr.bajou.app.routines.DeviceNotices
 import fr.bajou.app.routines.RoutineScheduler
+import fr.bajou.app.ui.dates.DetailsTools
 import fr.bajou.core.choose.PhotoReader
 import fr.bajou.core.compress.CompressionJob
 import fr.bajou.core.compress.VideoCodec
 import fr.bajou.core.folders.FileMover
 import fr.bajou.core.folders.Filing
 import fr.bajou.core.folders.FolderStore
+import fr.bajou.core.media.FilesInUse
 import fr.bajou.core.media.MediaLibrary
 import fr.bajou.core.media.PhoneStorage
 import fr.bajou.core.routines.Notices
@@ -19,6 +21,7 @@ import fr.bajou.core.triage.DecisionStore
 import fr.bajou.core.triage.Triage
 import fr.bajou.core.triage.Wall
 import fr.bajou.core.triage.WallStore
+import fr.bajou.data.DeviceDetails
 import fr.bajou.data.DeviceMediaImages
 import fr.bajou.data.DeviceMediaRequests
 import fr.bajou.data.DevicePhoneStorage
@@ -62,6 +65,7 @@ class Services(
     notices: Notices,
     /** For short writes that must outlive the screen that asked for them. */
     val background: CoroutineScope,
+    val details: DetailsTools,
     now: () -> Instant = Instant::now,
     val photoReader: PhotoReader = PhotoReader.None,
 ) {
@@ -80,11 +84,14 @@ class MainApplication : Application() {
 
     val services by lazy {
         val library = MediaStoreLibrary(this, scope)
+        val inUse = FilesInUse { DeviceDetails.halfWritten(this) }
+        val details = DeviceDetails(this, library, scope, inUse)
         val images = DeviceMediaImages(this)
         Services(
             library, RoomDecisionStore(this), FileWallStore(this), DevicePhoneStorage(this), images, DeviceMediaRequests(this),
-            RoomFolderStore(this), MediaMover(this), compression(library),
-            routineStore, DeviceWriteAccess(this), DeviceNotices(this), scope, { clock() }, DevicePhotoReader(images, PrintStore(this)),
+            RoomFolderStore(this), MediaMover(this), compression(library, inUse),
+            routineStore, DeviceWriteAccess(this), DeviceNotices(this), scope, DetailsTools(details, details), { clock() },
+            DevicePhotoReader(images, PrintStore(this)),
         )
     }
 
@@ -97,11 +104,11 @@ class MainApplication : Application() {
         scope.launch { routineStore.memory.map { it.active }.distinctUntilChanged().collect(scheduler::match) }
     }
 
-    private fun compression(library: MediaLibrary): Compression {
+    private fun compression(library: MediaLibrary, inUse: FilesInUse): Compression {
         val engine = DeviceCompressionEngine(this)
         val store = RoomCompressionStore(this)
         val replacer = MediaReplacer(this)
-        val job = CompressionJob(engine, replacer, store, { File(cacheDir, "compression") }, scope, library::refresh)
+        val job = CompressionJob(engine, replacer, store, { File(cacheDir, "compression") }, scope, inUse, library::refresh)
         // A crash in the middle of a replacement must not wait for the next run to be repaired.
         scope.launch { replacer.recover() }
         return Compression(store, job, replacer, engine, hasHardwareEncoder(VideoCodec.Av1)) { CompressionService.start(this) }

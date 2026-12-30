@@ -29,6 +29,7 @@
         <item quantity="one">%1$s mois déjà trié</item>
         <item quantity="other">%1$s mois déjà triés</item>
     </plurals>
+    <string name="tile_counting">Je regarde…</string>
     <string name="home_all_sorted">Tout est trié</string>
     <string name="home_empty">Aucune photo ni vidéo sur ce téléphone.</string>
     <string name="home_partial">Tu as donné accès à une partie de tes photos seulement. Les autres n’apparaissent pas ici.</string>

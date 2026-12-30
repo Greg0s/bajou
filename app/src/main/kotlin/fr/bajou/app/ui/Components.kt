@@ -4,13 +4,19 @@ import android.graphics.Bitmap
 import androidx.annotation.PluralsRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -23,12 +29,14 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -63,6 +71,23 @@ fun MediaPicture(item: MediaItem, side: Int, modifier: Modifier = Modifier, crop
     val description = describe(item)
     Box(modifier.background(if (picture == null) placeholder else Color.Transparent).semantics { contentDescription = description }) {
         picture?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = if (crop) ContentScale.Crop else ContentScale.Fit) }
+    }
+}
+
+/** A photo to pick, for any screen where several files are chosen. [selected] shows as a frame and a check mark. */
+@Composable
+fun SelectableTile(item: MediaItem, selected: Boolean, modifier: Modifier = Modifier, onToggle: () -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    Box(
+        modifier.aspectRatio(1f).clip(shape).toggleable(selected, role = Role.Checkbox) { onToggle() }
+            .then(if (selected) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, shape) else Modifier),
+    ) {
+        MediaPicture(item, 320, Modifier.fillMaxSize(), crop = true, placeholder = MaterialTheme.colorScheme.surfaceContainerHighest)
+        if (selected) Icon(
+            painterResource(R.drawable.ic_check), null,
+            Modifier.align(Alignment.TopEnd).padding(8.dp).background(MaterialTheme.colorScheme.primary, CircleShape).padding(4.dp).size(16.dp),
+            tint = MaterialTheme.colorScheme.onPrimary,
+        )
     }
 }
 

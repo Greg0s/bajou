@@ -39,7 +39,7 @@ import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKey
 import fr.bajou.core.triage.Triage
 import fr.bajou.core.triage.Verdict
-import fr.bajou.data.MediaTrash
+import fr.bajou.data.MediaRequests
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -78,7 +78,7 @@ class ReviewViewModel(private val triage: Triage) : ViewModel() {
 
     /** The files to send to the trash now. Beyond the system limit, the others stay on screen for another round. */
     fun requestTrash(): List<MediaItem> =
-        state.value?.toDiscard.orEmpty().take(MediaTrash.MAX_ITEMS).also { items -> requested = items.mapTo(HashSet()) { it.key } }
+        state.value?.toDiscard.orEmpty().take(MediaRequests.MAX_ITEMS).also { items -> requested = items.mapTo(HashSet()) { it.key } }
 
     fun trashAnswered() {
         viewModelScope.launch {

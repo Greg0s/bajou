@@ -5,7 +5,6 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,7 +26,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
-import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -70,39 +68,46 @@ fun App(services: Services) {
 @Composable
 fun Navigation(services: Services, partialAccess: Boolean, onChangeAccess: () -> Unit) {
     val stack = rememberNavBackStack(HomeRoute)
+    val navigator = remember(stack) { Navigator(stack) }
+    val features = remember(services) { features(services) }
     SystemBarIcons(light = isSystemInDarkTheme() || stack.lastOrNull() != ReviewRoute)
     CompositionLocalProvider(LocalMediaImages provides services.images) {
         NavDisplay(
             backStack = stack,
-            onBack = { stack.pop() },
+            onBack = navigator::back,
             entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
             entryProvider = entryProvider {
                 entry<HomeRoute> {
                     val model = viewModel { HomeViewModel(services.triage) }
                     val overview by model.state.collectAsStateWithLifecycle()
-                    HomeScreen(overview, partialAccess, onSort = { stack.open(SortRoute(it.code)) }, onReview = { stack.open(ReviewRoute) }, onChangeAccess)
+                    HomeScreen(
+                        overview, partialAccess, featureTiles(features, navigator),
+                        onSort = { navigator.open(SortRoute(it.code)) }, onReview = { navigator.open(ReviewRoute) }, onChangeAccess,
+                    )
                 }
                 entry<SortRoute> { route ->
                     val lot = LotId.parse(route.lot)!!
                     val model = viewModel { SortViewModel(services.triage, lot) }
                     val state by model.state.collectAsStateWithLifecycle()
                     SortScreen(
-                        lot, state, model::decide, model::undo, onBack = { stack.pop() },
-                        onReview = { stack.pop(); stack.open(ReviewRoute) },
+                        lot, state, model::decide, model::undo, onBack = navigator::back, onReview = { navigator.replace(ReviewRoute) },
+                        whileSorting = features.mapNotNull { it.whileSorting },
+                        next = features.firstNotNullOfOrNull { it.afterSorting }?.let { after -> NextStep(after.label) { navigator.replace(after.route(it)) } },
                     )
                 }
                 entry<ReviewRoute> {
                     val model = viewModel { ReviewViewModel(services.triage) }
                     val state by model.state.collectAsStateWithLifecycle()
-                    val confirm = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { model.trashAnswered() }
+                    val ask = rememberSystemQuestion { model.trashAnswered() }
                     ReviewScreen(
-                        state, model::toggle, onBack = { stack.pop() },
+                        state, model::toggle, onBack = navigator::back,
                         onConfirm = {
                             val items = model.requestTrash()
-                            if (items.isNotEmpty()) confirm.launch(IntentSenderRequest.Builder(services.trashRequest(items)).build())
+                            if (items.isNotEmpty()) ask(services.requests.trash(items))
                         },
                     )
                 }
+                for (feature in features) feature.screens(this, navigator)
             },
         )
     }
@@ -119,9 +124,3 @@ private fun SystemBarIcons(light: Boolean) {
         bars.isAppearanceLightNavigationBars = !light
     }
 }
-
-/** A double tap must not open the same screen twice. */
-private fun NavBackStack<NavKey>.open(route: NavKey) { if (lastOrNull() != route) add(route) }
-
-/** Home always stays, whatever the number of taps on "back". */
-private fun NavBackStack<NavKey>.pop() { if (size > 1) removeAt(lastIndex) }

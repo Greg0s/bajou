@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.media.MediaScannerConnection
 import android.provider.MediaStore
+import android.util.Log
 import fr.bajou.core.details.Details
 import fr.bajou.core.details.DetailsChange
 import fr.bajou.core.details.DetailsEditor
@@ -127,15 +128,20 @@ class DeviceDetails internal constructor(
                 announce(item)
                 null
             } catch (e: SkippedFileException) {
-                e.reason
-            } catch (_: IOException) {
-                SkipReason.Unreachable
-            } catch (_: SecurityException) {
-                SkipReason.Unreachable
-            } catch (_: UnsupportedOperationException) {
-                SkipReason.Unreachable // The location permission was refused: writing could lose the place.
+                skipped(e.reason, e)
+            } catch (e: IOException) {
+                skipped(SkipReason.Unreachable, e)
+            } catch (e: SecurityException) {
+                skipped(SkipReason.Unreachable, e)
+            } catch (e: UnsupportedOperationException) {
+                skipped(SkipReason.Unreachable, e) // The location permission was refused: writing could lose the place.
             }
         }
+    }
+
+    private fun skipped(reason: SkipReason, cause: Exception): SkipReason {
+        Log.w("Bajou", "Details not written, $reason: $cause")
+        return reason
     }
 
     override suspend fun interrupted(): List<MediaItem> = withContext(Dispatchers.IO) {

@@ -95,7 +95,7 @@ class DatesTest {
 
     private fun content(uri: Uri) = context.contentResolver.openInputStream(MediaStore.setRequireOriginal(uri))!!.use { it.readBytes() }
     private fun exists(text: String) = screen.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
-    private fun waitFor(text: String) = screen.waitUntilAtLeastOneExists(hasText(text, substring = true), 20_000)
+    private fun waitFor(text: String) = captures.onFailure("dates-failed") { screen.waitUntilAtLeastOneExists(hasText(text, substring = true), 20_000) }
     private fun tap(text: String) { waitFor(text); screen.onAllNodes(hasText(text, substring = true)).onFirst().performClick() }
 
     @Test fun givesAPlaceToCameraFiles() {
@@ -109,7 +109,7 @@ class DatesTest {
             // The files were not taken at the same time: each group gets its place in turn.
             var round = 0
             while (true) {
-                screen.waitUntil(20_000) { exists("Choisir le lieu") || exists("Appliquer") || exists("ont un lieu") }
+                captures.onFailure("dates-failed") { screen.waitUntil(20_000) { exists("Choisir le lieu") || exists("Appliquer") || exists("ont un lieu") } }
                 if (exists("ont un lieu")) break
                 assertTrue("too many groups", ++round <= 4)
                 if (exists("Choisir le lieu")) {
@@ -123,7 +123,7 @@ class DatesTest {
                 }
                 tap("Appliquer")
                 checkNotNull(device.wait(Until.findObject(By.res("android:id/button1")), 20_000)) { "No system question" }.click()
-                waitFor("modifié")
+                waitFor("élément modifié")
                 if (round == 1) captures.take("dates-2-done")
                 tap("Continuer")
             }

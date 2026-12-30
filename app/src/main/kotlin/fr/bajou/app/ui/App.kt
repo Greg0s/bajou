@@ -46,9 +46,6 @@ import kotlinx.serialization.Serializable
 @Serializable data object ReviewRoute : NavKey
 @Serializable data object LotsRoute : NavKey
 
-/** [favored] are the ids of the files just kept, offered first. */
-@Serializable data class WallRoute(val favored: List<Long> = emptyList()) : NavKey
-
 /** Shows the welcome screen until the person gives access to photos, then the app. */
 @Composable
 fun App(services: Services) {
@@ -100,7 +97,7 @@ fun Navigation(services: Services, partialAccess: Boolean, onChangeAccess: () ->
                     HomeScreen(
                         state, partialAccess, featureTiles(features, navigator),
                         onSort = { navigator.open(SortRoute(it.code)) }, onLots = { navigator.open(LotsRoute) },
-                        onReview = { navigator.open(ReviewRoute) }, onWall = { navigator.open(WallRoute()) }, onChangeAccess,
+                        onReview = { navigator.open(ReviewRoute) }, onChangeAccess, model.frames,
                     )
                 }
                 entry<LotsRoute> {
@@ -109,18 +106,12 @@ fun Navigation(services: Services, partialAccess: Boolean, onChangeAccess: () ->
                         overview, onSort = { navigator.open(SortRoute(it.code)) }, onReview = { navigator.open(ReviewRoute) }, onBack = navigator::back,
                     )
                 }
-                entry<WallRoute> { route ->
-                    val model = viewModel { WallViewModel(services.triage, services.wall, route.favored.toSet()) }
-                    val state by model.state.collectAsStateWithLifecycle()
-                    WallScreen(state, model::toggle, onBack = navigator::back)
-                }
                 entry<SortRoute> { route ->
                     val lot = LotId.parse(route.lot)!!
                     val model = viewModel { SortViewModel(services.triage, services.wall, lot) }
                     val state by model.state.collectAsStateWithLifecycle()
                     SortScreen(
                         lot, state, model::decide, model::undo, onBack = navigator::back, onReview = { navigator.replace(ReviewRoute) },
-                        onWall = { navigator.replace(WallRoute(it.take(200))) },
                         whileSorting = features.mapNotNull { it.whileSorting },
                         next = nextSteps(features, navigator),
                     )
@@ -135,7 +126,6 @@ fun Navigation(services: Services, partialAccess: Boolean, onChangeAccess: () ->
                             val items = model.requestTrash()
                             if (items.isNotEmpty()) ask(services.requests.trash(items))
                         },
-                        onWall = { navigator.replace(WallRoute()) },
                     )
                 }
                 for (feature in features) feature.screens(this, navigator)

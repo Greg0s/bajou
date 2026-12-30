@@ -67,7 +67,7 @@ class AllFeaturesTest {
         val compressed = FakeCompressionStore()
         val mover = FileMover { item, folder -> item.copy(id = item.id + 100, folder = folder).also { library.replace(item, it) } }
         val services = testServices(library, FakeDecisionStore(), noRequest, compressed, walls = walls, mover = mover)
-        services.wall.toggle(hung)
+        services.wall.hang(hung, 0)
         compressed.markHandled(hung.key)
         assertEquals(1, services.filing.move(listOf(Move(hung, "Pictures/Famille/"))))
         val moved = library.items.value.first { it.id == 101L }

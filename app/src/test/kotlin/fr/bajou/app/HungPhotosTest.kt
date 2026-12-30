@@ -66,6 +66,17 @@ class HungPhotosTest {
         assertSame(dayRoom.frames[0].layer, at(700f))
     }
 
+    @Test fun aFingerBesideAFrameFindsThatFrame() {
+        val state = RoomState(cheeks = Cheeks.Full, books = 0, boxes = 0, arrivals = 0, lit = false)
+        for (art in rooms) {
+            for ((a, b) in art.frames.zipWithNext()) assertTrue("two frames want the same finger", a.reach.right <= b.reach.left)
+            val second = art.frames[1]
+            val beside = Offset(second.photo.right + 18, second.photo.center.y)
+            assertSame(second.layer, art.touched(beside, state, 3) { RoomPictures.get(resources, it) })
+            assertTrue(art.touched(beside, state, 1) { RoomPictures.get(resources, it) } !== second.layer)
+        }
+    }
+
     /** The room, [seconds] after a finger touched the first frame. */
     private fun draw(art: RoomArt, hung: Boolean, seconds: Float): Bitmap {
         val life = RoomLife().apply { advance(1f); touch(art.frames[0].layer, 740f); advance(seconds) }

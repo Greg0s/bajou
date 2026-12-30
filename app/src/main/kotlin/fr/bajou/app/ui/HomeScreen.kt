@@ -22,9 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -35,12 +33,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -55,17 +53,19 @@ import fr.bajou.core.media.StorageSpace
 import fr.bajou.core.triage.LotId
 import fr.bajou.core.triage.Overview
 import fr.bajou.core.triage.Triage
-import fr.bajou.core.triage.Verdict
 import fr.bajou.core.triage.Wall
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
-data class HomeState(val overview: Overview, val wall: List<MediaItem>, val space: StorageSpace?)
+/** [emptyFrame] when one more photo can hang on the wall, [pick] while the person chooses what a frame holds. */
+data class HomeState(val overview: Overview, val wall: List<MediaItem>, val space: StorageSpace?, val emptyFrame: Boolean = false, val pick: FramePick? = null)
 
 class HomeViewModel(triage: Triage, wall: Wall, storage: PhoneStorage) : ViewModel() {
+    val frames = FramePicker(wall, viewModelScope)
+
     /** Null until the library has been read. The free space is read again whenever the files change. */
-    val state = combine(triage.overview, wall.photos) { overview, photos -> HomeState(overview, photos, storage.read()) }
+    val state = combine(triage.overview, wall.photos, wall.hasRoom, frames.pick) { overview, photos, hasRoom, pick -> HomeState(overview, photos, storage.read(), hasRoom, pick) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }
 
@@ -73,25 +73,27 @@ class HomeViewModel(triage: Triage, wall: Wall, storage: PhoneStorage) : ViewMod
 @Composable
 fun HomeScreen(
     state: HomeState?, partialAccess: Boolean, features: List<FeatureTile>,
-    onSort: (LotId) -> Unit, onLots: () -> Unit, onReview: () -> Unit, onWall: () -> Unit, onChangeAccess: () -> Unit,
+    onSort: (LotId) -> Unit, onLots: () -> Unit, onReview: () -> Unit, onChangeAccess: () -> Unit, frames: FrameActions,
 ) {
     // The room comes into focus once the photos are known.
     Scenes(state, key = { it == null }) {
-        if (it == null) BlurredRoom { Loading() } else Home(it, partialAccess, features, onSort, onLots, onReview, onWall, onChangeAccess)
+        if (it == null) BlurredRoom { Loading() } else Home(it, partialAccess, features, onSort, onLots, onReview, onChangeAccess, frames)
     }
 }
 
 @Composable
 private fun Home(
     state: HomeState, partialAccess: Boolean, features: List<FeatureTile>,
-    onSort: (LotId) -> Unit, onLots: () -> Unit, onReview: () -> Unit, onWall: () -> Unit, onChangeAccess: () -> Unit,
+    onSort: (LotId) -> Unit, onLots: () -> Unit, onReview: () -> Unit, onChangeAccess: () -> Unit, frames: FrameActions,
 ) {
     val overview = state.overview
     val room = overview.room
     val glass = if (room.lit) Glass.Evening else Glass.Day
     val opening = rememberOpening()
-    RoomBackground(room, state.wall, opening) { haze ->
-        BoxWithConstraints(Modifier.fillMaxSize()) {
+    val touch = rememberFrameTouch(state, frames)
+    RoomBackground(room, state.wall, opening, touch.change) { haze ->
+        // Behind the sheet, nothing is read aloud.
+        BoxWithConstraints(Modifier.fillMaxSize().then(if (state.pick != null) Modifier.clearAndSetSemantics {} else Modifier)) {
             val title = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
             val free = with(LocalDensity.current) { roomBottom(maxWidth.toPx(), maxHeight.toPx(), (title + 60.dp).toPx(), if (room.lit) eveningRoom else dayRoom).toDp() }
             RoomPage(
@@ -101,10 +103,6 @@ private fun Home(
                             stringResource(if (!room.lit) R.string.home_messy else if (!room.tidy) R.string.home_fresh else R.string.home_tidy),
                             Modifier.weight(1f).padding(top = 4.dp).semantics { heading() }, style = MaterialTheme.typography.headlineLarge,
                         )
-                        if (state.wall.isNotEmpty() || overview.verdicts.values.any { it == Verdict.Keep }) FilledIconButton(
-                            onWall, Modifier.size(48.dp).springy(to = 0.94f),
-                            colors = IconButtonDefaults.filledIconButtonColors(containerColor = Glass.Evening.pane, contentColor = Color.White),
-                        ) { Icon(painterResource(R.drawable.ic_photo), stringResource(R.string.wall_open)) }
                     }
                 },
                 {
@@ -122,7 +120,9 @@ private fun Home(
                     }
                 },
             )
+            FrameButtons(if (room.lit) eveningRoom else dayRoom, state, touch, frames)
         }
+        FrameSheet(state, haze, frames)
     }
 }
 

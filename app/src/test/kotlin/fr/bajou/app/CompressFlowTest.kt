@@ -37,6 +37,7 @@ import fr.bajou.core.testing.FakeDecisionStore
 import fr.bajou.core.testing.FakeMediaLibrary
 import fr.bajou.core.testing.FakeOriginalReplacer
 import fr.bajou.core.testing.photo
+import fr.bajou.core.testing.video
 import fr.bajou.data.MediaRequests
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -148,6 +149,39 @@ class CompressFlowTest {
         compose.onNodeWithText("Supprimer ce réglage").performScrollTo().performClick()
         tap("Supprimer")
         compose.waitUntil(PATIENCE) { runBlocking { store.presets.first() }.size == 2 }
+    }
+
+    private fun assertAbsent(text: String) = assertEquals(text, 0, compose.onAllNodes(hasText(text)).fetchSemanticsNodes().size)
+
+    @Test fun aVideoAloneOnlyHasVideoSettings() {
+        start(photo(1), video(2))
+        compose.onNodeWithText("Rapidité").assertExists()
+        tap("Choisir")
+        waitFor("Quoi alléger ?")
+        compose.onNodeWithText("Vidéos").performClick()
+        tap("Tout choisir")
+        tap("Prendre 1 fichier", part = true)
+        waitFor("1 fichier choisi")
+        assertAbsent("Rapidité")
+        tap("Mode pro")
+        waitFor("Images par seconde")
+        assertAbsent("Photos")
+        assertAbsent("Taille d’image")
+    }
+
+    @Test fun photosAloneOnlyHavePhotoSettings() {
+        start(photo(1), photo(2))
+        tap("Mode pro")
+        waitFor("Taille d’image")
+        assertAbsent("Vidéos")
+    }
+
+    @Test fun photosAndVideosHaveBothSettings() {
+        start(photo(1), video(2))
+        tap("Mode pro")
+        waitFor("Taille d’image")
+        tap("Vidéos")
+        waitFor("Images par seconde")
     }
 
     @Test fun theChosenEffortIsUsed() {

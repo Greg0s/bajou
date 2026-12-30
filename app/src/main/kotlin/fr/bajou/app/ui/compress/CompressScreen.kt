@@ -68,6 +68,7 @@ import fr.bajou.app.ui.rises
 import fr.bajou.app.ui.springy
 import fr.bajou.core.compress.PhotoEffort
 import fr.bajou.core.compress.Preset
+import fr.bajou.core.media.MediaKind
 
 /** A pane over the blurred room. What is behind it is out of focus already, so a tint is enough. */
 internal fun Modifier.pane(glass: Glass = Glass.Evening, corner: Dp = 30.dp) =
@@ -117,7 +118,7 @@ fun CompressScreen(
                     onChoose = { onChoose(choice.preset) }, onDelete = { onDelete(choice.preset) },
                 ) }
             }
-            Effort(state.chosen.preset.settings.photo.effort, onEffort)
+            if (state.only != MediaKind.Video) Effort(state.chosen.preset.settings.photo.effort, onEffort)
             Row(Modifier.padding(top = 14.dp), Arrangement.spacedBy(8.dp)) {
                 SmallAction(R.drawable.ic_eye, R.string.see_effect, onEffect)
                 SmallAction(R.drawable.ic_sliders, R.string.pro_mode, onPro)

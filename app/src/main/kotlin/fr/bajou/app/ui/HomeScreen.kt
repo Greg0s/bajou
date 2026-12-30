@@ -139,7 +139,7 @@ data class FeatureTile(@StringRes val label: Int, @DrawableRes val icon: Int, va
 
 @Composable
 fun featureTiles(features: List<Feature>, navigator: Navigator) = features.map { feature ->
-    val left by feature.left.collectAsStateWithLifecycle(null)
+    val left by feature.left.collectAsStateWithLifecycle(feature.lastLeft)
     FeatureTile(feature.label, feature.icon, left, left?.let { feature.describe(it) }) { navigator.open(feature.route) }
 }
 

@@ -80,7 +80,7 @@ class CompressFlowTest {
     }
 
     private fun waitFor(text: String, part: Boolean = false) =
-        compose.waitUntil(10_000) { compose.onAllNodes(hasText(text, substring = part)).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(PATIENCE) { compose.onAllNodes(hasText(text, substring = part)).fetchSemanticsNodes().isNotEmpty() }
     private fun tap(text: String, part: Boolean = false) = compose.onNodeWithText(text, substring = part).performClick()
     private fun choose(name: String) = compose.onNodeWithContentDescription(name).performScrollTo().performClick()
 
@@ -97,7 +97,7 @@ class CompressFlowTest {
         tap("Libérer 8,0\u00A0Mo maintenant")
         assertEquals("asks first", 8_000_000L, replacer.kept)
         tap("Supprimer")
-        compose.waitUntil(5_000) { replacer.kept == 0L }
+        compose.waitUntil(PATIENCE) { replacer.kept == 0L }
         tap("Terminer")
         waitFor("Tout est léger")
     }
@@ -115,7 +115,7 @@ class CompressFlowTest {
     @Test fun manyFilesAreAskedByGroups() {
         start(1_200)
         tap("Alléger, gagner", part = true)
-        compose.waitUntil(20_000) { replacer.replaced.size == 1_200 }
+        compose.waitUntil(PATIENCE) { replacer.replaced.size == 1_200 }
         assertEquals(listOf(1_000, 200), asked)
     }
 
@@ -129,7 +129,7 @@ class CompressFlowTest {
         choose("Animation : Garder")
         compose.onNodeWithContentDescription("Date et lieu : Sans lieu").assertIsSelected()
         tap("Voir")
-        compose.waitUntil(5_000) { compose.onAllNodes(hasContentDescription("La même zone, allégée")).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(PATIENCE) { compose.onAllNodes(hasContentDescription("La même zone, allégée")).fetchSemanticsNodes().isNotEmpty() }
         tap("Revenir au réglage")
         waitFor("Je fixe")
         tap("Enregistrer")
@@ -143,7 +143,7 @@ class CompressFlowTest {
         waitFor("500\u00A0ko au maximum", part = true)
         compose.onNodeWithText("Supprimer ce réglage").performScrollTo().performClick()
         tap("Supprimer")
-        compose.waitUntil(5_000) { store.presets.value.isEmpty() }
+        compose.waitUntil(PATIENCE) { store.presets.value.isEmpty() }
     }
 
     /** The weight guessed from the index can be wrong: only a real try tells whether a file gets lighter. */
@@ -171,7 +171,7 @@ class CompressFlowTest {
     @Test fun theEffectScreenChangesTheChosenPreset() {
         start(2)
         tap("Voir l’effet")
-        compose.waitUntil(5_000) { compose.onAllNodes(hasContentDescription("La même zone, allégée")).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(PATIENCE) { compose.onAllNodes(hasContentDescription("La même zone, allégée")).fetchSemanticsNodes().isNotEmpty() }
         choose("La même zone : Originale")
         compose.onNodeWithContentDescription("La même zone, originale").assertExists()
         choose("Réglage : Plus léger")

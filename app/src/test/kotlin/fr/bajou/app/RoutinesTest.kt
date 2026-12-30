@@ -79,7 +79,7 @@ class RoutinesTest {
         waitFor("Pendant que tu dors")
     }
 
-    private fun waitFor(text: String) = compose.waitUntil(10_000) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+    private fun waitFor(text: String) = compose.waitUntil(PATIENCE) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
     private fun row(name: String) = compose.onNodeWithText(name)
 
     @Test fun theNightRoutineWaitsForTheAccessInTheSettings() {

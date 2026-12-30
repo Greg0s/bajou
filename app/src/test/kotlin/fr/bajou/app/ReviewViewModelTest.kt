@@ -35,7 +35,7 @@ class ReviewViewModelTest {
         for (item in listOf(a, b)) store.decide(item.key, Verdict.Discard, null)
         store.decide(c.key, Verdict.Keep, null)
         val model = Triage(library, store).let { ReviewViewModel(it, Wall(library, store, FakeWallStore())) }
-        withTimeout(5_000) { model.state.first { it?.rows?.size == 2 }; test(model) }
+        withTimeout(PATIENCE) { model.state.first { it?.rows?.size == 2 }; test(model) }
     }
 
     @Test fun onlyFilesThatReallyLeftAreCountedAsTrashed() = review { model ->

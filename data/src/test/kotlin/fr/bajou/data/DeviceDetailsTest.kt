@@ -68,7 +68,7 @@ class DeviceDetailsTest {
 
     @After fun stop() { scope.cancel(); details.close() }
 
-    private fun index(until: (PlaceIndex) -> Boolean) = runBlocking { withTimeout(10_000) { details.index.first(until) } }
+    private fun index(until: (PlaceIndex) -> Boolean) = runBlocking { withTimeout(30_000) { details.index.first(until) } }
 
     @Test fun readsEachCameraFileOnce() {
         val index = index { it.toRead == 0 }

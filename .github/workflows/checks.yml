@@ -11,45 +11,72 @@ concurrency:
   group: ${{ github.ref }}
   cancel-in-progress: true
 
+# `setup-gradle` saves the results of every task on `main` only. Branches start from them and redo what they changed.
 jobs:
   fast:
-    name: Fast tests and builds
+    name: Fast tests
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 21, cache: gradle }
-      - run: ./gradlew :core:test :data:testDebugUnitTest :app:verifyRoborazziDebug lintDebug assembleRelease
-      - uses: actions/upload-artifact@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v5
+      # Robolectric downloads Android by itself, outside of Gradle's cache.
+      - uses: actions/cache@v5
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml', '*/src/test/resources/robolectric.properties') }}
+          restore-keys: robolectric-
+      - run: ./gradlew :core:test :data:testDebugUnitTest :app:verifyRoborazziDebug --continue
+      - uses: actions/upload-artifact@v6
         if: failure()
         with: { name: screenshot-differences, path: app/build/outputs/roborazzi/ }
-      - uses: actions/upload-artifact@v4
+
+  build:
+    name: Lint and release builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v5
+      - run: ./gradlew lintDebug assembleRelease
+      - uses: actions/upload-artifact@v6
         with: { name: apk, path: trial/build/outputs/apk/release/*.apk }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with: { name: app, path: app/build/outputs/apk/release/*.apk }
 
   emulator:
-    name: Emulator tests
+    name: Emulator tests (${{ matrix.name }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each module starts its own emulator. The app's tests wait for screens: they get a machine to themselves.
+        include:
+          - { name: app, tasks: ":app:pixelDebugAndroidTest" }
+          - { name: engine, tasks: ":data:pixelDebugAndroidTest :trial:pixelDebugAndroidTest" }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v5
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - run: ./gradlew pixelDebugAndroidTest --continue -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+      - run: ./gradlew ${{ matrix.tasks }} --continue -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
       - name: Print results
         if: always()
         run: python3 .github/print-emulator-results.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: emulator-results
+          name: emulator-results-${{ matrix.name }}
           path: |
             */build/outputs/managed_device_android_test_additional_output/
             */build/outputs/androidTest-results/

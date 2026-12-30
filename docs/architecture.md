@@ -119,6 +119,9 @@ With `MANAGE_MEDIA` on, Android also stops confirming the other requests of the 
 | Look of each screen | `app/src/test/screenshots` (Roborazzi) | locally, compared with the reference pictures |
 | Real MediaStore, trash and encoders | `app/src/androidTest`, `data/src/androidTest`, `trial/src/androidTest`. Shared files in `data/src/deviceFixtures` | GitHub Actions emulator |
 
+- On GitHub, fast tests, builds and emulators run side by side. A run on `main` saves the result of every task, and a branch only redoes what it changed. A test whose inputs did not change is not run again.
+- A test never waits a fixed time in `app/src/test`: it waits for what it expects, with `PATIENCE` as the limit.
+- An emulator test removes the files it added: the next one may count them. `SharedStorage` has what it takes.
 - Fakes, not mocks. A fake of a `data` class goes through the same steps as the real one in a `data` test.
 - `PrivacyTest` fails if a library adds a permission, internet included.
 

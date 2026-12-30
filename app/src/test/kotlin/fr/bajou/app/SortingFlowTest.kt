@@ -92,7 +92,7 @@ class SortingFlowTest {
     private fun tap(text: String) = compose.onNodeWithText(text).performClick()
     private fun picture(day: Int) = compose.onNodeWithContentDescription("Photo du $day août 2026")
     private fun waitFor(vararg anyOf: String) =
-        compose.waitUntil(5_000) { anyOf.any { compose.onAllNodes(hasText(it)).fetchSemanticsNodes().isNotEmpty() } }
+        compose.waitUntil(PATIENCE) { anyOf.any { compose.onAllNodes(hasText(it)).fetchSemanticsNodes().isNotEmpty() } }
 
     @Test fun sortUndoAndReview() {
         start()

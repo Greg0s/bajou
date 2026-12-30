@@ -23,6 +23,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import fr.bajou.app.PATIENCE
 import fr.bajou.app.testServices
 import fr.bajou.app.ui.AppTheme
 import fr.bajou.app.ui.Navigation
@@ -87,7 +88,7 @@ class DatesFlowTest {
         }
     }
 
-    private fun waitFor(text: String) = compose.waitUntil(10_000) { compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty() }
+    private fun waitFor(text: String) = compose.waitUntil(PATIENCE) { compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty() }
     private fun tap(text: String) { waitFor(text); compose.onAllNodes(hasText(text, substring = true)).onFirst().performClick() }
     private fun place(item: MediaItem) = details.files.value.getValue(item.key).place
     private fun date(item: MediaItem) = details.files.value.getValue(item.key).date?.exact

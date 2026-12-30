@@ -1,16 +1,17 @@
 package fr.bajou.app.ui
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -26,9 +27,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -36,9 +37,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import fr.bajou.app.R
 import fr.bajou.core.media.MediaItem
-import fr.bajou.core.media.MediaKey
+import fr.bajou.core.triage.RoomState
 import fr.bajou.core.triage.Triage
 import fr.bajou.core.triage.Verdict
+import fr.bajou.core.triage.Wall
 import fr.bajou.data.MediaRequests
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -49,7 +51,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** [rows] keeps the files the person takes back, so that a wrong tap can be undone. */
-data class ReviewState(val rows: List<Row>, val trashed: Int = 0) {
+data class ReviewState(
+    val rows: List<Row>, val trashed: Int, val trashedBytes: Long,
+    val room: RoomState, val wall: List<MediaItem> = emptyList(),
+) {
     data class Row(val item: MediaItem, val discard: Boolean)
 
     val toDiscard = rows.filter { it.discard }.map { it.item }
@@ -58,14 +63,15 @@ data class ReviewState(val rows: List<Row>, val trashed: Int = 0) {
     val done = rows.isEmpty() || (trashed > 0 && toDiscard.isEmpty())
 }
 
-class ReviewViewModel(private val triage: Triage) : ViewModel() {
+class ReviewViewModel(private val triage: Triage, wall: Wall) : ViewModel() {
     private val shown = MutableStateFlow<List<MediaItem>?>(null)
-    private val trashed = MutableStateFlow(0)
-    private var requested = emptySet<MediaKey>()
+    private val trashed = MutableStateFlow(emptyList<MediaItem>())
+    private var requested = emptyList<MediaItem>()
 
     /** Null until the library has been read. A file that left has no verdict any more, and disappears. */
-    val state = combine(triage.overview, shown, trashed) { overview, shown, trashed ->
-        shown?.mapNotNull { item -> overview.verdicts[item.key]?.let { ReviewState.Row(item, it == Verdict.Discard) } }?.let { ReviewState(it, trashed) }
+    val state = combine(triage.overview, shown, trashed, wall.photos) { overview, shown, trashed, photos ->
+        val rows = shown?.mapNotNull { item -> overview.verdicts[item.key]?.let { ReviewState.Row(item, it == Verdict.Discard) } }
+        rows?.let { ReviewState(it, trashed.size, trashed.sumOf(MediaItem::sizeBytes), overview.room, photos) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     init {
@@ -78,23 +84,24 @@ class ReviewViewModel(private val triage: Triage) : ViewModel() {
 
     /** The files to send to the trash now. Beyond the system limit, the others stay on screen for another round. */
     fun requestTrash(): List<MediaItem> =
-        state.value?.toDiscard.orEmpty().take(MediaRequests.MAX_ITEMS).also { items -> requested = items.mapTo(HashSet()) { it.key } }
+        state.value?.toDiscard.orEmpty().take(MediaRequests.MAX_ITEMS).also { requested = it }
 
     fun trashAnswered() {
         viewModelScope.launch {
-            val gone = triage.settleTrashed(requested)
-            trashed.update { it + gone }
+            val asked = requested
+            val gone = triage.settleTrashed(asked.mapTo(HashSet()) { it.key })
+            trashed.update { before -> before + asked.filter { it.key in gone } }
         }
     }
 }
 
 @Composable
-fun ReviewScreen(state: ReviewState?, onToggle: (ReviewState.Row) -> Unit, onBack: () -> Unit, onConfirm: () -> Unit) =
+fun ReviewScreen(state: ReviewState?, onToggle: (ReviewState.Row) -> Unit, onBack: () -> Unit, onConfirm: () -> Unit, onWall: () -> Unit) {
+    if (state != null && state.done) return Done(state, onBack, onWall)
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         ScreenHeader(stringResource(R.string.review_title), onBack)
         when {
             state == null -> Loading()
-            state.done -> Nothing(state.trashed, onBack)
             else -> {
                 Text(stringResource(R.string.review_help), Modifier.padding(16.dp, 0.dp, 16.dp, 12.dp), style = MaterialTheme.typography.bodyLarge)
                 LazyVerticalGrid(
@@ -109,6 +116,7 @@ fun ReviewScreen(state: ReviewState?, onToggle: (ReviewState.Row) -> Unit, onBac
             }
         }
     }
+}
 
 @Composable
 private fun Tile(row: ReviewState.Row, onToggle: () -> Unit) {
@@ -128,14 +136,27 @@ private fun Tile(row: ReviewState.Row, onToggle: () -> Unit) {
     }
 }
 
+/** What was thrown away has left the room. The place itself comes back once the trash is emptied, and the text says so. */
 @Composable
-private fun Nothing(trashed: Int, onBack: () -> Unit) = Column(
-    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
-) {
-    Image(painterResource(R.drawable.hamster_light), null, Modifier.size(180.dp))
-    Text(
-        if (trashed > 0) plural(R.plurals.review_trashed, trashed) else stringResource(R.string.review_nothing),
-        style = MaterialTheme.typography.headlineSmall,
-    )
-    MainButton(stringResource(R.string.done), onClick = onBack)
+private fun Done(state: ReviewState, onBack: () -> Unit, onWall: () -> Unit) = EveningTheme {
+    RoomBackground(state.room, state.wall) { haze ->
+        Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState(), reverseScrolling = true).padding(12.dp), Arrangement.Bottom) {
+            Column(Modifier.fillMaxWidth().glass(Glass.Evening, RoundedCornerShape(32.dp), haze).padding(20.dp)) {
+                if (state.trashed > 0) {
+                    Text(
+                        stringResource(R.string.review_trashed_size, formatSize(state.trashedBytes)),
+                        Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                }
+                Text(
+                    if (state.trashed > 0) plural(R.plurals.review_trashed, state.trashed) else stringResource(R.string.review_nothing),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Spacer(Modifier.height(24.dp))
+                MainButton(stringResource(R.string.done), onClick = onBack)
+                if (state.trashed > 0) QuietButton(stringResource(R.string.wall_hang), onClick = onWall)
+            }
+        }
+    }
 }

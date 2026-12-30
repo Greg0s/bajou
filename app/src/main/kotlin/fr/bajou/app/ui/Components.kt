@@ -18,13 +18,15 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -64,10 +66,16 @@ fun lotName(id: LotId) = when (id) {
     is LotId.Month -> formatMonth(id.month).replaceFirstChar { it.uppercase() }
 }
 
+/** Null while it loads, or when the file cannot be read. */
+@Composable
+fun rememberPicture(item: MediaItem, side: Int): Bitmap? {
+    val images = LocalMediaImages.current
+    return produceState<Bitmap?>(null, item.id, item.sizeBytes, side) { value = images.load(item, side) }.value
+}
+
 @Composable
 fun MediaPicture(item: MediaItem, side: Int, modifier: Modifier = Modifier, crop: Boolean = false, placeholder: Color = Color.Transparent) {
-    val images = LocalMediaImages.current
-    val picture by produceState<Bitmap?>(null, item.id, item.sizeBytes, side) { value = images.load(item, side) }
+    val picture = rememberPicture(item, side)
     val description = describe(item)
     Box(modifier.background(if (picture == null) placeholder else Color.Transparent).semantics { contentDescription = description }) {
         picture?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = if (crop) ContentScale.Crop else ContentScale.Fit) }
@@ -102,6 +110,12 @@ fun ScreenHeader(title: String, onBack: () -> Unit, actions: @Composable RowScop
 
 @Composable
 fun Loading() = Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+
+/** Everything else that can be done. It takes the color of what is around it. */
+@Composable
+fun QuietButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) = TextButton(
+    onClick, modifier.fillMaxWidth().heightIn(min = 48.dp), colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
+) { Text(label, textAlign = TextAlign.Center) }
 
 /** The one thing to do on this screen. */
 @Composable

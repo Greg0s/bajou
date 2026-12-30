@@ -73,5 +73,6 @@ class WorldMap(private val bytes: ByteArray) {
     }
 }
 
+/** By its full path: the release build can move this class to another package. */
 internal fun resource(name: String): ByteArray =
-    checkNotNull(WorldMap::class.java.getResourceAsStream(name)) { "$name is not bundled" }.use { it.readBytes() }
+    checkNotNull(WorldMap::class.java.getResourceAsStream("/fr/bajou/core/map/$name")) { "$name is not bundled" }.use { it.readBytes() }

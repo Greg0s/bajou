@@ -59,6 +59,8 @@ jobs:
         include:
           - { name: app, tasks: ":app:pixelDebugAndroidTest" }
           - { name: engine, tasks: ":data:pixelDebugAndroidTest :trial:pixelDebugAndroidTest" }
+          # The app as people install it, without the code it never uses.
+          - { name: release, tasks: ":shrunk:pixelReleaseAndroidTest" }
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5

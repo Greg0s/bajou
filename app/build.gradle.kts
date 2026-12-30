@@ -31,8 +31,10 @@ android {
     }
     buildTypes {
         release {
-            // To turn on before the Play Store, together with emulator tests that run on the shrunk build.
-            isMinifyEnabled = false
+            // What the app never uses is left out. The module `shrunk` tries the result on an emulator.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName("debug")
         }
     }

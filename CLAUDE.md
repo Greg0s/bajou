@@ -11,6 +11,7 @@ Android app (Kotlin, Jetpack Compose, Media3) that sorts and compresses a person
 - `core`: pure Kotlin, no Android imports. Put every rule that can be tested without a phone here. Shared fakes are in `core/src/testFixtures`.
 - `data`: MediaStore, database, system trash. Implements the interfaces of `core`.
 - `app`: the real app. Screens take a state and callbacks; view models only call `core` interfaces. Texts go in `strings.xml`, colors in `ui/Theme.kt`.
+- `shrunk`: emulator test of the release build of `app`, whose unused code is removed. Add a step there for anything only reached by name (JNI, bundled files, saved classes).
 - `trial`: trial app that measures compression on copies. It has no screen of its own and keeps its former name `fr.magicwand.essai` and the `magicwand-test` folders, already on the test phone.
 
 ## Checks

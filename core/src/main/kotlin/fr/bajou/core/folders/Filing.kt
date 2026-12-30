@@ -6,8 +6,10 @@ import fr.bajou.core.media.MediaLibrary
 import fr.bajou.core.triage.DecisionStore
 import fr.bajou.core.triage.Triage
 import fr.bajou.core.triage.Verdict
+import fr.bajou.core.sharedIn
 import java.time.Instant
 import java.time.ZoneId
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
@@ -24,12 +26,14 @@ class Filing(
     private val store: FolderStore,
     private val triage: Triage,
     private val mover: FileMover,
+    /** Where [folders] is computed once for everyone who watches it. */
+    scope: CoroutineScope? = null,
     private val now: () -> Instant = Instant::now,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
 ) {
-    val folders: Flow<Folders> = combine(library.items, decisions.history, store.folders, store.plans) { items, history, mine, plans ->
-        folders(items, history.verdicts, mine, plans, now(), zone())
-    }.flowOn(Dispatchers.Default)
+    val folders: Flow<Folders> = combine(library.items, triage.overview, store.folders, store.plans) { items, overview, mine, plans ->
+        folders(items, overview.verdicts, mine, plans, now(), zone())
+    }.flowOn(Dispatchers.Default).sharedIn(scope)
 
     /** Returns the path of the folder, existing or not, or null when [name] cannot be used. */
     suspend fun create(name: String): String? {

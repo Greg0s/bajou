@@ -72,13 +72,17 @@ class Services(
     val photoReader: PhotoReader = PhotoReader.None,
     inUse: FilesInUse = FilesInUse(),
 ) {
-    val triage = Triage(library, decisions)
+    val triage = Triage(library, decisions, background)
     val wall = Wall(library, decisions, wallStore)
-    val filing = Filing(library, decisions, folders, triage, SharedFileMover(mover, inUse) { old, new ->
-        wall.follow(old, new)
-        // Compressing the same photo twice would wear it out.
-        if (old in compression.store.handled.first()) compression.store.markHandled(new)
-    })
+    val filing = Filing(
+        library, decisions, folders, triage,
+        SharedFileMover(mover, inUse) { old, new ->
+            wall.follow(old, new)
+            // Compressing the same photo twice would wear it out.
+            if (old in compression.store.handled.first()) compression.store.markHandled(new)
+        },
+        background,
+    )
     val routines = Routines(library, triage, compression.store, compression.job, storage, access, routineStore, notices, now)
 }
 

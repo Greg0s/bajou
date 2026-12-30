@@ -39,15 +39,19 @@ import fr.bajou.app.ui.plural
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.triage.month
 import fr.bajou.data.MediaRequests
+import java.time.YearMonth
 import java.time.ZoneId
 
-/** Any photo or video of the phone, latest first. Null while the library is read. */
+/** Every file by month, latest first. Slow on a large library: not on the main thread. */
+fun filesByMonth(items: List<MediaItem>, zone: ZoneId = ZoneId.systemDefault()): Map<YearMonth, List<MediaItem>> =
+    items.sortedByDescending { it.takenAt }.groupBy { it.month(zone) }
+
+/** Any photo or video of the phone, as [filesByMonth] gives them. Null while the library is read. */
 @Composable
-fun ChooseFilesScreen(items: List<MediaItem>?, onBack: () -> Unit, onChosen: (List<Long>) -> Unit) = BlurredBack {
+fun ChooseFilesScreen(months: Map<YearMonth, List<MediaItem>>?, onBack: () -> Unit, onChosen: (List<Long>) -> Unit) = BlurredBack {
     ScreenHeader(stringResource(R.string.dates_files_title), onBack)
-    if (items == null) return@BlurredBack Loading()
+    if (months == null) return@BlurredBack Loading()
     var chosen by rememberSaveable { mutableStateOf(emptyList<Long>()) }
-    val months = remember(items) { items.sortedByDescending { it.takenAt }.groupBy { it.month(ZoneId.systemDefault()) } }
     val picked = remember(chosen) { chosen.toHashSet() }
     LazyVerticalGrid(
         GridCells.Adaptive(104.dp), Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp),

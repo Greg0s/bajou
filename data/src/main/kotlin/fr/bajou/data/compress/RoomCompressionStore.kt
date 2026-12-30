@@ -27,8 +27,10 @@ import fr.bajou.core.compress.VideoGoal
 import fr.bajou.core.compress.VideoSettings
 import fr.bajou.core.media.MediaKey
 import java.time.Instant
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 
 @Entity(tableName = "handled", primaryKeys = ["mediaId", "name", "addedAtMillis"])
@@ -101,6 +103,7 @@ class RoomCompressionStore(context: Context, name: String? = "compression.db") :
     private val dao = database.compression()
 
     override val handled = dao.handled().map { rows -> rows.mapTo(HashSet()) { MediaKey(it.mediaId, it.name, Instant.ofEpochMilli(it.addedAtMillis)) } }
+        .flowOn(Dispatchers.Default)
     override suspend fun markHandled(key: MediaKey) = dao.markHandled(HandledRow(key.id, key.name, key.addedAt.toEpochMilli()))
 
     override val effort = dao.effort().map { rows -> rows.firstOrNull()?.let(PhotoEffort::valueOf) ?: PhotoEffort.Thorough }

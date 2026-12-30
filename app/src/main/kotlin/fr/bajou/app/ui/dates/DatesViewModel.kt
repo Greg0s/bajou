@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -190,4 +191,4 @@ fun missingPlaces(library: MediaLibrary, tools: DetailsTools): Flow<Long?> = flo
     val broken = tools.editor.interrupted().size
     if (broken > 0) emitAll(flowOf(-broken.toLong()))
     else emitAll(combine(library.items, tools.reader.index) { items, index -> if (index.toRead > 0) null else placeGaps(items, index).sumOf { it.items.size }.toLong() })
-}
+}.flowOn(Dispatchers.Default)

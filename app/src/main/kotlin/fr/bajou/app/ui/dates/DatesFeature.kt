@@ -3,6 +3,7 @@ package fr.bajou.app.ui.dates
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -16,6 +17,9 @@ import fr.bajou.app.ui.plural
 import fr.bajou.app.ui.rememberSystemQuestion
 import fr.bajou.core.map.Places
 import fr.bajou.core.map.WorldMap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 
@@ -65,8 +69,8 @@ private fun Dates(services: Services, ids: Set<Long>?, navigator: Navigator) {
 }
 
 private fun EntryProviderScope<NavKey>.chooseFiles(services: Services, navigator: Navigator) = entry<ChooseFilesRoute> {
-    val items by services.library.items.collectAsStateWithLifecycle(null)
-    ChooseFilesScreen(items, onBack = navigator::back) { navigator.replace(EditDetailsRoute(it)) }
+    val months by remember { services.library.items.map(::filesByMonth).flowOn(Dispatchers.Default) }.collectAsStateWithLifecycle(null)
+    ChooseFilesScreen(months, onBack = navigator::back) { navigator.replace(EditDetailsRoute(it)) }
 }
 
 /** The bundled map and its towns. */

@@ -3,7 +3,9 @@ package fr.bajou.core.triage
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKey
 import fr.bajou.core.media.MediaLibrary
+import fr.bajou.core.sharedIn
 import java.time.ZoneId
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -11,22 +13,26 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** Sorting, from the person's choices to the state of the phone. Nothing here can modify or delete a file. */
 class Triage(
     private val library: MediaLibrary,
     private val store: DecisionStore,
+    /** Where [overview] is computed once for everyone who watches it. Without it, each one computes its own. */
+    scope: CoroutineScope? = null,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
 ) {
     /** Decisions run one at a time: two at once could both miss that they finish a month. */
     private val writes = Mutex()
 
     val overview: Flow<Overview> =
-        combine(library.items, store.history) { items, history -> overview(items, history, zone()) }.flowOn(Dispatchers.Default)
+        combine(library.items, store.history) { items, history -> overview(items, history, zone()) }.flowOn(Dispatchers.Default).sharedIn(scope)
 
     suspend fun decide(item: MediaItem, verdict: Verdict) = writes.withLock {
-        val completes = monthCompletedBy(item, library.items.first(), store.history.first(), zone())
+        // The decisions are read again: the shared overview can be a moment late, and would miss that a month is finished.
+        val completes = withContext(Dispatchers.Default) { monthCompletedBy(item, library.items.first(), store.history.first(), zone()) }
         store.decide(item.key, verdict, completes)
     }
 

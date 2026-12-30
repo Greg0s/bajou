@@ -58,7 +58,7 @@ data class ChoiceState(
 private fun candidates(services: Services): Flow<List<MediaItem>> =
     combine(services.library.items, services.compression.store.handled, services.triage.overview) { items, handled, overview ->
         compressible(items, handled, overview.verdicts)
-    }
+    }.flowOn(Dispatchers.Default)
 
 fun compressionGain(services: Services): Flow<Long?> =
     combine(candidates(services), services.compression.store.chosen) { items, chosen -> plan(items, chosen.settings, emptySet()).gain }

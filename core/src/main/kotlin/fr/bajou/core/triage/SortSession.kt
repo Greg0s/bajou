@@ -15,10 +15,7 @@ data class SortSession(val queue: List<MediaItem>, val history: List<MediaKey> =
     fun undone(): SortSession = copy(history = history.dropLast(1))
 
     /** First file still to sort. Files deleted elsewhere meanwhile are skipped. */
-    fun current(overview: Overview): MediaItem? {
-        val pending = overview.lots.flatMapTo(HashSet()) { lot -> lot.items.map { it.key } }
-        return queue.firstOrNull { it.key in pending }
-    }
+    fun current(overview: Overview): MediaItem? = queue.firstOrNull { it.key in overview.pending }
 
     fun count(overview: Overview, verdict: Verdict): Int = history.count { overview.verdicts[it] == verdict }
 }

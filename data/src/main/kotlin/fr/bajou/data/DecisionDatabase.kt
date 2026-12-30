@@ -18,8 +18,10 @@ import fr.bajou.core.triage.TriageHistory
 import fr.bajou.core.triage.Verdict
 import java.time.Instant
 import java.time.YearMonth
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 
 @Entity(tableName = "decision")
 internal data class DecisionRow(@PrimaryKey val mediaId: Long, val name: String, val addedAtMillis: Long, val verdict: String)
@@ -73,7 +75,7 @@ class RoomDecisionStore(context: Context, name: String? = "decisions.db") : Deci
             decisions.associate { MediaKey(it.mediaId, it.name, Instant.ofEpochMilli(it.addedAtMillis)) to Verdict.valueOf(it.verdict) },
             months.mapTo(HashSet(), YearMonth::parse),
         )
-    }
+    }.flowOn(Dispatchers.Default)
 
     override suspend fun decide(key: MediaKey, verdict: Verdict, completes: YearMonth?) =
         dao.decide(DecisionRow(key.id, key.name, key.addedAt.toEpochMilli(), verdict.name), completes?.toString())

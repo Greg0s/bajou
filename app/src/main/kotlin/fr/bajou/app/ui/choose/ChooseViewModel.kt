@@ -7,9 +7,12 @@ import fr.bajou.core.choose.Comparison
 import fr.bajou.core.choose.Person
 import fr.bajou.core.choose.Series
 import fr.bajou.core.choose.SimilarPhotos
+import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKey
+import fr.bajou.core.triage.RoomState
 import fr.bajou.core.triage.Triage
 import fr.bajou.core.triage.Verdict
+import fr.bajou.core.triage.Wall
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
@@ -40,7 +43,10 @@ sealed interface ChooseState {
     ) : ChooseState
 
     /** [later]: series left aside. */
-    data class Finished(val kept: Int, val discarded: Int, val later: Int, val canUndo: Boolean) : ChooseState
+    data class Finished(
+        val kept: Int, val discarded: Int, val later: Int, val canUndo: Boolean,
+        val room: RoomState, val wall: List<MediaItem> = emptyList(),
+    ) : ChooseState
 }
 
 /** What the person has touched so far on one series. */
@@ -53,7 +59,7 @@ data class Pick(
     val touched: Boolean = false,
 )
 
-class ChooseViewModel(private val triage: Triage, private val similar: SimilarPhotos) : ViewModel() {
+class ChooseViewModel(private val triage: Triage, wall: Wall, private val similar: SimilarPhotos) : ViewModel() {
     private val found = similar.found.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     private val session = MutableStateFlow(ChoiceSession())
     private val pick = MutableStateFlow<Pick?>(null)
@@ -65,7 +71,9 @@ class ChooseViewModel(private val triage: Triage, private val similar: SimilarPh
     /** Verdicts of a series are saved together: an "undo" tapped right after waits for them. */
     private val writes = Mutex()
 
-    val state = combine(found, session, pick, comparison) { found, session, pick, comparison ->
+    private val room = combine(triage.overview, wall.photos) { overview, photos -> overview.room to photos }
+
+    val state = combine(found, session, pick, comparison, room) { found, session, pick, comparison, (room, photos) ->
         val series = session.current
         when {
             found == null -> ChooseState.Loading
@@ -77,7 +85,9 @@ class ChooseViewModel(private val triage: Triage, private val similar: SimilarPh
             else -> {
                 val decided = session.done.filter { it.kept != null }
                 val kept = decided.sumOf { it.kept!!.size }
-                ChooseState.Finished(kept, decided.sumOf { it.series.photos.size } - kept, session.done.size - decided.size, session.done.isNotEmpty())
+                ChooseState.Finished(
+                    kept, decided.sumOf { it.series.photos.size } - kept, session.done.size - decided.size, session.done.isNotEmpty(), room, photos,
+                )
             }
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ChooseState.Loading)

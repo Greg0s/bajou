@@ -23,6 +23,8 @@ import fr.bajou.core.choose.Series
 import fr.bajou.core.choose.people
 import fr.bajou.core.testing.Pictures
 import fr.bajou.core.testing.photo
+import fr.bajou.core.triage.Cheeks
+import fr.bajou.core.triage.RoomState
 import fr.bajou.data.DevicePhotoReader
 import fr.bajou.data.PrintStore
 import kotlinx.coroutines.runBlocking
@@ -79,6 +81,7 @@ class ChooseScreenshotTest {
         check("choose-no-face", ChooseState.Choosing(Pick(Series(photos), setOf(photos[1].key), 1, true), emptyList(), 2, 9, canUndo = false), hills)
     }
     @Test fun comparing() = check("choose-comparing", choosing(solo, emptySet(), 0, people = null), solo)
-    @Test fun finished() = check("choose-finished", ChooseState.Finished(kept = 12, discarded = 23, later = 1, canUndo = true))
-    @Test fun nothing() = check("choose-nothing", ChooseState.Finished(kept = 0, discarded = 0, later = 0, canUndo = false))
+    private val room = RoomState(books = 5, boxes = 2, arrivals = 0, lit = false, Cheeks.Half)
+    @Test fun finished() = check("choose-finished", ChooseState.Finished(kept = 12, discarded = 23, later = 1, canUndo = true, room))
+    @Test fun nothing() = check("choose-nothing", ChooseState.Finished(kept = 0, discarded = 0, later = 0, canUndo = false, room))
 }

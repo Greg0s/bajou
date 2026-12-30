@@ -26,7 +26,7 @@ fun choose(services: Services): Feature {
         describe = { if (it == 0L) stringResource(R.string.choose_tile_done) else plural(R.plurals.choose_tile_left, it.toInt()) },
         screens = { navigator ->
             entry<ChooseRoute> {
-                val model = viewModel { ChooseViewModel(services.triage, similar) }
+                val model = viewModel { ChooseViewModel(services.triage, services.wall, similar) }
                 val state by model.state.collectAsStateWithLifecycle()
                 ChooseScreen(
                     state, model::toggle, model::confirm, model::later, model::undo,

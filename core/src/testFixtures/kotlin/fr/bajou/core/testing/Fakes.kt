@@ -7,6 +7,7 @@ import fr.bajou.core.media.MediaLibrary
 import fr.bajou.core.triage.DecisionStore
 import fr.bajou.core.triage.TriageHistory
 import fr.bajou.core.triage.Verdict
+import fr.bajou.core.triage.WallStore
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -46,6 +47,11 @@ class FakeDecisionStore : DecisionStore {
     }
 
     override suspend fun forget(keys: Set<MediaKey>) = history.update { it.copy(verdicts = it.verdicts - keys) }
+}
+
+class FakeWallStore : WallStore {
+    override val hung = MutableStateFlow(emptyList<MediaKey>())
+    override suspend fun save(hung: List<MediaKey>) { this.hung.value = hung }
 }
 
 fun photo(id: Long, day: String = "2026-08-12", bytes: Long = 4_000_000, folder: String = "DCIM/Camera/") =

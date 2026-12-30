@@ -17,8 +17,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.bajou.app.ui.AppTheme
 import fr.bajou.app.ui.Navigation
 import fr.bajou.core.media.MediaItem
+import fr.bajou.core.media.StorageSpace
 import fr.bajou.core.testing.FakeDecisionStore
 import fr.bajou.core.testing.FakeMediaLibrary
+import fr.bajou.core.testing.FakeWallStore
 import fr.bajou.core.testing.Pictures
 import fr.bajou.core.testing.photo
 import fr.bajou.core.triage.Verdict
@@ -52,7 +54,7 @@ class ChooseFlowTest {
             override fun edit(items: List<MediaItem>) = error("Choosing never edits a file")
         }
         val reader = DevicePhotoReader(images, PrintStore(ApplicationProvider.getApplicationContext<Context>(), name = null))
-        val services = Services(library, store, images, requests, photoReader = reader)
+        val services = Services(library, store, FakeWallStore(), { StorageSpace(104_000_000_000, 128_000_000_000) }, images, requests, reader)
         compose.setContent { AppTheme { Navigation(services, false) {} } }
     }
 

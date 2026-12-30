@@ -84,7 +84,6 @@ import fr.bajou.core.choose.FaceDetector
 import fr.bajou.core.choose.Person
 import fr.bajou.core.choose.Series
 import fr.bajou.core.media.MediaItem
-import fr.bajou.core.triage.Room
 
 @Composable
 fun ChooseScreen(
@@ -313,7 +312,7 @@ private fun WholePhoto(item: MediaItem, index: Int, onClose: () -> Unit) = Dialo
 @Composable
 private fun Finished(state: ChooseState.Finished, onUndo: () -> Unit, onBack: () -> Unit, onReview: () -> Unit) {
     val decided = state.kept + state.discarded > 0
-    RoomBackground(if (state.discarded > 0) Room.Fresh else Room.Tidy) { haze ->
+    RoomBackground(state.room, state.wall) { haze ->
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             ScreenHeader("", onBack) { QuietButton(stringResource(R.string.undo), enabled = state.canUndo, onClick = onUndo) }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState(), reverseScrolling = true).padding(12.dp), Arrangement.Bottom) {

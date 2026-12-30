@@ -1,5 +1,8 @@
 package fr.bajou.core.testing
 
+import fr.bajou.core.folders.FileMover
+import fr.bajou.core.folders.FolderStore
+import fr.bajou.core.folders.sameFolder
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKey
 import fr.bajou.core.media.MediaKind
@@ -27,6 +30,7 @@ class FakeMediaLibrary(vararg items: MediaItem) : MediaLibrary {
 
     fun add(item: MediaItem) = change(actual + item)
     fun remove(vararg gone: MediaItem) = change(actual - gone.toSet())
+    fun replace(old: MediaItem, new: MediaItem) = change(actual.map { if (it == old) new else it })
     private fun change(now: List<MediaItem>) { actual = now; if (announces) refresh() }
 }
 
@@ -46,6 +50,33 @@ class FakeDecisionStore : DecisionStore {
     }
 
     override suspend fun forget(keys: Set<MediaKey>) = history.update { it.copy(verdicts = it.verdicts - keys) }
+}
+
+/** Follows the contract that `RoomFolderStore` is tested against. */
+class FakeFolderStore(vararg folders: String) : FolderStore {
+    override val folders = MutableStateFlow(folders.toSet())
+    override val plans = MutableStateFlow(emptyMap<MediaKey, String>())
+
+    override suspend fun add(folder: String) = folders.update { it + folder }
+    override suspend fun remove(folder: String) {
+        folders.update { it - folder }
+        plans.update { plans -> plans.filterValues { it != folder } }
+    }
+    override suspend fun plan(key: MediaKey, folder: String) = plans.update { it + (key to folder) }
+    override suspend fun unplan(keys: Set<MediaKey>) = plans.update { it - keys }
+}
+
+/** Moves files of [library] like Android: a name already taken gets a number. */
+class FakeFileMover(private val library: FakeMediaLibrary) : FileMover {
+    /** Files Android refuses to move. */
+    var refused = emptySet<MediaItem>()
+
+    override suspend fun move(item: MediaItem, folder: String): MediaItem? {
+        if (item in refused) return null
+        val taken = library.items.value.any { it.id != item.id && sameFolder(it.folder, folder) && it.name == item.name }
+        val name = if (taken) item.name.replace(".", " (1).") else item.name
+        return item.copy(folder = folder, name = name).also { library.replace(item, it) }
+    }
 }
 
 fun photo(id: Long, day: String = "2026-08-12", bytes: Long = 4_000_000, folder: String = "DCIM/Camera/") =

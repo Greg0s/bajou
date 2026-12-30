@@ -1,6 +1,9 @@
 package fr.bajou.app
 
 import android.Manifest
+import android.content.ContentValues
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.provider.MediaStore
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
@@ -17,12 +20,15 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import fr.bajou.core.media.MediaItem
+import fr.bajou.data.MediaMover
 import fr.bajou.data.uri
+import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,8 +48,11 @@ class MoveTest {
     private val device = UiDevice.getInstance(instrumentation)
     private val bytes = instrumentation.context.assets.open("photo.jpg").use { it.readBytes() }
     private val services = (context.applicationContext as MainApplication).services
-    private val chat = "Android/media/com.whatsapp/WhatsApp/Media/Photos/"
-    private val family = "Pictures/Famille/"
+    private val chat = "Android/media/fr.bajou.movetest/Photos/"
+    private val family = "Pictures/Bajou-test/"
+
+    /** A photo without any date inside, as messaging apps save them: only the date of the file is left. */
+    private fun undated() = ByteArrayOutputStream().also { BitmapFactory.decodeByteArray(bytes, 0, bytes.size).compress(Bitmap.CompressFormat.JPEG, 80, it) }.toByteArray()
 
     private fun photos() = runBlocking {
         services.library.refresh()
@@ -51,20 +60,21 @@ class MoveTest {
     }
     private fun content(item: MediaItem) = context.contentResolver.openInputStream(MediaStore.setRequireOriginal(item.uri()))!!.use { it.readBytes() }
 
-    private fun waitFor(text: String) = screen.waitUntilAtLeastOneExists(hasText(text), 20_000)
+    private fun waitFor(text: String) = captures.ifItFails("move") { screen.waitUntilAtLeastOneExists(hasText(text), 20_000) }
     private fun tap(text: String) { waitFor(text); screen.onNodeWithText(text).performClick() }
     private fun scrollAndTap(text: String) { waitFor(text); screen.onNodeWithText(text).performScrollTo().performClick() }
     private fun answerSystem(button: String) = checkNotNull(device.wait(Until.findObject(By.res("android:id/$button")), 20_000)) { "No system question" }.click()
 
     /** The other tests count the files of the phone. */
-    @After fun cleanUp() = SharedStorage.deletePhotos("move-test")
+    @After fun cleanUp() = SharedStorage.deleteFolders("Android/media/fr.bajou.movetest/", "Pictures/Bajou-test/", "DCIM/Bajou-test/")
 
     @Test fun filesArriveWholeAndReplaceNothing() {
+        val undated = undated()
         val other = bytes + 0 // Another content under a name that is already taken.
-        SharedStorage.addPhoto(chat, "move-test-1.jpg", bytes)
+        SharedStorage.addPhoto(chat, "move-test-1.jpg", undated)
         SharedStorage.addPhoto(chat, "move-test-2.jpg", bytes)
         SharedStorage.addPhoto(family, "move-test-1.jpg", other)
-        runBlocking { services.filing.create("Famille") }
+        runBlocking { services.filing.create("Bajou-test") }
         val before = photos()
         val (there, leaving) = before.partition { it.folder == family }
 
@@ -74,25 +84,45 @@ class MoveTest {
             scrollAndTap("Photos")
             tap("Tout choisir"); captures.take("app-7-folder")
             tap("Ranger 2 éléments ailleurs")
-            tap("Famille")
+            tap("Bajou-test")
             answerSystem("button2")
             waitFor("Ranger 2 éléments ailleurs")
             assertEquals("refused by the person", before.toSet(), photos().toSet())
 
             tap("Ranger 2 éléments ailleurs")
-            tap("Famille")
+            tap("Bajou-test")
             answerSystem("button1")
             waitFor("2 éléments sont rangés."); captures.take("app-8-moved")
         }
 
-        val after = photos().associateBy { it.id }
-        assertEquals(there.single(), after[there.single().id])
+        val after = photos()
+        assertEquals("nothing left behind", setOf(family), after.map { it.folder }.toSet())
+        assertTrue("the file already there keeps its place", there.single() in after)
         assertArrayEquals("the file already there is untouched", other, content(there.single()))
         for (item in leaving) {
-            val moved = after.getValue(item.id)
             val name = if (item.name == "move-test-1.jpg") "move-test-1 (1).jpg" else item.name
-            assertEquals("same id, dates and size", item.copy(folder = family, name = name), moved)
-            assertArrayEquals("same content", bytes, content(moved))
+            val moved = after.single { it.name == name }
+            assertEquals("same dates and size", item.copy(id = moved.id, addedAt = moved.addedAt, folder = family, name = name), moved)
+            assertArrayEquals("same content", if (item.name == "move-test-1.jpg") undated else bytes, content(moved))
+        }
+    }
+
+    @Test fun aRenamedFileKeepsItsIdAndDates() {
+        // Created by the app: Android does not ask anything, and the move itself is the same.
+        val uri = context.contentResolver.insert(
+            MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+            ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, "move-test-3.jpg")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, "DCIM/Bajou-test/")
+            },
+        )!!
+        context.contentResolver.openOutputStream(uri)!!.use { it.write(bytes) }
+        runBlocking {
+            services.library.refresh()
+            val item = services.library.items.first { items -> items.any { it.uri() == uri && it.sizeBytes == bytes.size.toLong() } }.first { it.uri() == uri }
+            val moved = MediaMover(context).move(item, family)
+            assertEquals(item.copy(folder = family), moved)
+            assertArrayEquals(bytes, content(moved!!))
         }
     }
 }

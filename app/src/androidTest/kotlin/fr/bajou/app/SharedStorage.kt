@@ -7,6 +7,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 
 /** Changes the phone's files as the shell, so that they do not belong to the app, like the ones of the camera. */
@@ -30,11 +31,16 @@ object SharedStorage {
         assertTrue("$folder$name not indexed", scan("/sdcard/$folder$name"))
     }
 
-    fun deletePhotos(prefix: String) {
+    /** Only for folders created by a test: everything in them goes. */
+    fun deleteFolders(vararg folders: String) {
         val images = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
-        val ids = instrumentation.targetContext.contentResolver.query(
-            images, arrayOf(MediaStore.MediaColumns._ID), "${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ?", arrayOf("$prefix%"), null,
-        )!!.use { c -> List(c.count) { c.moveToPosition(it); c.getLong(0) } }
-        for (id in ids) shell("content delete --uri $images/$id")
+        val resolver = instrumentation.targetContext.contentResolver
+        for (folder in folders) {
+            fun ids() = resolver.query(images, arrayOf(MediaStore.MediaColumns._ID), "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?", arrayOf("$folder%"), null)!!
+                .use { c -> List(c.count) { c.moveToPosition(it); c.getLong(0) } }
+            for (id in ids()) shell("content delete --uri $images/$id")
+            shell("rm -rf /sdcard/$folder")
+            assertEquals("$folder still has photos", emptyList<Long>(), ids())
+        }
     }
 }

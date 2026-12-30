@@ -54,7 +54,7 @@ class TrashTest {
         }
     }
 
-    private fun waitFor(text: String) = screen.waitUntilAtLeastOneExists(hasText(text, substring = true), 20_000)
+    private fun waitFor(text: String) = captures.ifItFails("trash") { screen.waitUntilAtLeastOneExists(hasText(text, substring = true), 20_000) }
     private fun tap(text: String) { waitFor(text); screen.onNodeWithText(text, substring = true).performClick() }
     private fun answerSystem(button: String) = checkNotNull(device.wait(Until.findObject(By.res("android:id/$button")), 20_000)) { "No system question" }.click()
 

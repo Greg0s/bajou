@@ -26,7 +26,7 @@ A sorted month is saved, because it must stay sorted when a photo is added to it
 
 1. `folders()` in `core/folders` places every file: the person's folders, what is left to put in order, and the rest. Like the overview, it is computed and never saved.
 2. While sorting, a folder is only a plan, saved in `FolderStore`. It counts once the file is kept, so undoing or discarding needs nothing more.
-3. `Filing.move()` moves files after Android has asked the person. `MediaMover` renames them through MediaStore: the id, the content and the dates stay, and a name already taken gets a number. Each file is read again before its plan is dropped.
+3. `Filing.move()` moves files after Android has asked the person. `MediaMover` renames them through MediaStore: the id, the content and the dates stay, and a name already taken gets a number. Android refuses to rename files out of `Android/media/<app>`, where WhatsApp keeps its photos: those are copied, compared with the original, and only then is the original deleted. Each file is read again before its plan is dropped.
 
 New folders go in `Pictures/`, the only place besides `DCIM/` where Android accepts both photos and videos.
 

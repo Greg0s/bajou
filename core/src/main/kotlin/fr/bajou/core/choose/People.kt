@@ -4,6 +4,7 @@ import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.ln
 import kotlin.math.max
+import kotlin.math.min
 
 /** One person through a series. */
 class Person(
@@ -11,6 +12,11 @@ class Person(
     val faces: List<Face?>,
     /** Whether this face is worth comparing. When in doubt, it is. */
     val changes: Boolean,
+    /**
+     * What to show in each photo. Where the face was not found, its place is guessed from the people around it:
+     * a face turned away or hidden is precisely what the person wants to see. Null when there is nobody to guess from.
+     */
+    val closeUps: List<Box?>,
 )
 
 /**
@@ -30,8 +36,26 @@ fun people(photos: List<List<Face>>): List<Person> {
         }
     }
     // Someone who only passes by in one photo out of many says nothing about which photo to keep.
-    return tracks.filter { track -> track.count { it != null } >= max(1, (photos.size + 1) / 2) }
-        .map { Person(it.toList(), changes(it.toList())) }
+    val present = tracks.filter { track -> track.count { it != null } >= max(1, (photos.size + 1) / 2) }.map { it.toList() }
+    return present.map { track ->
+        Person(track, changes(track), track.mapIndexed { photo, face -> face?.closeUp ?: guess(track, present - setOf(track), photo) })
+    }
+}
+
+/** Where the person of [track] should be in [photo], if they moved like the [others] since the closest photo that shows them. */
+private fun guess(track: List<Face?>, others: List<List<Face?>>, photo: Int): Box? {
+    for (from in track.indices.filter { track[it] != null }.sortedBy { abs(it - photo) }) {
+        val seen = others.mapNotNull { other -> other[from]?.let { a -> other[photo]?.let { b -> a.closeUp to b.closeUp } } }
+        if (seen.isEmpty()) continue
+        val zoom = seen.map { (a, b) -> b.width / a.width }.average().toFloat()
+        val place = track[from]!!.closeUp
+        val x = seen.map { (a, b) -> b.center.x + (place.center.x - a.center.x) * zoom }.average().toFloat()
+        val y = seen.map { (a, b) -> b.center.y + (place.center.y - a.center.y) * zoom }.average().toFloat()
+        val half = place.width * zoom / 2
+        // Fully out of the photo: they left the frame.
+        return Box(max(0f, x - half), max(0f, y - half), min(1f, x + half), min(1f, y + half)).takeIf { it.width > half && it.height > half }
+    }
+    return null
 }
 
 /** Two photos of an unchanged face differ by less than 0.1, closed eyes by more than 0.2. */

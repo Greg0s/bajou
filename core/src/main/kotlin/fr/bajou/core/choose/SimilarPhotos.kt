@@ -23,6 +23,12 @@ interface PhotoReader {
 
     /** Faces of a photo, left to right. Empty when it cannot be read. */
     suspend fun faces(photo: MediaItem): List<Face>
+
+    /** Sees nothing, for tests about something else. */
+    object None : PhotoReader {
+        override suspend fun prints(photos: List<MediaItem>) = emptyMap<MediaKey, Thumbprint>()
+        override suspend fun faces(photo: MediaItem) = emptyList<Face>()
+    }
 }
 
 /** Series still to choose from, latest first. While [searching], more may come. */

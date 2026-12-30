@@ -66,6 +66,10 @@ The thresholds lean the same way: when in doubt, a face is shown.
 2. `CompressionEngine.compress()` writes a lighter version into a separate file, reads it back and compares it with what was expected. It only reads the original.
 3. Anything unusual ends in a `SkippedException` with a reason. A file left alone is always better than a damaged one.
 
+4. `CompressionJob` runs a plan file after file in the application's scope, and `CompressionService` keeps the app alive meanwhile. Anything that compresses on its own, routines included, must go through this job: two runs at once could touch the same file.
+5. `MediaReplacer` first copies the original into the system trash and reads the copy back, then rewrites the file in place and reads it back too. A note on disk covers the rewriting: after a crash, the original is put back at the next start.
+6. `CompressionStore` remembers the files already handled, which are never offered again, and the person's presets.
+
 Photos: the main picture is encoded again, every other byte is copied (`JpegContainer`). What the person asks to remove is blanked in place, so that no offset inside the file moves. Videos: Media3 with the phone's hardware encoder; the sound is copied unless asked otherwise. The thresholds of `QualityLevel` come from measurements on a Pixel 9, do not change them without new ones.
 
 ## Tests

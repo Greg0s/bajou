@@ -6,7 +6,26 @@ import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Shader
+import fr.bajou.core.compress.CompressionEngine
+import fr.bajou.core.compress.CompressionJob
+import fr.bajou.core.compress.CompressionStore
+import fr.bajou.core.compress.OriginalReplacer
+import fr.bajou.core.media.MediaLibrary
+import fr.bajou.core.media.StorageSpace
+import fr.bajou.core.testing.FakeCompressionEngine
+import fr.bajou.core.testing.FakeCompressionStore
+import fr.bajou.core.testing.FakeOriginalReplacer
+import fr.bajou.core.testing.FakeWallStore
+import fr.bajou.core.triage.DecisionStore
+import fr.bajou.core.triage.WallStore
 import fr.bajou.data.MediaImages
+import fr.bajou.data.MediaRequests
+import fr.bajou.data.compress.CompressionPreview
+import fr.bajou.data.compress.Preview
+import java.nio.file.Files
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 /** Drawn pictures: no personal photo in the repository, and the same pixels on every run. */
 val drawnImages = MediaImages { item, side ->
@@ -16,4 +35,17 @@ val drawnImages = MediaImages { item, side ->
         val colors = intArrayOf(Color.HSVToColor(floatArrayOf(hue, 0.35f, 0.95f)), Color.HSVToColor(floatArrayOf((hue + 50) % 360, 0.6f, 0.55f)))
         Canvas(bitmap).drawPaint(Paint().apply { shader = LinearGradient(0f, 0f, 0f, height.toFloat(), colors, null, Shader.TileMode.CLAMP) })
     }
+}
+
+/** The whole app on fakes. */
+fun testServices(
+    library: MediaLibrary, decisions: DecisionStore, requests: MediaRequests, compressed: CompressionStore = FakeCompressionStore(),
+    engine: CompressionEngine = FakeCompressionEngine(), replacer: OriginalReplacer = FakeOriginalReplacer(),
+    walls: WallStore = FakeWallStore(),
+): Services {
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val folder = Files.createTempDirectory("compression").toFile()
+    val preview = CompressionPreview { item, _ -> drawnImages.load(item, 800)!!.let { Preview(it, it, item.sizeBytes / 4) } }
+    val compression = Compression(compressed, CompressionJob(engine, replacer, compressed, { folder }, scope), replacer, preview, hasAv1 = true) {}
+    return Services(library, decisions, walls, { StorageSpace(104_000_000_000, 128_000_000_000) }, drawnImages, requests, compression, scope)
 }

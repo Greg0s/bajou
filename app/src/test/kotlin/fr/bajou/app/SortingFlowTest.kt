@@ -86,7 +86,7 @@ class SortingFlowTest {
             }
             override fun edit(items: List<MediaItem>) = error("Sorting never edits a file")
         }
-        val services = Services(library, store, walls, { StorageSpace(104_000_000_000, 128_000_000_000) }, drawnImages, requests)
+        val services = testServices(library, store, requests, walls = walls)
         CompositionLocalProvider(LocalActivityResultRegistryOwner provides system) { AppTheme { Navigation(services, false) {} } }
     }
     private val darkIcons get() = WindowCompat.getInsetsController(compose.activity.window, compose.activity.window.decorView).isAppearanceLightStatusBars

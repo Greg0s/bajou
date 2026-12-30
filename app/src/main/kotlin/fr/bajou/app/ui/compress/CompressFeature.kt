@@ -1,0 +1,89 @@
+package fr.bajou.app.ui.compress
+
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation3.runtime.NavKey
+import fr.bajou.app.R
+import fr.bajou.app.Services
+import fr.bajou.app.ui.AfterSorting
+import fr.bajou.app.ui.BlurredRoom
+import fr.bajou.app.ui.EveningTheme
+import fr.bajou.app.ui.Feature
+import fr.bajou.app.ui.Loading
+import fr.bajou.app.ui.formatSize
+import fr.bajou.app.ui.rememberSystemQuestion
+import fr.bajou.core.compress.CompressionSettings
+import fr.bajou.core.media.MediaKind
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+
+/** [ids] limits the work to some files. Null means the whole phone. */
+@Serializable data class CompressRoute(val ids: List<Long>? = null) : NavKey
+
+/** [draft] shows the setting of the pro mode, for one kind of file. Otherwise the person compares the presets. */
+@Serializable data class EffectRoute(val draft: Boolean, val video: Boolean = false) : NavKey
+@Serializable data object ProRoute : NavKey
+
+fun compress(services: Services) = Feature(
+    label = R.string.compress,
+    icon = R.drawable.ic_shrink,
+    route = CompressRoute(),
+    left = compressionGain(services),
+    describe = { gain -> if (gain == 0L) stringResource(R.string.compress_tile_done) else stringResource(R.string.compress_tile_gain, formatSize(gain)) },
+    afterSorting = AfterSorting(R.string.compress_kept_files) { CompressRoute(it) },
+) { navigator ->
+    val compression = services.compression
+    entry<CompressRoute> { route ->
+        val model = viewModel { CompressViewModel(services, route.ids?.toSet()) }
+        val work by model.work.collectAsStateWithLifecycle()
+        val choice by model.choice.collectAsStateWithLifecycle()
+        val room by model.room.collectAsStateWithLifecycle()
+        val kept by model.keptBytes.collectAsStateWithLifecycle()
+        val ask = rememberSystemQuestion(model::answered)
+        // Several questions follow each other when there are more files than Android accepts at once.
+        LaunchedEffect(model) { model.questions.collect { ask(services.requests.edit(it)) } }
+        EveningTheme {
+            val progress = work
+            if (progress == null) CompressScreen(
+                choice, kept, compression.hasAv1, onChoose = model::choose, onDelete = model::delete, onFree = model::free, onBack = navigator::back,
+                onEffect = { navigator.open(EffectRoute(draft = false)) },
+                onPro = {
+                    compression.draft.value = choice?.chosen?.preset?.settings ?: CompressionSettings.Optimal
+                    navigator.open(ProRoute)
+                },
+                onStart = model::start,
+            )
+            else if (progress.running) WorkingScreen(progress, onStop = model::stop, onBack = navigator::back)
+            else room?.let { (state, wall) ->
+                ResultScreen(progress, kept, state, wall, onFree = model::free, onContinue = model::closeResult, onDone = { model.closeResult(); navigator.back() })
+            } ?: BlurredRoom { Loading() }
+        }
+    }
+    entry<EffectRoute> { route ->
+        val model = viewModel { EffectViewModel(services, route) }
+        val state by model.state.collectAsStateWithLifecycle()
+        EveningTheme {
+            EffectScreen(
+                state, keepLabel = if (route.draft) R.string.effect_back else R.string.effect_keep, model::pick, model::other, onBack = navigator::back,
+                onKeep = { model.keep(); navigator.back() },
+            )
+        }
+    }
+    entry<ProRoute> {
+        val model = viewModel { ProViewModel(services) }
+        val draft by compression.draft.collectAsStateWithLifecycle()
+        val samples by model.samples.collectAsStateWithLifecycle()
+        val scope = rememberCoroutineScope()
+        EveningTheme {
+            ProScreen(
+                draft ?: CompressionSettings.Optimal, samples, compression.hasAv1, onChange = { compression.draft.value = it }, onBack = navigator::back,
+                onSee = { kind -> navigator.open(EffectRoute(draft = true, video = kind == MediaKind.Video)) },
+                onSave = { name -> scope.launch { model.save(name); navigator.back() } },
+            )
+        }
+    }
+}

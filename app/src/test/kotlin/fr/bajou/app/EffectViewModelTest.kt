@@ -48,7 +48,7 @@ class EffectViewModelTest {
     @Test fun aLongSearchSaysSo() = runBlocking {
         val answer = CompletableDeferred<Unit>().also { engine.held[2] = it }
         val model = model(1.minutes)
-        withTimeout(10_000) {
+        withTimeout(PATIENCE) {
             model.state.first { it.result == Result.Searching }
             answer.complete(Unit)
             assertEquals(3L, model.state.first { it.result is Result.Ready }.item?.id)
@@ -57,7 +57,7 @@ class EffectViewModelTest {
 
     @Test fun theSearchStopsAndCanGoOn() = runBlocking {
         val model = model(Duration.ZERO)
-        withTimeout(10_000) {
+        withTimeout(PATIENCE) {
             assertTrue(model.state.first { it.result == Result.NothingYet }.canChange)
             model.other()
             model.state.first { it.result == Result.NothingYet }

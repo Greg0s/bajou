@@ -59,7 +59,7 @@ class ChooseFlowTest {
 
     private fun tap(text: String) = compose.onNodeWithText(text).performClick()
     private fun choice(number: Int) = compose.onNodeWithContentDescription("Photo $number")
-    private fun waitFor(text: String) = compose.waitUntil(20_000) { compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty() }
+    private fun waitFor(text: String) = compose.waitUntil(PATIENCE) { compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty() }
     private fun verdicts(series: DrawnSeries) = series.photos.map { store.history.value.verdicts[it.key] }
 
     @Test fun keepsSeveralUndoesAndReviews() {
@@ -82,7 +82,7 @@ class ChooseFlowTest {
 
         tap("Annuler")
         waitFor("Garder 2, jeter 3")
-        compose.waitUntil(5_000) { verdicts(solo).all { it == null } }
+        compose.waitUntil(PATIENCE) { verdicts(solo).all { it == null } }
         choice(5).performClick()
         tap("Garder 1, jeter 4")
 
@@ -113,7 +113,7 @@ class ChooseFlowTest {
         compose.onNodeWithText("Choisir").performScrollTo().performClick()
         waitFor("Le même visage")
         choice(2).performTouchInput { longClick() }
-        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Photo 2")).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(PATIENCE) { compose.onAllNodes(hasText("Photo 2")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Photo 2").performClick()
         compose.waitForIdle()
         choice(2).assertIsOff()

@@ -44,7 +44,7 @@ class AllFeaturesTest {
         override fun trash(items: List<MediaItem>) = error("Nothing to discard here")
         override fun edit(items: List<MediaItem>) = error("Nothing to change here")
     }
-    private fun waitFor(text: String) = compose.waitUntil(5_000) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+    private fun waitFor(text: String) = compose.waitUntil(PATIENCE) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
 
     @Test fun everyTileOpensAndComesBackHome() {
         val services = testServices(library, FakeDecisionStore(), noRequest)
@@ -54,7 +54,7 @@ class AllFeaturesTest {
         for (tile in tiles.map(compose.activity::getString)) {
             waitFor("Trier les vidéos lourdes"); waitFor(tile)
             compose.onNodeWithText(tile).performScrollTo().performClick()
-            compose.waitUntil("back button after $tile", 5_000) { compose.onAllNodes(hasContentDescription("Retour")).fetchSemanticsNodes().size == 1 }
+            compose.waitUntil("back button after $tile", PATIENCE) { compose.onAllNodes(hasContentDescription("Retour")).fetchSemanticsNodes().size == 1 }
             compose.onNodeWithContentDescription("Retour").performClick()
         }
         waitFor("Trier les vidéos lourdes")

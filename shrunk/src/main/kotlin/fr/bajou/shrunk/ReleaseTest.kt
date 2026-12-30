@@ -1,6 +1,5 @@
 package fr.bajou.shrunk
 
-import android.content.Intent
 import android.media.MediaScannerConnection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -49,9 +48,10 @@ class ReleaseTest {
         device.executeShellCommand("rm -rf /sdcard/DCIM/Release /sdcard/DCIM/Camera/release-test.jpg")
     }
 
+    /** Like the icon of the app: a task left open comes back as it was. */
     private fun open() {
-        val intent = checkNotNull(context.packageManager.getLaunchIntentForPackage(APP)) { "The app is not installed" }
-        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        val answer = device.executeShellCommand("am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $APP/.MainActivity")
+        assertTrue(answer, "Error" !in answer)
     }
 
     private fun find(what: BySelector): UiObject2 =

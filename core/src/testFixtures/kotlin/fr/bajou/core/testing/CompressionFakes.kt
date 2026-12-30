@@ -12,15 +12,18 @@ import kotlinx.coroutines.flow.update
 /** Follows the contract that `RoomCompressionStore` is tested against. */
 class FakeCompressionStore : CompressionStore {
     override val handled = MutableStateFlow(emptySet<MediaKey>())
-    override val presets = MutableStateFlow(emptyList<Preset>())
+    override val effort = MutableStateFlow(PhotoEffort.Thorough)
+    private val mine = MutableStateFlow(emptyList<Preset>())
+    override val presets = combine(mine, effort) { mine, effort -> (Preset.builtIn + mine).map { it.with(effort) } }
     private val choice = MutableStateFlow(Preset.Optimal.id)
     private var nextId = 1L
 
     override suspend fun markHandled(key: MediaKey) = handled.update { it + key }
     override suspend fun savePreset(name: String, settings: CompressionSettings): Long =
-        nextId++.also { id -> presets.update { it + Preset(id, name, settings) } }
-    override suspend fun deletePreset(id: Long) = presets.update { all -> all.filter { it.id != id } }
-    override val chosen = combine(presets, choice) { mine, id -> (Preset.builtIn + mine).firstOrNull { it.id == id } ?: Preset.Optimal }
+        nextId++.also { id -> mine.update { it + Preset(id, name, settings) } }
+    override suspend fun deletePreset(id: Long) = mine.update { all -> all.filter { it.id != id } }
+    override suspend fun setEffort(effort: PhotoEffort) { this.effort.value = effort }
+    override val chosen = combine(presets, choice) { all, id -> all.firstOrNull { it.id == id } ?: all.first() }
     override suspend fun choose(id: Long) { choice.value = id }
 }
 

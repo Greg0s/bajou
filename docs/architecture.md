@@ -89,9 +89,11 @@ The thresholds lean the same way: when in doubt, a face is shown.
 
 4. `CompressionJob` runs a plan file after file in the application's scope, and `CompressionService` keeps the app alive meanwhile. Anything that compresses on its own, routines included, must go through this job: two runs at once could touch the same file.
 5. `MediaReplacer` first copies the original into the system trash and reads the copy back, then rewrites the file in place and reads it back too. A note on disk covers the rewriting: after a crash, the original is put back at the next start.
-6. `CompressionStore` remembers the files already handled, which are never offered again, and the person's presets.
+6. `CompressionStore` remembers the files already handled, which are never offered again, the person's presets, and how long the phone may work on a photo (`PhotoEffort`), which applies to every preset.
 
 Photos: the main picture is encoded again, every other byte is copied (`JpegContainer`). What the person asks to remove is blanked in place, so that no offset inside the file moves. Videos: Media3 with the phone's hardware encoder; the sound is copied unless asked otherwise. The thresholds of `QualityLevel` come from measurements on a Pixel 9, do not change them without new ones.
+
+Two encoders write JPEG pictures, and the person chooses: the phone's own (`PhotoEffort.Fast`), or mozjpeg (`Thorough`), lighter and slower for the same quality. Each one has its own quality scale and its own thresholds (`JpegEncoder.fidelity`).
 
 ## Dates and places
 
@@ -145,6 +147,7 @@ With `MANAGE_MEDIA` on, Android also stops confirming the other requests of the 
 - **No dependency injection library**: `Services` is one small class. Reconsider Hilt when many scopes appear.
 - **No image library**: thumbnails come from Android, and `MediaImages` is easy to replace.
 - **Faces without a library**: ML Kit sends usage data to Google and ONNX Runtime asks for internet access, both against the privacy rule. The network is small enough for plain Kotlin, tested against the original's answers. `third_party/yunet` holds its license and the conversion script.
+- **mozjpeg already built**: its compiled files are in `data/src/main/jniLibs`, so that nobody needs the NDK. `third_party/mozjpeg` holds its license, the only C file of the app and the script that rebuilds everything from the published sources. It was preferred to jpegli, measured on the same photos with less gain. AVIF gained no more than mozjpeg, and opens in fewer places.
 - **No WorkManager**: routines use Android's `JobScheduler` and `AlarmManager` directly. WorkManager adds the network state permission, which the privacy rule refuses.
 - **Haze** blurs the room behind the glass panes.
 - **Look**: colors, glass and type live in `ui/Theme.kt`, the room in `ui/Room.kt`, texts and the name in `strings.xml`, pictures in `drawable-nodpi`. Font licenses are in `third_party/fonts`.

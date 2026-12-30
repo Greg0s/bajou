@@ -51,7 +51,7 @@ fun compress(services: Services) = Feature(
         EveningTheme {
             val stage: (CompressionProgress?) -> Int = { if (it == null) 0 else if (it.running) 1 else 2 }
             Scenes(work, key = stage) { progress -> if (progress == null) CompressScreen(
-                choice, kept, compression.hasAv1, onChoose = model::choose, onDelete = model::delete, onFree = model::free, onBack = navigator::back,
+                choice, kept, compression.hasAv1, onChoose = model::choose, onEffort = model::work, onDelete = model::delete, onFree = model::free, onBack = navigator::back,
                 onEffect = { navigator.open(EffectRoute(draft = false)) },
                 onPro = {
                     compression.draft.value = choice?.chosen?.preset?.settings ?: CompressionSettings.Optimal

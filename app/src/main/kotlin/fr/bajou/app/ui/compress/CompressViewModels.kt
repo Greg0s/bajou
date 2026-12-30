@@ -7,6 +7,7 @@ import fr.bajou.app.Services
 import fr.bajou.core.compress.CompressionPlan
 import fr.bajou.core.compress.CompressionSettings
 import fr.bajou.core.compress.ExpectedLoss
+import fr.bajou.core.compress.PhotoEffort
 import fr.bajou.core.compress.Preset
 import fr.bajou.core.compress.SkipReason
 import fr.bajou.core.compress.SkippedException
@@ -61,9 +62,9 @@ class CompressViewModel(services: Services, private val ids: Set<Long>?) : ViewM
     val work = compression.job.state
 
     /** Null while the library is being read. */
-    val choice = combine(candidates(services), compression.store.presets, compression.store.chosen) { all, mine, chosen ->
+    val choice = combine(candidates(services), compression.store.presets, compression.store.chosen) { all, presets, chosen ->
         val items = if (ids == null) all else all.filter { it.id in ids }
-        val choices = (Preset.builtIn + mine).map { PresetChoice(it, plan(items, it.settings, emptySet())) }
+        val choices = presets.map { PresetChoice(it, plan(items, it.settings, emptySet())) }
         val worth = choices.flatMapTo(HashSet()) { it.plan.items }
         ChoiceState(choices, choices.firstOrNull { it.preset.id == chosen.id } ?: choices.first(), worth.sumOf { it.sizeBytes })
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -88,6 +89,7 @@ class CompressViewModel(services: Services, private val ids: Set<Long>?) : ViewM
     }
 
     fun choose(preset: Preset) { viewModelScope.launch { compression.store.choose(preset.id) } }
+    fun work(effort: PhotoEffort) { viewModelScope.launch { compression.store.setEffort(effort) } }
     fun delete(preset: Preset) { viewModelScope.launch { compression.store.deletePreset(preset.id) } }
     fun stop() { viewModelScope.launch { compression.job.stop() } }
     fun closeResult() = compression.job.clear()
@@ -165,7 +167,7 @@ class EffectViewModel(
         viewModelScope.launch {
             files = candidates(services).first()
             val draft = compression.draft.value.takeIf { route.draft }?.let { Preset(0, null, it) }
-            val presets = if (draft != null) listOf(draft) else Preset.builtIn + compression.store.presets.first()
+            val presets = if (draft != null) listOf(draft) else compression.store.presets.first()
             state.value = EffectState(presets = presets)
             show(draft ?: compression.store.chosen.first(), next = false)
         }

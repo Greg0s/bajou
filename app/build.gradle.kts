@@ -16,6 +16,8 @@ android {
         versionCode = 5
         versionName = "0.3.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // mozjpeg is built for these. No phone with Android 12 needs another one.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
     signingConfigs {
         // Worthless test key, shared so that each new build installs over the previous one.

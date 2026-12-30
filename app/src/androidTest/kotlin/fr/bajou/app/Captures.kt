@@ -7,7 +7,8 @@ import org.junit.rules.ExternalResource
 
 /**
  * Keeps screenshots, with a small copy that CI prints in the job log.
- * They are written once the test is over: Android would list them as new photos to sort.
+ * Android must not list them as new photos to sort: they are written once the test is over, in a folder it is told to skip
+ * so that the next test does not find them either.
  */
 class Captures : ExternalResource() {
     private val shots = LinkedHashMap<String, Bitmap>()
@@ -19,6 +20,7 @@ class Captures : ExternalResource() {
     override fun after() {
         val folder = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File) ?: return
         folder.mkdirs()
+        File(folder, ".nomedia").createNewFile()
         for ((name, shot) in shots) {
             File(folder, "$name.png").outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) }
             val small = Bitmap.createScaledBitmap(shot, 400, 400 * shot.height / shot.width, true)

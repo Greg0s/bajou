@@ -70,11 +70,20 @@ class TrashTest {
         }
     }
 
+    /** Every photo Android knows about, whoever put it there. */
+    private fun allPhotos(): List<String> {
+        val columns = arrayOf(MediaStore.MediaColumns.RELATIVE_PATH, MediaStore.MediaColumns.DISPLAY_NAME)
+        return context.contentResolver.query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, columns, null, null, null)!!.use { c ->
+            buildList { while (c.moveToNext()) add(c.getString(0) + c.getString(1)) }
+        }
+    }
+
     private fun waitFor(text: String) = screen.waitUntilAtLeastOneExists(hasText(text, substring = true), 20_000)
     private fun tap(text: String) { waitFor(text); screen.onNodeWithText(text, substring = true).performClick() }
     private fun answerSystem(button: String) = checkNotNull(device.wait(Until.findObject(By.res("android:id/$button")), 20_000)) { "No system question" }.click()
 
     @Test fun nothingLeavesWithoutTheSystemConfirmation() {
+        assertEquals("photos left by another test", emptyList<String>(), allPhotos())
         addPhoto("trash-test-1.jpg")
         addPhoto("trash-test-2.jpg")
         ActivityScenario.launch(MainActivity::class.java).use {

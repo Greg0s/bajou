@@ -28,5 +28,12 @@ fun addMedia(asset: String, kind: MediaKind, folder: String = if (kind == MediaK
         put(MediaStore.MediaColumns.RELATIVE_PATH, folder)
     })!!
     resolver.openOutputStream(uri)!!.use { it.write(bytes) }
+    // Android reads the size and the duration of the file a moment after it is written.
+    fun indexedSize() = resolver.query(uri, arrayOf(MediaStore.MediaColumns.SIZE), null, null, null)!!.use { if (it.moveToFirst()) it.getLong(0) else 0L }
+    val end = System.currentTimeMillis() + 10_000
+    while (indexedSize() != bytes.size.toLong()) {
+        check(System.currentTimeMillis() < end) { "$name was never indexed: ${indexedSize()} of ${bytes.size} bytes" }
+        Thread.sleep(20)
+    }
     return MediaItem(ContentUris.parseId(uri), name, kind, bytes.size.toLong(), Instant.EPOCH, Instant.EPOCH, folder)
 }

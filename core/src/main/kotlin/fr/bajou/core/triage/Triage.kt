@@ -34,14 +34,14 @@ class Triage(
 
     /**
      * Call once Android has answered a trash request. The library is read again instead of trusting the answer:
-     * only the decisions of files that really left are dropped. Returns how many left.
+     * only the decisions of files that really left are dropped. Returns the ones that left.
      */
-    suspend fun settleTrashed(requested: Set<MediaKey>): Int = writes.withLock {
+    suspend fun settleTrashed(requested: Set<MediaKey>): Set<MediaKey> = writes.withLock {
         val gone = requested - library.stillPresent(requested)
         // The list must lose the files before their decisions go, or they would come back as files to sort.
         library.refresh()
         withTimeoutOrNull(5_000) { library.items.first { items -> items.none { it.key in gone } } }
         store.forget(gone)
-        gone.size
+        gone
     }
 }

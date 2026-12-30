@@ -32,9 +32,11 @@ import fr.bajou.app.ui.dates.LocalMapWork
 import fr.bajou.core.details.SkipReason
 import fr.bajou.core.map.GeoPoint
 import fr.bajou.core.media.MediaItem
+import fr.bajou.core.media.StorageSpace
 import fr.bajou.core.testing.FakeDecisionStore
 import fr.bajou.core.testing.FakeDetails
 import fr.bajou.core.testing.FakeMediaLibrary
+import fr.bajou.core.testing.FakeWallStore
 import fr.bajou.core.testing.photo
 import fr.bajou.data.MediaRequests
 import kotlinx.coroutines.Dispatchers
@@ -81,7 +83,7 @@ class DatesFlowTest {
                 return PendingIntent.getActivity(compose.activity, 0, Intent(), PendingIntent.FLAG_IMMUTABLE).intentSender
             }
         }
-        val services = Services(FakeMediaLibrary(*all.toTypedArray()), FakeDecisionStore(), drawnImages, requests, DetailsTools(details, details))
+        val services = Services(FakeMediaLibrary(*all.toTypedArray()), FakeDecisionStore(), FakeWallStore(), { StorageSpace(104_000_000_000, 128_000_000_000) }, drawnImages, requests, DetailsTools(details, details))
         compose.setContent {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides system, LocalMapWork provides Dispatchers.Unconfined) {
                 AppTheme { Navigation(services, false) {} }

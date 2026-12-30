@@ -56,7 +56,7 @@ class TriageTest {
     @Test fun `only files that really left are settled`() = runTest {
         triage.decide(a, Verdict.Discard); triage.decide(b, Verdict.Discard)
         library.remove(a)
-        assertEquals(1, triage.settleTrashed(setOf(a.key, b.key)))
+        assertEquals(1, triage.settleTrashed(setOf(a.key, b.key)).size)
         assertEquals(listOf(b), state().toDiscard)
         assertEquals(listOf(august), state().sortedMonths)
         library.add(a)
@@ -67,7 +67,7 @@ class TriageTest {
         triage.decide(a, Verdict.Discard); triage.decide(b, Verdict.Keep)
         library.announces = false
         library.remove(a)
-        assertEquals(1, triage.settleTrashed(setOf(a.key)))
+        assertEquals(1, triage.settleTrashed(setOf(a.key)).size)
         assertEquals(emptyList<Lot>(), state().lots)
         assertEquals(1, state().itemCount)
     }

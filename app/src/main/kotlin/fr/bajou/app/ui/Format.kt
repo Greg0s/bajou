@@ -22,6 +22,9 @@ fun formatSize(bytes: Long): String = when {
     else -> "%.0f${NBSP}ko".format(french, bytes / 1e3)
 }
 
+/** "118": the unit is said once for both figures of a pair. */
+fun formatGigabytes(bytes: Long): String = "%.0f".format(french, bytes / 1e9)
+
 fun formatMonth(month: YearMonth): String = month.format(DateTimeFormatter.ofPattern("LLLL yyyy", french))
 
 /** "d’août 2026", "de juin 2026". */

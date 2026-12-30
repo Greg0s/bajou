@@ -30,6 +30,13 @@
         <item quantity="other">%1$s mois déjà triés</item>
     </plurals>
     <string name="tile_counting">Je regarde…</string>
+    <string name="home_total">%1$s, %2$s</string>
+    <string name="home_nothing_to_do">Rien à faire pour l’instant.</string>
+    <plurals name="home_arrived">
+        <item quantity="one">%1$s élément est arrivé. Tout le reste est toujours rangé.</item>
+        <item quantity="other">%1$s éléments sont arrivés. Tout le reste est toujours rangé.</item>
+    </plurals>
+    <string name="home_space">%1$s sur %2$s Go</string>
     <string name="home_all_sorted">Tout est trié</string>
     <string name="home_empty">Aucune photo ni vidéo sur ce téléphone.</string>
     <string name="home_partial">Tu as donné accès à une partie de tes photos seulement. Les autres n’apparaissent pas ici.</string>
@@ -39,6 +46,7 @@
         <item quantity="other">Vérifier %1$s éléments à jeter</item>
     </plurals>
 
+    <string name="lots_title">Trier</string>
     <string name="lot_heavy_videos">Vidéos lourdes</string>
     <string name="lot_screenshots">Captures d’écran</string>
     <string name="sort_heavy_videos">Trier les vidéos lourdes</string>
@@ -47,12 +55,20 @@
     <string name="sort_month">Trier les photos %1$s</string>
     <string name="lot_detail">%1$s, %2$s</string>
 
+    <plurals name="sort_left">
+        <item quantity="one">Encore %1$s élément</item>
+        <item quantity="other">Encore %1$s éléments</item>
+    </plurals>
+    <string name="sort_undo_last">Revoir le dernier</string>
     <string name="sort_position">%1$d sur %2$d</string>
     <string name="sort_play">Lire la vidéo</string>
     <string name="sort_no_player">Aucune application ne peut lire cette vidéo.</string>
     <string name="sort_photo_description">Photo du %1$s</string>
     <string name="sort_video_description">Vidéo du %1$s</string>
     <string name="sort_finished">C’est trié</string>
+    <string name="sort_month_finished">%1$s est rangé</string>
+    <string name="sort_book">Un livre de plus sur l’étagère.</string>
+    <string name="sort_light">Tout l’ancien est trié : la pièce s’allume.</string>
     <plurals name="sort_kept">
         <item quantity="one">%1$s élément gardé</item>
         <item quantity="other">%1$s éléments gardés</item>
@@ -75,4 +91,12 @@
         <item quantity="one">%1$s élément est dans la corbeille. Tu peux le récupérer pendant 30 jours.</item>
         <item quantity="other">%1$s éléments sont dans la corbeille. Tu peux les récupérer pendant 30 jours.</item>
     </plurals>
+    <string name="review_trashed_size">%1$s à la corbeille</string>
+
+    <string name="wall_open">Photos du mur</string>
+    <string name="wall_hang">Accrocher une photo au mur</string>
+    <string name="wall_title">Ton mur</string>
+    <string name="wall_choose">Choisis des photos pour ton mur</string>
+    <string name="wall_help">Trois cadres au plus. Une photo de plus remplace la plus ancienne.</string>
+    <string name="wall_empty">Garde d’abord quelques photos en triant.</string>
 </resources>

@@ -3,9 +3,11 @@ package fr.bajou.app
 import fr.bajou.app.ui.ReviewViewModel
 import fr.bajou.core.testing.FakeDecisionStore
 import fr.bajou.core.testing.FakeMediaLibrary
+import fr.bajou.core.testing.FakeWallStore
 import fr.bajou.core.testing.photo
 import fr.bajou.core.triage.Triage
 import fr.bajou.core.triage.Verdict
+import fr.bajou.core.triage.Wall
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -32,7 +34,7 @@ class ReviewViewModelTest {
     private fun review(test: suspend (ReviewViewModel) -> Unit) = runBlocking {
         for (item in listOf(a, b)) store.decide(item.key, Verdict.Discard, null)
         store.decide(c.key, Verdict.Keep, null)
-        val model = ReviewViewModel(Triage(library, store))
+        val model = Triage(library, store).let { ReviewViewModel(it, Wall(library, store, FakeWallStore())) }
         withTimeout(5_000) { model.state.first { it?.rows?.size == 2 }; test(model) }
     }
 
@@ -42,6 +44,7 @@ class ReviewViewModelTest {
         model.trashAnswered()
         val after = model.state.first { it!!.trashed > 0 && it.rows.size == 1 }!!
         assertEquals(1, after.trashed)
+        assertEquals(a.sizeBytes, after.trashedBytes)
         assertEquals(listOf(b), after.toDiscard)
         assertFalse(after.done)
     }
@@ -51,6 +54,12 @@ class ReviewViewModelTest {
         model.trashAnswered()
         assertEquals(2, model.state.first()!!.toDiscard.size)
         assertEquals(Verdict.Discard, store.history.value.verdicts[a.key])
+    }
+
+    @Test fun theWallIsOfferedOnlyWhenAKeptPhotoCanHang() = review { model ->
+        assertTrue(model.state.value!!.canHang)
+        library.remove(c)
+        model.state.first { !it!!.canHang }
     }
 
     @Test fun aFileTakenBackIsNotSentToTheTrash() = review { model ->

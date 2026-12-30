@@ -25,6 +25,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.core.app.ActivityOptionsCompat
+import androidx.core.view.WindowCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.bajou.app.ui.AppTheme
 import fr.bajou.app.ui.LocalMediaImages
@@ -34,13 +35,16 @@ import fr.bajou.app.ui.SortScreen
 import fr.bajou.app.ui.SortViewModel
 import fr.bajou.app.ui.dates.DetailsTools
 import fr.bajou.core.media.MediaItem
+import fr.bajou.core.media.StorageSpace
 import fr.bajou.core.testing.FakeDecisionStore
 import fr.bajou.core.testing.FakeDetails
 import fr.bajou.core.testing.FakeMediaLibrary
+import fr.bajou.core.testing.FakeWallStore
 import fr.bajou.core.testing.photo
 import fr.bajou.core.triage.LotId
 import fr.bajou.core.triage.Triage
 import fr.bajou.core.triage.Verdict
+import fr.bajou.core.triage.Wall
 import fr.bajou.data.MediaRequests
 import java.time.YearMonth
 import org.junit.Assert.assertEquals
@@ -62,6 +66,7 @@ class SortingFlowTest {
     private val third = photo(1, "2026-08-01")
     private val library = FakeMediaLibrary(third, first, second)
     private val store = FakeDecisionStore()
+    private val walls = FakeWallStore()
     private val verdicts get() = store.history.value.verdicts
 
     /** Answers for the system trash: the files leave the library, as if the person had accepted. */
@@ -83,12 +88,15 @@ class SortingFlowTest {
             }
             override fun edit(items: List<MediaItem>) = error("Sorting never edits a file")
         }
-        val services = Services(library, store, drawnImages, requests, FakeDetails(listOf(first, second, third)).let { DetailsTools(it, it) })
+        val details = FakeDetails(listOf(first, second, third)).let { DetailsTools(it, it) }
+        val services = Services(library, store, walls, { StorageSpace(104_000_000_000, 128_000_000_000) }, drawnImages, requests, details)
         CompositionLocalProvider(LocalActivityResultRegistryOwner provides system) { AppTheme { Navigation(services, false) {} } }
     }
+    private val darkIcons get() = WindowCompat.getInsetsController(compose.activity.window, compose.activity.window.decorView).isAppearanceLightStatusBars
     private fun tap(text: String) = compose.onNodeWithText(text).performClick()
     private fun picture(day: Int) = compose.onNodeWithContentDescription("Photo du $day août 2026")
-    private fun waitFor(text: String) = compose.waitUntil(5_000) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+    private fun waitFor(vararg anyOf: String) =
+        compose.waitUntil(5_000) { anyOf.any { compose.onAllNodes(hasText(it)).fetchSemanticsNodes().isNotEmpty() } }
 
     @Test fun sortUndoAndReview() {
         start()
@@ -101,7 +109,7 @@ class SortingFlowTest {
         tap("Annuler"); waitFor("2 sur 3")
         assertEquals(mapOf(first.key to Verdict.Discard), verdicts)
         tap("Jeter"); waitFor("3 sur 3")
-        tap("Garder"); waitFor("C’est trié")
+        tap("Garder"); waitFor("Août 2026 est rangé")
         tap("Vérifier avant de jeter")
         waitFor("Mettre 2 éléments à la corbeille")
         compose.onAllNodes(hasStateDescription("Jeter"))[0].performClick()
@@ -109,7 +117,7 @@ class SortingFlowTest {
         assertEquals("taken back from the review", Verdict.Keep, verdicts[first.key])
         compose.onNodeWithContentDescription("Retour").performClick()
         waitFor("Vérifier 1 élément à jeter")
-        compose.onNodeWithText("1 mois déjà trié").assertExists()
+        tap("Trier"); waitFor("1 mois déjà trié")
     }
 
     @Test fun homeIsCalmOnceTheTrashIsConfirmed() {
@@ -119,23 +127,47 @@ class SortingFlowTest {
         waitFor("1 sur 3")
         tap("Jeter"); waitFor("2 sur 3")
         tap("Garder"); waitFor("3 sur 3")
-        tap("Garder"); waitFor("C’est trié")
+        tap("Garder"); waitFor("Août 2026 est rangé")
+        assertEquals("light icons on the dark room", false, darkIcons)
         tap("Vérifier avant de jeter"); waitFor("Mettre 1 élément à la corbeille")
+        compose.waitForIdle()
+        assertEquals("dark icons on the light list", true, darkIcons)
         tap("Mettre 1 élément à la corbeille")
         waitFor("1 élément est dans la corbeille. Tu peux le récupérer pendant 30 jours.")
+        compose.waitForIdle()
+        assertEquals("light icons again, on the same screen", false, darkIcons)
         assertEquals(listOf(first), requested)
         tap("Terminer")
         waitFor("Tout est trié")
+        compose.onNodeWithText("104 sur 128\u00A0Go").assertExists()
+    }
+
+    @Test fun aKeptPhotoCanHangOnTheWall() {
+        start()
+        waitFor("Trier les photos d’août 2026")
+        tap("Trier les photos d’août 2026")
+        waitFor("1 sur 3")
+        tap("Garder"); waitFor("2 sur 3")
+        tap("Garder"); waitFor("3 sur 3")
+        tap("Garder"); waitFor("Un livre de plus sur l’étagère.", "Tout l’ancien est trié : la pièce s’allume.")
+        tap("Accrocher une photo au mur"); waitFor("Choisis des photos pour ton mur")
+        picture(10).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(second.key), walls.hung.value)
+        picture(10).performClick()
+        compose.waitForIdle()
+        assertEquals(emptyList<Any>(), walls.hung.value)
+        tap("Terminer"); waitFor("Tout est bon.")
     }
 
     @Test fun aFeatureCanKeepTheFileAndOfferTheNextStep() {
         var opened: List<Long>? = null
-        val screens = SortViewModel(Triage(library, store), LotId.Month(YearMonth.of(2026, 8)))
+        val screens = SortViewModel(Triage(library, store), Wall(library, store, walls), LotId.Month(YearMonth.of(2026, 8)))
         compose.setContent {
             CompositionLocalProvider(LocalMediaImages provides drawnImages) {
                 val state by screens.state.collectAsState()
                 SortScreen(
-                    LotId.Month(YearMonth.of(2026, 8)), state, screens::decide, screens::undo, {}, {},
+                    LotId.Month(YearMonth.of(2026, 8)), state, screens::decide, screens::undo, {}, {}, {},
                     whileSorting = listOf { _, keep -> Button(keep) { Text("Famille") } }, next = listOf(NextStep(R.string.done) { opened = it }),
                 )
             }

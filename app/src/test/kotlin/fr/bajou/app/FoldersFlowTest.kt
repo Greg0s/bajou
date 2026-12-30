@@ -72,12 +72,12 @@ class FoldersFlowTest {
         val services = testServices(library, decisions, requests, folders = folders, mover = FakeFileMover(library))
         CompositionLocalProvider(LocalActivityResultRegistryOwner provides system) { AppTheme { Navigation(services, false) {} } }
     }
-    private fun waitFor(text: String) = compose.waitUntil(5_000) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+    private fun waitFor(text: String) = compose.waitUntil(PATIENCE) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
     private fun tap(text: String) { waitFor(text); compose.onNodeWithText(text).performClick() }
     private fun scrollAndTap(text: String) { waitFor(text); compose.onNodeWithText(text).performScrollTo().performClick() }
     private fun file(folder: String) {
         val chip = "Ranger dans $folder"
-        compose.waitUntil(5_000) { compose.onAllNodes(hasContentDescription(chip)).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(PATIENCE) { compose.onAllNodes(hasContentDescription(chip)).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription(chip).performScrollTo().performClick()
     }
 

@@ -39,6 +39,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 
+/**
+ * How long a test waits for something to happen, in milliseconds. Only a failing test waits that long:
+ * a shorter limit saves nothing and fails on a busy machine, where opening the first screen alone takes seconds.
+ */
+const val PATIENCE = 30_000L
+
 /** Drawn pictures: no personal photo in the repository, and the same pixels on every run. */
 val drawnImages = MediaImages { item, side ->
     val height = side * 3 / 4

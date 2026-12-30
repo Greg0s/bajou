@@ -1,6 +1,7 @@
 package fr.bajou.app
 
 import android.media.MediaScannerConnection
+import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import androidx.test.platform.app.InstrumentationRegistry
@@ -30,6 +31,18 @@ object SharedStorage {
         shell("cp $source /sdcard/$folder$name")
         assertTrue("$folder$name not indexed", scan("/sdcard/$folder$name"))
     }
+
+    /** Fails at once, and names the files another test left behind, for the tests that count what is on the phone. */
+    fun assertNoPhoto() = assertEquals("photos left by another test", emptyList<String>(), names())
+
+    private fun names(): List<String> {
+        val columns = arrayOf(MediaStore.MediaColumns.RELATIVE_PATH, MediaStore.MediaColumns.DISPLAY_NAME)
+        return instrumentation.targetContext.contentResolver.query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, columns, null, null, null)!!
+            .use { c -> List(c.count) { c.moveToPosition(it); c.getString(0) + c.getString(1) } }
+    }
+
+    /** Files of the shared camera folder, which other tests use too. */
+    fun deletePhotos(uris: Collection<Uri>) { for (uri in uris) shell("content delete --uri $uri") }
 
     /** Only for folders created by a test: everything in them goes. */
     fun deleteFolders(vararg folders: String) {

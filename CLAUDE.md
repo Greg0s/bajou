@@ -16,6 +16,7 @@ Android app (Kotlin, Jetpack Compose, Media3) that sorts and compresses a person
 ## Checks
 - `./gradlew :core:test` after any change in `core` (seconds).
 - `./gradlew :data:testDebugUnitTest :app:verifyRoborazziDebug` after any change in `data` or `app`. The second one runs every `app` test and compares screens with `app/src/test/screenshots`.
+- While working on one screen, `./gradlew :app:verifyRoborazziDebug --tests '*Folders*'` runs only its tests. Run everything before pushing.
 - After a wanted visual change: `./gradlew :app:recordRoborazziDebug`, look at every changed picture, commit them.
 - `./gradlew lintDebug assembleRelease` before pushing.
 - `./gradlew pixelDebugAndroidTest` needs KVM. GitHub Actions runs it on every push and prints the results in the job log.

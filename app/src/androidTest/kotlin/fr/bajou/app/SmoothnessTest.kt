@@ -3,6 +3,7 @@ package fr.bajou.app
 import android.Manifest
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.util.Log
 import android.view.FrameMetrics
@@ -19,8 +20,11 @@ import androidx.compose.ui.test.waitUntilAtLeastOneExists
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
+import androidx.test.platform.app.InstrumentationRegistry
 import java.util.concurrent.ConcurrentLinkedQueue
+import org.junit.After
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,6 +40,24 @@ class SmoothnessTest {
         Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.ACCESS_MEDIA_LOCATION,
     )
     @get:Rule(order = 1) val screen = createEmptyComposeRule()
+
+    /** The other tests run without animations, which would make this one measure a picture. */
+    @Before fun turnAnimationsOn() = animations("1")
+    @After fun turnAnimationsOff() = animations("0")
+
+    private fun animations(scale: String) {
+        val shell = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("settings put global animator_duration_scale $scale")
+        ParcelFileDescriptor.AutoCloseInputStream(shell).use { it.readBytes() }
+    }
+
+    @Test fun openingTheApp() {
+        val times = List(6) {
+            val start = SystemClock.elapsedRealtime()
+            ActivityScenario.launch(MainActivity::class.java).use { screen.waitUntilAtLeastOneExists(hasText("Routines"), 30_000) }
+            SystemClock.elapsedRealtime() - start
+        }
+        Log.i("Bajou", "opened 6 times: $times ms")
+    }
 
     private val frames = ConcurrentLinkedQueue<Double>()
 

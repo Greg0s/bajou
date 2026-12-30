@@ -12,6 +12,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import fr.bajou.app.Services
+import fr.bajou.app.ui.choose.choose
 import fr.bajou.core.media.MediaItem
 import kotlinx.coroutines.flow.Flow
 
@@ -19,7 +20,9 @@ import kotlinx.coroutines.flow.Flow
  * The features next to sorting, in the order of their tiles on the home screen.
  * Each one is a function in its own package, `fr.bajou.app.ui.<feature>`, and adds a single line here.
  */
-fun features(services: Services): List<Feature> = listOf()
+fun features(services: Services): List<Feature> = listOf(
+    choose(services),
+)
 
 /** A tile on the home screen and the screens behind it. */
 class Feature(

@@ -39,7 +39,7 @@ A feature is a tile on the home screen and the screens behind it. Several are bu
 1. `SimilarPhotos.found` groups the photos still to sort: first by time (`sittings`), then by look (`Thumbprint`, 16 × 16 colors, saved in `PrintDatabase`). Only photos taken within a minute of each other are ever read.
 2. `FaceDetector` finds the faces with YuNet, a model of 212 KB run by `YuNet.kt` in plain Kotlin.
 3. `people()` follows each person from photo to photo by place and look, and marks the faces that change. Nobody is recognized.
-4. The person chooses, and `Triage.decide()` saves the verdicts like any other.
+4. `app/ui/choose` shows the close-ups, with a face that was not found cut out where it should be. The person chooses, and `Triage.decide()` saves the verdicts like any other.
 
 The thresholds lean the same way: when in doubt, a face is shown.
 

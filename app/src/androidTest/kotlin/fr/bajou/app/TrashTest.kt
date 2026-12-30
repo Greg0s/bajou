@@ -20,8 +20,10 @@ import androidx.test.rule.GrantPermissionRule
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -64,6 +66,10 @@ class TrashTest {
     }
     private fun tap(text: String) { waitFor(text); screen.onNodeWithText(text, substring = true).performClick() }
     private fun answerSystem(button: String) = checkNotNull(device.wait(Until.findObject(By.res("android:id/$button")), 20_000)) { "No system question" }.click()
+
+    /** The screens show how many photos are on the phone. */
+    @Before fun nothingElseOnThePhone() = SharedStorage.assertNoPhoto()
+    @After fun removePhotos() = SharedStorage.deletePhotos(photos().keys)
 
     @Test fun nothingLeavesWithoutTheSystemConfirmation() {
         addPhoto("trash-test-1.jpg")

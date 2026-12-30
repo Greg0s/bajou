@@ -34,6 +34,15 @@ A feature is a tile on the home screen and the screens behind it. Several are bu
 
 `SelectableTile`, `MediaPicture`, `ScreenHeader`, `MainButton`, `BlurredRoom` and `Modifier.glass` cover most screens.
 
+## How near-identical photos are compared
+
+1. `SimilarPhotos.found` groups the photos still to sort: first by time (`sittings`), then by look (`Thumbprint`, 16 × 16 colors, saved in `PrintDatabase`). Only photos taken within a minute of each other are ever read.
+2. `FaceDetector` finds the faces with YuNet, a model of 212 KB run by `YuNet.kt` in plain Kotlin.
+3. `people()` follows each person from photo to photo by place and look, and marks the faces that change. Nobody is recognized.
+4. The person chooses, and `Triage.decide()` saves the verdicts like any other.
+
+The thresholds lean the same way: when in doubt, a face is shown.
+
 ## How compression works
 
 1. `CompressionSettings` says what the person wants: one goal (quality, weight or raw setting) and limits. `estimate()` guesses the result from the index alone.
@@ -61,5 +70,6 @@ Photos: the main picture is encoded again, every other byte is copied (`JpegCont
 - **Room 3** with the system's SQLite. Schemas are committed in `data/schemas`; any change needs a migration and its test.
 - **No dependency injection library**: `Services` is one small class. Reconsider Hilt when workers or many scopes appear.
 - **No image library**: thumbnails come from Android, and `MediaImages` is easy to replace.
+- **Faces without a library**: ML Kit sends usage data to Google and ONNX Runtime asks for internet access, both against the privacy rule. The network is small enough for plain Kotlin, tested against the original's answers. `third_party/yunet` holds its license and the conversion script.
 - **Haze** blurs the room behind the glass panes.
 - **Look**: colors, glass and type live in `ui/Theme.kt`, the room in `ui/Room.kt`, texts and the name in `strings.xml`, pictures in `drawable-nodpi`. Font licenses are in `third_party/fonts`.

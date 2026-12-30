@@ -8,15 +8,12 @@ import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
-import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import androidx.room3.Transaction
-import androidx.sqlite.driver.AndroidSQLiteDriver
 import fr.bajou.core.media.MediaKey
 import fr.bajou.core.triage.DecisionStore
 import fr.bajou.core.triage.TriageHistory
 import fr.bajou.core.triage.Verdict
-import java.time.Instant
 import java.time.YearMonth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -64,15 +61,12 @@ internal abstract class DecisionDatabase : RoomDatabase() {
 
 /** Decisions saved in the app's private storage. [name] is null for a database that lives in memory. */
 class RoomDecisionStore(context: Context, name: String? = "decisions.db") : DecisionStore {
-    private val database =
-        (if (name == null) Room.inMemoryDatabaseBuilder<DecisionDatabase>(context) else Room.databaseBuilder<DecisionDatabase>(context, name))
-            .setDriver(AndroidSQLiteDriver())
-            .build()
+    private val database = databaseBuilder<DecisionDatabase>(context, name).build()
     private val dao = database.decisions()
 
     override val history = combine(dao.decisions(), dao.sortedMonths()) { decisions, months ->
         TriageHistory(
-            decisions.associate { MediaKey(it.mediaId, it.name, Instant.ofEpochMilli(it.addedAtMillis)) to Verdict.valueOf(it.verdict) },
+            decisions.associate { mediaKey(it.mediaId, it.name, it.addedAtMillis) to Verdict.valueOf(it.verdict) },
             months.mapTo(HashSet(), YearMonth::parse),
         )
     }.flowOn(Dispatchers.Default)

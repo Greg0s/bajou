@@ -41,7 +41,7 @@ private fun MediaItem.fitsANight() = duration <= NIGHT_VIDEO_LIMIT
 
 /** What a night may compress, best gain first. [items] are the files that may be compressed at all. */
 fun nightPlan(items: List<MediaItem>, settings: CompressionSettings, now: Instant): CompressionPlan =
-    plan(items.filter { it.fitsANight() && it.settledAt <= now - NIGHT_AGE }, settings, emptySet())
+    plan(items.filter { it.fitsANight() && it.settledAt <= now - NIGHT_AGE }, settings)
 
 /**
  * Keeps the part of the plan that leaves a tenth of the phone free. Originals wait 30 days in the trash,
@@ -54,19 +54,19 @@ fun CompressionPlan.within(space: StorageSpace?, settings: CompressionSettings):
         val more = estimate(item, settings).bytes
         (more <= room).also { if (it) room -= more }
     }
-    return plan(fitting, settings, emptySet())
+    return plan(fitting, settings)
 }
 
 /** Files to have ready for the coming nights: the ones a night could take now, then the next ones to be old enough. */
 fun filesForNights(items: List<MediaItem>, settings: CompressionSettings, now: Instant): List<MediaItem> {
     val ready = nightPlan(items, settings, now).items
-    val later = plan(items.filter { it.fitsANight() && it.settledAt > now - NIGHT_AGE }, settings, emptySet()).items
+    val later = plan(items.filter { it.fitsANight() && it.settledAt > now - NIGHT_AGE }, settings).items
     return ready + later.sortedBy { it.settledAt }
 }
 
 /** Photos and videos taken after [since]. Received pictures are left out: they are light, and come at any time. */
 fun freshPlan(items: List<MediaItem>, settings: CompressionSettings, since: Instant): CompressionPlan =
-    plan(items.filter { it.folder.startsWith("DCIM/") && it.addedAt > since }, settings, emptySet())
+    plan(items.filter { it.folder.startsWith("DCIM/") && it.addedAt > since }, settings)
 
 /** When [Routine.Weekly] speaks. */
 data class WeeklyTime(val day: DayOfWeek = DayOfWeek.SUNDAY, val time: LocalTime = LocalTime.of(21, 0))

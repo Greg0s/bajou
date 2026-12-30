@@ -23,7 +23,7 @@ class CompressionJobTest {
     private val replacer = FakeOriginalReplacer()
     private val store = FakeCompressionStore()
     private val files = (1L..4L).map { photo(it) }
-    private val plan = plan(files, CompressionSettings.Optimal, emptySet())
+    private val plan = plan(files, CompressionSettings.Optimal)
     private fun TestScope.job() = CompressionJob(engine, replacer, store, { folder.root }, backgroundScope)
 
     @Test fun `replaces each file and says why others stay`() = runTest {
@@ -79,7 +79,7 @@ class CompressionJobTest {
         assertTrue(job.state.value!!.outOfSpace)
         assertEquals(listOf(1L, 2L), replacer.replaced)
         replacer.deleteKept()
-        job.start(plan(files, CompressionSettings.Optimal, store.handled.value), CompressionSettings.Optimal); runCurrent()
+        job.start(plan(compressible(files, store.handled.value, emptyMap()), CompressionSettings.Optimal), CompressionSettings.Optimal); runCurrent()
         assertEquals(listOf(1L, 2L, 3L, 4L), replacer.replaced)
         assertFalse(job.state.value!!.outOfSpace)
     }
@@ -88,7 +88,7 @@ class CompressionJobTest {
         val small = photo(5, bytes = 300_000)
         val heic = photo(6).copy(name = "IMG_6.HEIC")
         val film = video(7).copy(duration = Duration.ofSeconds(20), width = 1920, height = 1080)
-        val plan = plan(files + small + heic + film, CompressionSettings.Optimal, setOf(files[0].key))
+        val plan = plan(compressible(files + small + heic + film, setOf(files[0].key), emptyMap()), CompressionSettings.Optimal)
         assertEquals(listOf(7L, 2L, 3L, 4L), plan.items.map { it.id })
         assertEquals(212_000_000L, plan.before)
         assertTrue(plan.gain in 180_000_000..plan.before)

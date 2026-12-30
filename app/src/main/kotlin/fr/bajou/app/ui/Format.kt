@@ -15,6 +15,12 @@ import java.util.Locale
 private val french = Locale.FRENCH
 private const val NBSP = '\u00A0'
 
+// Made once: lists format a month or a date for each line, while they scroll.
+private val monthAndYear = DateTimeFormatter.ofPattern("LLLL yyyy", french)
+private val longDate = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(french)
+private val hour = DateTimeFormatter.ofPattern("H\u00A0'h'", french)
+private val hourAndMinute = DateTimeFormatter.ofPattern("H\u00A0'h'\u00A0mm", french)
+
 fun formatCount(count: Int): String = NumberFormat.getIntegerInstance(french).format(count)
 
 /** Decimal units, like Android's own settings. */
@@ -28,15 +34,15 @@ fun formatSize(bytes: Long): String = when {
 /** "118": the unit is said once for both figures of a pair. */
 fun formatGigabytes(bytes: Long): String = "%.0f".format(french, bytes / 1e9)
 
-fun formatMonth(month: YearMonth): String = month.format(DateTimeFormatter.ofPattern("LLLL yyyy", french))
+fun formatMonth(month: YearMonth): String = month.format(monthAndYear)
 
 /** "d’août 2026", "de juin 2026". */
 fun formatOfMonth(month: YearMonth): String = formatMonth(month).let { if (it.first() in "ao") "d’$it" else "de $it" }
 
 fun formatDate(date: Instant, zone: ZoneId = ZoneId.systemDefault()): String =
-    date.atZone(zone).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(french))
+    date.atZone(zone).format(longDate)
 
 fun formatDay(day: DayOfWeek): String = day.getDisplayName(TextStyle.FULL, french).replaceFirstChar { it.titlecase(french) }
 
 /** "21 h", "18 h 30". */
-fun formatTime(time: LocalTime): String = time.format(DateTimeFormatter.ofPattern(if (time.minute == 0) "H\u00A0'h'" else "H\u00A0'h'\u00A0mm", french))
+fun formatTime(time: LocalTime): String = time.format(if (time.minute == 0) hour else hourAndMinute)

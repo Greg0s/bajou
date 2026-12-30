@@ -10,9 +10,7 @@ import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
-import androidx.room3.Room
 import androidx.room3.RoomDatabase
-import androidx.sqlite.driver.AndroidSQLiteDriver
 import fr.bajou.core.compress.CompressionSettings
 import fr.bajou.core.compress.CompressionStore
 import fr.bajou.core.compress.Metadata
@@ -26,7 +24,8 @@ import fr.bajou.core.compress.VideoCodec
 import fr.bajou.core.compress.VideoGoal
 import fr.bajou.core.compress.VideoSettings
 import fr.bajou.core.media.MediaKey
-import java.time.Instant
+import fr.bajou.data.databaseBuilder
+import fr.bajou.data.mediaKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -96,13 +95,10 @@ internal abstract class CompressionDatabase : RoomDatabase() {
 
 /** [name] is null for a database that lives in memory. */
 class RoomCompressionStore(context: Context, name: String? = "compression.db") : CompressionStore {
-    private val database =
-        (if (name == null) Room.inMemoryDatabaseBuilder<CompressionDatabase>(context) else Room.databaseBuilder<CompressionDatabase>(context, name))
-            .setDriver(AndroidSQLiteDriver())
-            .build()
+    private val database = databaseBuilder<CompressionDatabase>(context, name).build()
     private val dao = database.compression()
 
-    override val handled = dao.handled().map { rows -> rows.mapTo(HashSet()) { MediaKey(it.mediaId, it.name, Instant.ofEpochMilli(it.addedAtMillis)) } }
+    override val handled = dao.handled().map { rows -> rows.mapTo(HashSet()) { mediaKey(it.mediaId, it.name, it.addedAtMillis) } }
         .flowOn(Dispatchers.Default)
     override suspend fun markHandled(key: MediaKey) = dao.markHandled(HandledRow(key.id, key.name, key.addedAt.toEpochMilli()))
 

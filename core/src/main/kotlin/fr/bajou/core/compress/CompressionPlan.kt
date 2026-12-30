@@ -18,9 +18,8 @@ fun canCompress(item: MediaItem): Boolean = item.name.substringAfterLast('.', ""
 fun compressible(items: List<MediaItem>, handled: Set<MediaKey>, verdicts: Map<MediaKey, Verdict>): List<MediaItem> =
     items.filter { canCompress(it) && it.key !in handled && verdicts[it.key] != Verdict.Discard }
 
-/** [without] lists the files to leave alone: handled ones, and those about to be thrown away. */
-fun plan(items: List<MediaItem>, settings: CompressionSettings, without: Set<MediaKey>): CompressionPlan {
-    val worth = items.filter { canCompress(it) && it.key !in without }
+fun plan(items: List<MediaItem>, settings: CompressionSettings): CompressionPlan {
+    val worth = items.filter(::canCompress)
         .map { it to estimate(it, settings).bytes }
         .filter { (item, after) -> after < item.sizeBytes }
         .sortedByDescending { (item, after) -> item.sizeBytes - after }
@@ -32,7 +31,7 @@ fun plan(items: List<MediaItem>, settings: CompressionSettings, without: Set<Med
  * The gain is only a guess here, so the caller must try a file before showing it.
  */
 fun examples(items: List<MediaItem>, settings: CompressionSettings, kind: MediaKind? = null): List<MediaItem> {
-    val (photos, videos) = plan(items, settings, emptySet()).items.partition { it.kind == MediaKind.Photo }
+    val (photos, videos) = plan(items, settings).items.partition { it.kind == MediaKind.Photo }
     return when (kind) {
         MediaKind.Photo -> photos
         MediaKind.Video -> videos

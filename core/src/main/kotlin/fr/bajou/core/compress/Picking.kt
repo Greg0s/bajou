@@ -11,7 +11,7 @@ data class Lightening(val item: MediaItem, val gain: Long)
 
 /** Every file worth compressing with [settings], heaviest gain first. */
 fun lightenings(items: List<MediaItem>, settings: CompressionSettings): List<Lightening> =
-    plan(items, settings, emptySet()).items.map { Lightening(it, it.sizeBytes - estimate(it, settings).bytes) }
+    plan(items, settings).items.map { Lightening(it, it.sizeBytes - estimate(it, settings).bytes) }
 
 /** How the person looks for files among thousands. */
 enum class PickOrder { Month, Folder, Heaviest }

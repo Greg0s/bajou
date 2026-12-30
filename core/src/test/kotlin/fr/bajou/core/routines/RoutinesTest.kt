@@ -79,7 +79,7 @@ class RoutinesTest {
     @Test fun `a night leaves the work of the person alone`() = runTest {
         engine.held[4] = CompletableDeferred()
         val routines = routines(Routine.Night)
-        job.start(fr.bajou.core.compress.plan(listOf(recent), CompressionSettings.Optimal, emptySet()), CompressionSettings.Optimal)
+        job.start(fr.bajou.core.compress.plan(listOf(recent), CompressionSettings.Optimal), CompressionSettings.Optimal)
         routines.night()
         job.state.first { it?.current == recent }
         assertEquals(listOf(4L), engine.asked.map { it.first })

@@ -61,7 +61,7 @@ private fun candidates(services: Services): Flow<List<MediaItem>> =
     }.flowOn(Dispatchers.Default)
 
 fun compressionGain(services: Services): Flow<Long?> =
-    combine(candidates(services), services.compression.store.chosen) { items, chosen -> plan(items, chosen.settings, emptySet()).gain }
+    combine(candidates(services), services.compression.store.chosen) { items, chosen -> plan(items, chosen.settings).gain }
         .flowOn(Dispatchers.Default)
 
 class CompressViewModel(services: Services, private val ids: Set<Long>?) : ViewModel() {
@@ -79,7 +79,7 @@ class CompressViewModel(services: Services, private val ids: Set<Long>?) : ViewM
     val choice = combine(candidates(services), compression.store.presets, compression.store.chosen, picked) { all, presets, chosen, picked ->
         val offered = if (ids == null) all else all.filter { it.id in ids }
         val items = if (picked == null) offered else offered.filter { it.id in picked }
-        val choices = presets.map { PresetChoice(it, plan(items, it.settings, emptySet())) }
+        val choices = presets.map { PresetChoice(it, plan(items, it.settings)) }
         val worth = choices.flatMapTo(HashSet()) { it.plan.items }
         ChoiceState(choices, choices.firstOrNull { it.preset.id == chosen.id } ?: choices.first(), worth.sumOf { it.sizeBytes }, lightenings(offered, chosen.settings), picked != null)
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -253,7 +253,7 @@ data class Samples(val photo: MediaItem? = null, val video: MediaItem? = null)
 
 class ProViewModel(private val services: Services) : ViewModel() {
     val samples = candidates(services).map { items ->
-        val worth = plan(items, CompressionSettings.Optimal, emptySet()).items
+        val worth = plan(items, CompressionSettings.Optimal).items
         fun ordinary(kind: MediaKind) = worth.filter { it.kind == kind && it.width > 0 }.sortedBy { it.sizeBytes }.let { it.getOrNull(it.size / 2) }
         Samples(ordinary(MediaKind.Photo), ordinary(MediaKind.Video))
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Samples())

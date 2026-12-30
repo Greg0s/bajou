@@ -1,10 +1,13 @@
 package fr.bajou.app.ui
 
 import java.text.NumberFormat
+import java.time.DayOfWeek
 import java.time.Instant
+import java.time.LocalTime
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import java.time.format.FormatStyle
 import java.util.Locale
 
@@ -32,3 +35,8 @@ fun formatOfMonth(month: YearMonth): String = formatMonth(month).let { if (it.fi
 
 fun formatDate(date: Instant, zone: ZoneId = ZoneId.systemDefault()): String =
     date.atZone(zone).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(french))
+
+fun formatDay(day: DayOfWeek): String = day.getDisplayName(TextStyle.FULL, french).replaceFirstChar { it.titlecase(french) }
+
+/** "21 h", "18 h 30". */
+fun formatTime(time: LocalTime): String = time.format(DateTimeFormatter.ofPattern(if (time.minute == 0) "H\u00A0'h'" else "H\u00A0'h'\u00A0mm", french))

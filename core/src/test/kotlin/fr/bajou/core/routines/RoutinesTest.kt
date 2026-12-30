@@ -8,8 +8,10 @@ import fr.bajou.core.media.StorageSpace
 import fr.bajou.core.testing.*
 import fr.bajou.core.triage.Triage
 import fr.bajou.core.triage.Verdict
+import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlinx.coroutines.CompletableDeferred
@@ -57,7 +59,7 @@ class RoutinesTest {
 
     @Test fun `nothing runs while switched off`() = runTest {
         library.add(photo(9, "2026-12-30"))
-        routines().run { night(); sunday(); filesChanged(); assertEquals(emptyList<MediaItem>(), toUnlock(10)) }
+        routines().run { night(); weekly(); filesChanged(); assertEquals(emptyList<MediaItem>(), toUnlock(10)) }
         assertEquals(emptyList<Any>(), engine.asked)
         assertEquals(emptyList<String>(), notices.shown)
     }
@@ -132,20 +134,31 @@ class RoutinesTest {
     }
 
     @Test fun `the reminder comes only when something is left to sort`() = runTest {
-        val routines = routines(Routine.Sunday)
-        routines.sunday()
+        val routines = routines(Routine.Weekly)
+        routines.weekly()
         assertEquals(listOf("sort 4"), notices.shown)
         for (item in old + recent) decisions.decide(item.key, Verdict.Keep, null)
-        routines.sunday()
+        routines.weekly()
         assertEquals(1, notices.shown.size)
     }
 
-    @Test fun `the reminder is on Sunday evening, whatever the clock change`() {
-        fun next(from: String) = nextReminder(ZonedDateTime.of(java.time.LocalDateTime.parse(from), ZoneId.of("Europe/Paris"))).toString()
+    @Test fun `the reminder is on Sunday evening at first, whatever the clock change`() {
+        fun next(from: String) = nextReminder(ZonedDateTime.of(java.time.LocalDateTime.parse(from), ZoneId.of("Europe/Paris")), WeeklyTime()).toString()
         assertEquals("2027-01-03T21:00+01:00[Europe/Paris]", next("2026-12-30T03:00"))
         assertEquals("2027-01-03T21:00+01:00[Europe/Paris]", next("2027-01-03T20:59"))
         assertEquals("2027-01-10T21:00+01:00[Europe/Paris]", next("2027-01-03T21:00"))
         assertEquals("2027-03-28T21:00+02:00[Europe/Paris]", next("2027-03-27T12:00"))
+    }
+
+    @Test fun `the reminder follows the chosen day and time`() = runTest {
+        val routines = routines(Routine.Weekly)
+        routines.remindAt(WeeklyTime(DayOfWeek.WEDNESDAY, LocalTime.of(18, 30)))
+        val at = store.memory.value.weeklyAt
+        fun next(from: String) = nextReminder(ZonedDateTime.parse(from), at).toLocalDateTime().toString()
+        assertEquals("the same day, later", "2026-12-30T18:30", next("2026-12-30T18:29+01:00[Europe/Paris]"))
+        assertEquals("too late today", "2027-01-06T18:30", next("2026-12-30T18:30+01:00[Europe/Paris]"))
+        routines.turn(Routine.Weekly, false); routines.turn(Routine.Weekly, true)
+        assertEquals("kept while switched off", at, store.memory.value.weeklyAt)
     }
 
     @Test fun `new shots are offered once, together`() = runTest {

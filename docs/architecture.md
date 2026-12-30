@@ -112,7 +112,7 @@ Two encoders write JPEG pictures, and the person chooses: the phone's own (`Phot
 | Routine | Woken up by | Does |
 | --- | --- | --- |
 | `Night` | a daily job, phone charging and unused | compresses files older than 30 days with the chosen preset |
-| `Sunday` | an alarm, Sunday around 21:00 | a notification, only if something is left to sort |
+| `Weekly` | an alarm, around the chosen day and time (Sunday 21:00 at first) | a notification, only if something is left to sort |
 | `RightAfter` | a job that watches MediaStore | a notification; one tap compresses (`LightenActivity`) |
 
 What Android allows shapes the rest. Checked on Android 14:

@@ -66,12 +66,12 @@ class RoutineReceiver : BroadcastReceiver() {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED) return
         val app = context.applicationContext as MainApplication
         val routines = app.services.routines
-        if (Routine.Sunday !in routines.memory.value.active) return
-        app.scheduler.planReminder()
+        if (Routine.Weekly !in routines.memory.value.active) return
+        app.scheduler.planReminder(routines.memory.value.weeklyAt)
         if (intent.action != RoutineScheduler.REMIND) return
         val pending = goAsync()
         app.scope.launch {
-            try { quietly { routines.sunday() } } finally { pending.finish() }
+            try { quietly { routines.weekly() } } finally { pending.finish() }
         }
     }
 }

@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.provider.MediaStore
 import fr.bajou.core.routines.Routine
+import fr.bajou.core.routines.WeeklyTime
 import fr.bajou.core.routines.nextReminder
 import java.time.Duration
 import java.time.ZonedDateTime
@@ -18,15 +19,21 @@ class RoutineScheduler(private val context: Context) {
     private val jobs = context.getSystemService(JobScheduler::class.java)
     private val alarms = context.getSystemService(AlarmManager::class.java)
 
+    /** The moment of the reminder at the last [match]. Null when the app has just started: what Android has planned is then right. */
+    private var weeklyAt: WeeklyTime? = null
+
     /**
-     * Makes Android's plan match [active]. What is already planned stays as it is: planning a job again would stop it,
+     * Makes Android's plan match [active] and [at]. What is already planned stays as it is: planning a job again would stop it,
      * and planning the reminder again could skip one that is a few minutes late.
+     * Only a new moment replaces it.
      */
-    fun match(active: Set<Routine>) {
+    fun match(active: Set<Routine>, at: WeeklyTime) {
         if (Routine.Night !in active) jobs.cancel(NIGHT) else if (jobs.getPendingJob(NIGHT) == null) planNight()
         if (Routine.RightAfter !in active) jobs.cancel(FILES) else if (jobs.getPendingJob(FILES) == null) watchFiles()
         val reminder = reminder(PendingIntent.FLAG_NO_CREATE)
-        if (Routine.Sunday !in active) reminder?.let { alarms.cancel(it); it.cancel() } else if (reminder == null) planReminder()
+        if (Routine.Weekly !in active) reminder?.let { alarms.cancel(it); it.cancel() }
+        else if (reminder == null || (weeklyAt != null && weeklyAt != at)) planReminder(at)
+        weeklyAt = at
     }
 
     private fun planNight() {
@@ -51,9 +58,9 @@ class RoutineScheduler(private val context: Context) {
         )
     }
 
-    /** Around 21:00: the exact minute would need one more permission. */
-    fun planReminder() =
-        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextReminder(ZonedDateTime.now()).toInstant().toEpochMilli(), reminder(0)!!)
+    /** Around the chosen time: the exact minute would need one more permission. */
+    fun planReminder(at: WeeklyTime) =
+        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextReminder(ZonedDateTime.now(), at).toInstant().toEpochMilli(), reminder(0)!!)
 
     private fun reminder(flag: Int): PendingIntent? =
         PendingIntent.getBroadcast(context, 0, Intent(context, RoutineReceiver::class.java).setAction(REMIND), flag or PendingIntent.FLAG_IMMUTABLE)

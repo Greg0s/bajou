@@ -33,11 +33,14 @@ import fr.bajou.app.R
 import fr.bajou.app.Services
 import fr.bajou.app.ui.EveningTheme
 import fr.bajou.app.ui.Feature
+import fr.bajou.app.ui.formatDay
 import fr.bajou.app.ui.formatSize
+import fr.bajou.app.ui.formatTime
 import fr.bajou.app.ui.rememberSystemQuestion
 import fr.bajou.core.routines.NightBlock
 import fr.bajou.core.routines.Routine
 import fr.bajou.core.routines.RoutineMemory
+import fr.bajou.core.routines.WeeklyTime
 import fr.bajou.data.MediaRequests
 import java.time.Duration
 import java.time.Instant
@@ -61,10 +64,11 @@ private fun allowed(context: Context, services: Services) =
 class RoutinesViewModel(private val services: Services) : ViewModel() {
     /** Null until the library has been read. `on` still has to be matched with what Android allows. */
     val state = combine(services.routines.memory, services.triage.overview, services.wall.photos) { memory, overview, wall ->
-        RoutinesState(overview.room, wall, memory.active, memory.lastNight, memory.block == NightBlock.NoSpace)
+        RoutinesState(overview.room, wall, memory.active, memory.lastNight, memory.block == NightBlock.NoSpace, memory.weeklyAt)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun turn(routine: Routine, on: Boolean) = services.routines.turn(routine, on)
+    fun remindAt(at: WeeklyTime) = services.routines.remindAt(at)
 }
 
 fun routines(services: Services) = Feature(
@@ -99,7 +103,7 @@ fun routines(services: Services) = Feature(
 
         EveningTheme {
             RoutinesScreen(
-                state?.let { shown -> shown.copy(on = shown.on.filterTo(HashSet(), allowed::lets)) }, onBack = navigator::back,
+                state?.let { shown -> shown.copy(on = shown.on.filterTo(HashSet(), allowed::lets)) }, onBack = navigator::back, onRemindAt = model::remindAt,
                 onTurn = { routine, on ->
                     if (!on) model.turn(routine, false)
                     else {
@@ -140,7 +144,7 @@ private fun tileText(memory: RoutineMemory): String {
     val night = memory.lastNight?.takeIf { Routine.Night in memory.active && it.endedAt > Instant.now() - Duration.ofHours(18) }
     return when {
         night != null -> stringResource(R.string.routines_tile_gained, formatSize(night.gained))
-        Routine.Sunday in memory.active -> stringResource(R.string.routines_tile_sunday)
+        Routine.Weekly in memory.active -> stringResource(R.string.routines_tile_weekly, formatDay(memory.weeklyAt.day), formatTime(memory.weeklyAt.time))
         Routine.Night in memory.active -> stringResource(R.string.routines_tile_night)
         Routine.RightAfter in memory.active -> stringResource(R.string.routines_tile_right_after)
         else -> stringResource(R.string.routines_tile_none)

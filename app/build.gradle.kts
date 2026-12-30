@@ -34,6 +34,8 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
+    // The test APK is downloaded by hand on a phone: compressed code halves it. The Play Store does its own packaging.
+    packaging { dex { useLegacyPackaging = true } }
     buildFeatures { compose = true }
     testOptions {
         unitTests.isIncludeAndroidResources = true

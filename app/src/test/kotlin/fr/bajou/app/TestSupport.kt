@@ -15,10 +15,15 @@ import fr.bajou.core.compress.OriginalReplacer
 import fr.bajou.core.media.MediaLibrary
 import fr.bajou.core.media.StorageSpace
 import fr.bajou.core.testing.FakeFolderStore
+import fr.bajou.core.routines.RoutineStore
+import fr.bajou.core.routines.WriteAccess
 import fr.bajou.core.testing.FakeCompressionEngine
 import fr.bajou.core.testing.FakeCompressionStore
+import fr.bajou.core.testing.FakeNotices
 import fr.bajou.core.testing.FakeOriginalReplacer
+import fr.bajou.core.testing.FakeRoutineStore
 import fr.bajou.core.testing.FakeWallStore
+import fr.bajou.core.testing.FakeWriteAccess
 import fr.bajou.core.triage.DecisionStore
 import fr.bajou.core.triage.WallStore
 import fr.bajou.data.MediaImages
@@ -45,10 +50,11 @@ fun testServices(
     library: MediaLibrary, decisions: DecisionStore, requests: MediaRequests, compressed: CompressionStore = FakeCompressionStore(),
     engine: CompressionEngine = FakeCompressionEngine(), replacer: OriginalReplacer = FakeOriginalReplacer(),
     walls: WallStore = FakeWallStore(), folders: FolderStore = FakeFolderStore(), mover: FileMover = FileMover { _, _ -> error("Nothing to move here") },
+    routines: RoutineStore = FakeRoutineStore(), access: WriteAccess = FakeWriteAccess(),
 ): Services {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val folder = Files.createTempDirectory("compression").toFile()
     val preview = CompressionPreview { item, _ -> drawnImages.load(item, 800)!!.let { Preview(it, it, item.sizeBytes / 4) } }
     val compression = Compression(compressed, CompressionJob(engine, replacer, compressed, { folder }, scope), replacer, preview, hasAv1 = true) {}
-    return Services(library, decisions, walls, { StorageSpace(104_000_000_000, 128_000_000_000) }, drawnImages, requests, folders, mover, compression, scope)
+    return Services(library, decisions, walls, { StorageSpace(104_000_000_000, 128_000_000_000) }, drawnImages, requests, folders, mover, compression, routines, access, FakeNotices(), scope)
 }

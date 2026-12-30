@@ -38,6 +38,8 @@ android {
     packaging { dex { useLegacyPackaging = true } }
     buildFeatures { compose = true }
     testOptions {
+        // A second process pays for its start; more of them do not on the 4 cores of GitHub's machines.
+        unitTests.all { it.maxParallelForks = 2 }
         unitTests.isIncludeAndroidResources = true
         managedDevices.localDevices {
             create("pixel") {

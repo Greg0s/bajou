@@ -15,6 +15,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -27,6 +28,7 @@ import fr.bajou.app.ui.compress.ChoiceState
 import fr.bajou.app.ui.compress.CompressScreen
 import fr.bajou.app.ui.compress.EffectScreen
 import fr.bajou.app.ui.compress.EffectState
+import fr.bajou.app.ui.compress.PickScreen
 import fr.bajou.app.ui.compress.PresetChoice
 import fr.bajou.app.ui.compress.ProScreen
 import fr.bajou.app.ui.compress.ResultScreen
@@ -43,6 +45,7 @@ import fr.bajou.core.compress.SkipReason
 import fr.bajou.core.compress.VideoCodec
 import fr.bajou.core.compress.VideoGoal
 import fr.bajou.core.compress.VideoSettings
+import fr.bajou.core.compress.lightenings
 import fr.bajou.core.compress.plan
 import fr.bajou.core.media.MediaKind
 import java.time.Duration
@@ -205,18 +208,25 @@ class ScreenshotTest {
     private val mine = Preset(1, "Archives famille", CompressionSettings(PhotoSettings(maxMegapixels = 12, metadata = Metadata.NoPlace), VideoSettings(VideoGoal.Weight(50_000_000), 1080, codec = VideoCodec.Hevc)))
     private val films = List(3) { video(it + 300L, bytes = 480_000_000L * (it + 1)).copy(width = 3840, height = 2160, duration = Duration.ofSeconds(60L * (it + 1))) }
 
-    private fun choice(chosen: Preset): ChoiceState {
-        val choices = (Preset.builtIn + mine).map { PresetChoice(it, plan(library.take(24) + films, it.settings, emptySet())) }
-        return ChoiceState(choices, choices.first { it.preset == chosen }, choices.flatMapTo(HashSet()) { it.plan.items }.sumOf { it.sizeBytes })
+    private val offered = lightenings(library + films.map { it.copy(id = it.id + 100) }, CompressionSettings.Optimal)
+    private fun choice(chosen: Preset, picked: Boolean = false): ChoiceState {
+        val choices = (Preset.builtIn + mine).map { PresetChoice(it, plan(if (picked) library.take(12) else library.take(24) + films, it.settings, emptySet())) }
+        return ChoiceState(choices, choices.first { it.preset == chosen }, choices.flatMapTo(HashSet()) { it.plan.items }.sumOf { it.sizeBytes }, offered, picked)
     }
 
-    @Composable private fun Compress(chosen: Preset = Preset.Optimal, kept: Long = 0) =
-        EveningTheme { CompressScreen(choice(chosen), kept, hasAv1 = true, {}, {}, {}, {}, {}, {}, {}, {}) }
+    @Composable private fun Compress(chosen: Preset = Preset.Optimal, kept: Long = 0, picked: Boolean = false) =
+        EveningTheme { CompressScreen(choice(chosen, picked), kept, hasAv1 = true, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}) }
     @Composable private fun Pro(settings: CompressionSettings, kind: MediaKind) =
         EveningTheme { ProScreen(settings, Samples(), hasAv1 = true, {}, {}, {}, {}, startWith = kind) }
     private val halfway = CompressionProgress(1_014, 11_600_000_000, done = 640, gained = 7_400_000_000, compressed = 600, current = films[0], currentProgress = 0.4f)
 
     @Test fun compress() = check("compress") { Compress(kept = 2_100_000_000) }
+    @Test fun compressPicked() = check("compress-picked") { Compress(picked = true) }
+    @Test fun pick() = check("pick") { Pick() }
+    @Test fun pickLargeText() = check("pick-large-text", fontScale = 2f) { Pick() }
+    @Test fun pickUnfolded() = check("pick-unfolded", before = { compose.onNodeWithText("Août 2026").performClick() }) { Pick() }
+    @Test fun pickHeaviest() = check("pick-heaviest", before = { compose.onNodeWithText("Plus gros gains").performClick() }) { Pick() }
+    @Composable private fun Pick() = EveningTheme { PickScreen(offered, library.filter { it.id in 1..4 || it.id in 100..110 }.mapTo(HashSet()) { it.id }, {}, {}, {}) }
     @Test fun compressMine() = check("compress-mine") { Compress(mine) }
     @Test fun compressLargeText() = check("compress-large-text", fontScale = 2f) { Compress() }
     @Test fun proPhoto() = check("pro-photo") { Pro(CompressionSettings.Optimal, MediaKind.Photo) }

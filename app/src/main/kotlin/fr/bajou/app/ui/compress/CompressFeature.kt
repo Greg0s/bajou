@@ -1,5 +1,6 @@
 package fr.bajou.app.ui.compress
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -44,21 +45,25 @@ fun compress(services: Services) = Feature(
         val work by model.work.collectAsStateWithLifecycle()
         val choice by model.choice.collectAsStateWithLifecycle()
         val room by model.room.collectAsStateWithLifecycle()
+        val picking by model.picking.collectAsStateWithLifecycle()
         val kept by model.keptBytes.collectAsStateWithLifecycle()
         val ask = rememberSystemQuestion(model::answered)
         // Several questions follow each other when there are more files than Android accepts at once.
         LaunchedEffect(model) { model.questions.collect { ask(services.requests.edit(it)) } }
         EveningTheme {
             val stage: (CompressionProgress?) -> Int = { if (it == null) 0 else if (it.running) 1 else 2 }
-            Scenes(work, key = stage) { progress -> if (progress == null) CompressScreen(
+            Scenes(work, key = stage) { progress -> if (progress == null) Scenes(picking to choice, key = { it.first != null }) { (files, choice) -> if (files != null && choice != null) {
+                BackHandler(onBack = model::cancelPicking)
+                PickScreen(choice.offered, files, model::pick, model::cancelPicking, model::keepPicking)
+            } else CompressScreen(
                 choice, kept, compression.hasAv1, onChoose = model::choose, onEffort = model::work, onDelete = model::delete, onFree = model::free, onBack = navigator::back,
                 onEffect = { navigator.open(EffectRoute(draft = false)) },
                 onPro = {
                     compression.draft.value = choice?.chosen?.preset?.settings ?: CompressionSettings.Optimal
                     navigator.open(ProRoute)
                 },
-                onStart = model::start,
-            )
+                onStart = model::start, onPick = model::openPicking, onPickAll = model::pickAll,
+            ) }
             else if (progress.running) WorkingScreen(progress, onStop = model::stop, onBack = navigator::back)
             else room?.let { (state, wall) ->
                 ResultScreen(progress, kept, state, wall, onFree = model::free, onContinue = model::closeResult, onDone = { model.closeResult(); navigator.back() })

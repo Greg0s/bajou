@@ -89,19 +89,19 @@ internal fun EveningScreen(
 @Composable
 fun CompressScreen(
     state: ChoiceState?, keptBytes: Long, hasAv1: Boolean, onChoose: (Preset) -> Unit, onEffort: (PhotoEffort) -> Unit, onDelete: (Preset) -> Unit,
-    onFree: () -> Unit,    onBack: () -> Unit, onEffect: () -> Unit, onPro: () -> Unit, onStart: () -> Unit,
+    onFree: () -> Unit,    onBack: () -> Unit, onEffect: () -> Unit, onPro: () -> Unit, onStart: () -> Unit, onPick: () -> Unit, onPickAll: () -> Unit,
 ) {
     if (state == null) return BlurredRoom { Loading() }
     val gain = state.chosen.plan.gain
     val opening = rememberOpening()
     EveningScreen(
         stringResource(R.string.compress), onBack,
-        actions = { Text(plural(R.plurals.compress_files, state.chosen.plan.items.size), Modifier.padding(end = 8.dp), style = MaterialTheme.typography.titleSmall) },
         bottom = {
             if (gain == 0L) Text(stringResource(R.string.compress_nothing), Modifier.fillMaxWidth().padding(16.dp), textAlign = TextAlign.Center)
             else MainButton(stringResource(R.string.compress_action, formatSize(gain)), onClick = onStart)
         },
     ) {
+        WhichFiles(state, onPick, onPickAll, Modifier.rises(opening))
         Column(Modifier.rises(opening).pane().padding(10.dp, 14.dp, 10.dp, 10.dp)) {
             if (state.before > 0) Row(
                 Modifier.padding(6.dp, 0.dp, 6.dp, 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
@@ -128,6 +128,24 @@ fun CompressScreen(
             )
         }
         if (keptBytes > 0) KeptOriginals(keptBytes, onFree)
+    }
+}
+
+/** Says what is about to be compressed, and lets the person change it. */
+@Composable
+private fun WhichFiles(state: ChoiceState, onPick: () -> Unit, onPickAll: () -> Unit, modifier: Modifier) = Row(
+    modifier.padding(bottom = 12.dp).fillMaxWidth().pane(corner = 24.dp).padding(16.dp, 10.dp, 8.dp, 10.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
+) {
+    val count = state.chosen.plan.items.size
+    Column(Modifier.weight(1f)) {
+        Text(if (state.picked) plural(R.plurals.pick_done, count) else plural(R.plurals.pick_everything, count), style = MaterialTheme.typography.titleMedium)
+        Text(
+            stringResource(if (state.picked) R.string.pick_only_these else R.string.pick_or_some), color = Glass.Evening.softText, style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+    if (state.picked) PlainButton(stringResource(R.string.pick_take_all), onClick = onPickAll)
+    if (state.offered.isNotEmpty()) Surface(onPick, Modifier.springy(), color = Glass.Evening.tile, contentColor = Palette.Lamp, shape = CircleShape) {
+        Text(stringResource(if (state.picked) R.string.pick_change else R.string.pick_open), Modifier.padding(18.dp, 14.dp), style = MaterialTheme.typography.titleSmall)
     }
 }
 

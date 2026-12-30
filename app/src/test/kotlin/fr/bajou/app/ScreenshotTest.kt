@@ -95,7 +95,9 @@ class ScreenshotTest {
     }
 
     /** Stand-ins: each feature brings its own label and icon. */
-    private val features = listOf(11_600_000_000 to "11,6 Go à gagner", 0L to "Rien en double", null to null).map { (left, detail) ->
+    private val features = listOf(
+        11_600_000_000 to "11,6 Go à gagner", 0L to "Rien en double", null to null, 0L to "Tout est en ordre", 31L to "31 sans lieu",
+    ).map { (left, detail) ->
         FeatureTile(R.string.app_name, R.drawable.ic_back, left, detail) {}
     }
 

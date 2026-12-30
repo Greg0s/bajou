@@ -99,8 +99,9 @@ fun HomeScreen(
                     ) {
                         Summary(overview, state.space, glass)
                         if (partialAccess) PartialAccess(onChangeAccess)
-                        Tiles(listOf(sortTile(overview, onLots)) + features, glass)
+                        // Above the tiles: under them, it would leave the screen as features are added.
                         Actions(overview, onSort, onReview)
+                        Tiles(listOf(sortTile(overview, onLots)) + features, glass)
                     }
                 }
             }

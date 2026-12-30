@@ -22,7 +22,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +36,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -44,54 +47,72 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import fr.bajou.app.R
-import fr.bajou.core.triage.Lot
+import fr.bajou.core.media.MediaItem
+import fr.bajou.core.media.PhoneStorage
+import fr.bajou.core.media.StorageSpace
 import fr.bajou.core.triage.LotId
 import fr.bajou.core.triage.Overview
-import fr.bajou.core.triage.Room
 import fr.bajou.core.triage.Triage
+import fr.bajou.core.triage.Verdict
+import fr.bajou.core.triage.Wall
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
-class HomeViewModel(triage: Triage) : ViewModel() {
-    /** Null until the library has been read. */
-    val state = triage.overview.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+data class HomeState(val overview: Overview, val wall: List<MediaItem>, val space: StorageSpace?)
+
+class HomeViewModel(triage: Triage, wall: Wall, storage: PhoneStorage) : ViewModel() {
+    /** Null until the library has been read. The free space is read again whenever the files change. */
+    val state = combine(triage.overview, wall.photos) { overview, photos -> HomeState(overview, photos, storage.read()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }
 
+/** The room shows how the phone is doing, the panel what can be done about it. */
 @Composable
-fun HomeScreen(overview: Overview?, partialAccess: Boolean, tiles: List<FeatureTile>, onSort: (LotId) -> Unit, onReview: () -> Unit, onChangeAccess: () -> Unit) {
-    if (overview == null) return BlurredRoom { Loading() }
-    val glass = if (overview.room == Room.Messy) Glass.Day else Glass.Evening
-    RoomBackground(overview.room) { haze ->
+fun HomeScreen(
+    state: HomeState?, partialAccess: Boolean, features: List<FeatureTile>,
+    onSort: (LotId) -> Unit, onLots: () -> Unit, onReview: () -> Unit, onWall: () -> Unit, onChangeAccess: () -> Unit,
+) {
+    if (state == null) return BlurredRoom { Loading() }
+    val overview = state.overview
+    val room = overview.room
+    val glass = if (room.lit) Glass.Evening else Glass.Day
+    RoomBackground(room, state.wall) { haze ->
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
             // The panel leaves the room visible, and scrolls over it when the list is long.
             val roomHeight = maxHeight * 0.5f
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = maxHeight), Arrangement.SpaceBetween) {
-                Text(
-                    stringResource(
-                        when (overview.room) {
-                            Room.Messy -> R.string.home_messy
-                            Room.Fresh -> R.string.home_fresh
-                            Room.Tidy -> R.string.home_tidy
-                        },
-                    ),
-                    Modifier.heightIn(min = roomHeight).padding(24.dp, 16.dp).semantics { heading() }, style = MaterialTheme.typography.displaySmall,
-                )
+                Row(Modifier.heightIn(min = roomHeight).padding(24.dp, 16.dp, 16.dp, 16.dp)) {
+                    Text(
+                        stringResource(if (!room.lit) R.string.home_messy else if (!room.tidy) R.string.home_fresh else R.string.home_tidy),
+                        Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.displaySmall,
+                    )
+                    if (state.wall.isNotEmpty() || overview.verdicts.values.any { it == Verdict.Keep }) FilledIconButton(
+                        onWall, Modifier.size(48.dp),
+                        colors = IconButtonDefaults.filledIconButtonColors(containerColor = Glass.Evening.pane, contentColor = Color.White),
+                    ) { Icon(painterResource(R.drawable.ic_photo), stringResource(R.string.wall_open)) }
+                }
                 CompositionLocalProvider(LocalContentColor provides glass.text) {
                     Column(
                         Modifier.padding(12.dp).fillMaxWidth().glass(glass, RoundedCornerShape(32.dp), haze).padding(12.dp),
                         Arrangement.spacedBy(12.dp),
                     ) {
-                        Summary(overview, glass)
+                        Summary(overview, state.space, glass)
                         if (partialAccess) PartialAccess(onChangeAccess)
+                        Tiles(listOf(sortTile(overview, onLots)) + features, glass)
                         Actions(overview, onSort, onReview)
-                        if (tiles.isNotEmpty()) Tiles(tiles, glass)
-                        if (overview.lots.size > 1) Lots(overview.lots, glass, onSort)
                     }
                 }
             }
         }
     }
 }
+
+@Composable
+private fun sortTile(overview: Overview, onLots: () -> Unit) = FeatureTile(
+    R.string.lots_title, R.drawable.ic_cards, overview.pendingCount.toLong(),
+    if (overview.pendingCount > 0) plural(R.plurals.home_pending, overview.pendingCount) else stringResource(R.string.home_all_sorted), onLots,
+)
 
 /** What a tile shows. [left] is null while the feature is still counting. */
 data class FeatureTile(@StringRes val label: Int, @DrawableRes val icon: Int, val left: Long?, val detail: String?, val open: () -> Unit)
@@ -126,22 +147,20 @@ private fun Tile(tile: FeatureTile, glass: Glass, modifier: Modifier) =
     }
 
 @Composable
-private fun Summary(overview: Overview, glass: Glass) = Column(Modifier.padding(8.dp, 4.dp), Arrangement.spacedBy(8.dp)) {
-    if (overview.itemCount == 0) return@Column Text(stringResource(R.string.home_empty), style = MaterialTheme.typography.bodyLarge)
+private fun Summary(overview: Overview, space: StorageSpace?, glass: Glass) = Column(Modifier.padding(8.dp, 4.dp), Arrangement.spacedBy(8.dp)) {
     Text(
-        stringResource(R.string.lot_detail, plural(R.plurals.home_items, overview.itemCount), formatSize(overview.sizeBytes)),
+        when {
+            overview.itemCount == 0 -> stringResource(R.string.home_empty)
+            overview.room.tidy -> stringResource(R.string.home_nothing_to_do)
+            overview.room.lit -> plural(R.plurals.home_arrived, overview.pendingCount)
+            else -> stringResource(R.string.home_total, plural(R.plurals.home_items, overview.itemCount), formatSize(overview.sizeBytes))
+        },
         style = MaterialTheme.typography.titleMedium,
     )
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        ProgressBar(1f - overview.pendingCount.toFloat() / overview.itemCount, glass, Modifier.weight(1f))
-        Text(
-            if (overview.pendingCount > 0) plural(R.plurals.home_pending, overview.pendingCount) else stringResource(R.string.home_all_sorted),
-            style = MaterialTheme.typography.labelMedium,
-        )
+    if (space != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        ProgressBar(space.used.toFloat() / space.total, glass, Modifier.weight(1f))
+        Text(stringResource(R.string.home_space, formatGigabytes(space.used), formatGigabytes(space.total)), style = MaterialTheme.typography.labelMedium)
     }
-    if (overview.sortedMonths.isNotEmpty()) Text(
-        plural(R.plurals.home_sorted_months, overview.sortedMonths.size), color = glass.softText, style = MaterialTheme.typography.bodyMedium,
-    )
 }
 
 @Composable
@@ -176,17 +195,4 @@ private fun Actions(overview: Overview, onSort: (LotId) -> Unit, onReview: () ->
     else TextButton(
         onReview, Modifier.fillMaxWidth().heightIn(min = 48.dp), colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
     ) { Text(review) }
-}
-
-@Composable
-private fun Lots(lots: List<Lot>, glass: Glass, onSort: (LotId) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    for (lot in lots) Surface({ onSort(lot.id) }, Modifier.fillMaxWidth(), color = glass.tile, contentColor = glass.text, shape = RoundedCornerShape(20.dp)) {
-        Column(Modifier.heightIn(min = 64.dp).padding(16.dp, 12.dp), Arrangement.Center) {
-            Text(lotName(lot.id), style = MaterialTheme.typography.titleMedium)
-            Text(
-                stringResource(R.string.lot_detail, plural(R.plurals.home_items, lot.items.size), formatSize(lot.sizeBytes)),
-                color = glass.softText, style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-    }
 }

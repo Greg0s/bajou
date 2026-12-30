@@ -82,7 +82,7 @@ class TrashTest {
             waitFor("1 sur 2"); captures.take("app-1-sort")
             tap("Jeter")
             waitFor("2 sur 2"); tap("Garder")
-            waitFor("C’est trié")
+            waitFor("est rangé")
             assertEquals("deciding does not touch files", listOf(false, false), photos().values.toList())
 
             tap("Vérifier avant de jeter")

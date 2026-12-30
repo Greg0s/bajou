@@ -1,6 +1,7 @@
 package fr.bajou.data
 
 import android.content.Context
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.provider.MediaStore
 import android.provider.MediaStore.MediaColumns
@@ -15,6 +16,8 @@ import fr.bajou.data.compress.MediaReplacer
 import fr.bajou.data.testing.addMedia
 import fr.bajou.data.testing.grantMedia
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.*
@@ -38,9 +41,16 @@ class MediaReplacerTest {
     private fun column(item: MediaItem, name: String) =
         resolver.query(item.uri(), arrayOf(name), null, null)!!.use { if (it.moveToFirst()) it.getString(0) else null }
 
+    private fun scan(path: String) {
+        val scanned = CountDownLatch(1)
+        MediaScannerConnection.scanFile(context, arrayOf(path), null) { _, _ -> scanned.countDown() }
+        assertTrue("$path not scanned", scanned.await(20, TimeUnit.SECONDS))
+    }
+
     private fun check(asset: String, kind: MediaKind) = runBlocking {
         val item = addMedia(asset, kind)
         val original = bytes(item.uri())
+        scan(column(item, MediaColumns.DATA)!!) // Files of a real library are indexed long before they are compressed.
         val before = listOf(MediaColumns.DATE_TAKEN, MediaColumns.DATE_ADDED, MediaColumns.DATE_MODIFIED, MediaColumns.DATA).associateWith { column(item, it) }
         val done = DeviceCompressionEngine(context).compress(item, CompressionSettings.Light, lighter)
         replacer.replace(item, lighter)
@@ -91,9 +101,7 @@ class MediaReplacerTest {
         resolver.openOutputStream(item.uri(), "rwt")!!.use { it.write(bare) }
         val path = column(item, MediaColumns.DATA)!!
         assertTrue("date of the file refused", File(path).setLastModified(1_600_000_000_000))
-        val scanned = java.util.concurrent.CountDownLatch(1)
-        android.media.MediaScannerConnection.scanFile(context, arrayOf(path), null) { _, _ -> scanned.countDown() }
-        scanned.await(20, java.util.concurrent.TimeUnit.SECONDS)
+        scan(path)
         val now = item.copy(sizeBytes = bare.size.toLong())
         DeviceCompressionEngine(context).compress(now, CompressionSettings.Light, lighter)
         replacer.replace(now, lighter)

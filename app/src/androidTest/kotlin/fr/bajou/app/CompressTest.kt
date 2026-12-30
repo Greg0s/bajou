@@ -22,6 +22,7 @@ import androidx.test.uiautomator.Until
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -44,18 +45,29 @@ class CompressTest {
     private val device = UiDevice.getInstance(instrumentation)
     private val original = instrumentation.context.assets.open("photo.jpg").use { it.readBytes() }
 
-    /** Copied by the shell, so that the photo does not belong to the app, like the ones taken by the camera. */
-    private fun addPhoto(name: String): Uri {
-        val source = File(context.getExternalFilesDir(null), name).apply { writeBytes(original) }
-        val target = "/sdcard/DCIM/Camera/$name"
-        for (command in listOf("mkdir -p /sdcard/DCIM/Camera", "cp $source $target")) {
-            ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use { it.readBytes() }
-        }
-        var added: Uri? = null
+    /** Other tests count the photos left to sort. */
+    @After fun removePhoto() {
+        shell("rm -f $PHOTO")
+        scan(PHOTO)
+    }
+
+    private fun shell(command: String) =
+        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use { it.readBytes() }
+
+    private fun scan(path: String): Uri? {
+        var found: Uri? = null
         val scanned = CountDownLatch(1)
-        MediaScannerConnection.scanFile(context, arrayOf(target), null) { _, uri -> added = uri; scanned.countDown() }
-        assertTrue("$name not indexed", scanned.await(20, TimeUnit.SECONDS))
-        return added!!
+        MediaScannerConnection.scanFile(context, arrayOf(path), null) { _, uri -> found = uri; scanned.countDown() }
+        assertTrue("$path not scanned", scanned.await(20, TimeUnit.SECONDS))
+        return found
+    }
+
+    /** Copied by the shell, so that the photo does not belong to the app, like the ones taken by the camera. */
+    private fun addPhoto(): Uri {
+        val source = File(context.getExternalFilesDir(null), "compress-test.jpg").apply { writeBytes(original) }
+        shell("mkdir -p /sdcard/DCIM/Camera")
+        shell("cp $source $PHOTO")
+        return checkNotNull(scan(PHOTO)) { "photo not indexed" }
     }
 
     private fun read(uri: Uri) = context.contentResolver.openInputStream(MediaStore.setRequireOriginal(uri))!!.use { it.readBytes() }
@@ -63,7 +75,7 @@ class CompressTest {
     private fun answerSystem(button: String) = checkNotNull(device.wait(Until.findObject(By.res("android:id/$button")), 20_000)) { "No system question" }.click()
 
     @Test fun aCameraPhotoIsReplacedOnlyOnceAllowed() {
-        val uri = addPhoto("compress-test.jpg")
+        val uri = addPhoto()
         val trashedBefore = trashed()
         ActivityScenario.launch(MainActivity::class.java).use {
             waitFor("à gagner")
@@ -81,7 +93,7 @@ class CompressTest {
 
             screen.onNodeWithText("Alléger, gagner", substring = true).performClick()
             answerSystem("button1")
-            waitFor("gagnés"); captures.take("compress-3-result")
+            waitFor("Terminer"); captures.take("compress-3-result")
             val lighter = read(uri)
             assertTrue("${lighter.size} of ${original.size}", lighter.size < original.size * 0.9)
             assertEquals("the original is in the trash", trashedBefore + 1, trashed())
@@ -96,5 +108,9 @@ class CompressTest {
             putString(android.content.ContentResolver.QUERY_ARG_SQL_SELECTION, "${MediaStore.MediaColumns.DISPLAY_NAME} LIKE '%compress-test%'")
         }
         return context.contentResolver.query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, null, query, null)!!.use { it.count }
+    }
+
+    private companion object {
+        const val PHOTO = "/sdcard/DCIM/Camera/compress-test.jpg"
     }
 }

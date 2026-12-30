@@ -73,6 +73,7 @@ class MediaReplacerTest {
     @Test fun aCrashBringsTheOriginalBack() = runBlocking {
         val item = addMedia("photo.jpg", MediaKind.Photo)
         val original = bytes(item.uri())
+        scan(column(item, MediaColumns.DATA)!!) // Android indexes the size late, and a file of another size is left alone.
         lighter.writeBytes(ByteArray(1000) { 1 })
         replacer.replace(item, lighter)
         val kept = File(context.filesDir, "kept-originals").readLines().last()

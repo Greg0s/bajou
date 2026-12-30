@@ -2,6 +2,12 @@
 
 What changes for the people who use Bajou, latest version first. The section of a version becomes the text of its [release](https://github.com/Greg0s/bajou/releases).
 
+## 0.3.10 - 2026-12-31
+
+- Fixed: the screen flashed for an instant each time a photo left the pile while sorting.
+- Bajou stays smooth with thousands of photos: long calculations no longer hold up the screen.
+- The app is much lighter to download: 15 MB instead of 25 MB.
+
 ## 0.3.9 - 2026-12-30
 
 - Choose the day and time of the weekly sorting reminder. It stays on Sunday around 21:00 until you change it.

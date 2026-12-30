@@ -2,6 +2,13 @@ package fr.bajou.app.ui
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -9,18 +16,19 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -28,7 +36,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -73,41 +81,57 @@ fun HomeScreen(
     state: HomeState?, partialAccess: Boolean, features: List<FeatureTile>,
     onSort: (LotId) -> Unit, onLots: () -> Unit, onReview: () -> Unit, onWall: () -> Unit, onChangeAccess: () -> Unit,
 ) {
-    if (state == null) return BlurredRoom { Loading() }
+    // The room comes into focus once the photos are known.
+    AnimatedContent(state, transitionSpec = { fadeIn(tween(500)) togetherWith fadeOut(tween(500)) }, contentKey = { it == null }, label = "home") {
+        if (it == null) BlurredRoom { Loading() } else Home(it, partialAccess, features, onSort, onLots, onReview, onWall, onChangeAccess)
+    }
+}
+
+@Composable
+private fun Home(
+    state: HomeState, partialAccess: Boolean, features: List<FeatureTile>,
+    onSort: (LotId) -> Unit, onLots: () -> Unit, onReview: () -> Unit, onWall: () -> Unit, onChangeAccess: () -> Unit,
+) {
     val overview = state.overview
     val room = overview.room
     val glass = if (room.lit) Glass.Evening else Glass.Day
-    RoomBackground(room, state.wall) { haze ->
-        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
-            // The panel leaves the room visible, and scrolls over it when the list is long.
-            val roomHeight = maxHeight * 0.5f
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = maxHeight), Arrangement.SpaceBetween) {
-                Row(Modifier.heightIn(min = roomHeight).padding(24.dp, 16.dp, 16.dp, 16.dp)) {
-                    Text(
-                        stringResource(if (!room.lit) R.string.home_messy else if (!room.tidy) R.string.home_fresh else R.string.home_tidy),
-                        Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.displaySmall,
-                    )
-                    if (state.wall.isNotEmpty() || overview.verdicts.values.any { it == Verdict.Keep }) FilledIconButton(
-                        onWall, Modifier.size(48.dp),
-                        colors = IconButtonDefaults.filledIconButtonColors(containerColor = Glass.Evening.pane, contentColor = Color.White),
-                    ) { Icon(painterResource(R.drawable.ic_photo), stringResource(R.string.wall_open)) }
-                }
-                CompositionLocalProvider(LocalContentColor provides glass.text) {
-                    Column(
-                        Modifier.padding(12.dp).fillMaxWidth().glass(glass, RoundedCornerShape(32.dp), haze).padding(12.dp),
-                        Arrangement.spacedBy(12.dp),
-                    ) {
-                        Summary(overview, state.space, glass)
-                        // Above the tiles, so that the next thing to do never needs scrolling, however many features there are.
-                        Actions(overview, onSort, onReview)
-                        if (partialAccess) PartialAccess(onChangeAccess)
-                        Tiles(listOf(sortTile(overview, onLots)) + features, glass)
+    val opening = rememberOpening()
+    RoomBackground(room, state.wall, opening) { haze ->
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val title = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
+            val free = with(LocalDensity.current) { roomBottom(maxWidth.toPx(), maxHeight.toPx(), (title + 72.dp).toPx()).toDp() }
+            BoxWithConstraints(Modifier.safeDrawingPadding()) {
+                // The panel stays under the room, and scrolls over it when it has more to show.
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = maxHeight), Arrangement.SpaceBetween) {
+                    Row(Modifier.heightIn(min = free - title - PANEL_MARGIN).padding(24.dp, 16.dp, 16.dp, 0.dp).rises(opening)) {
+                        Text(
+                            stringResource(if (!room.lit) R.string.home_messy else if (!room.tidy) R.string.home_fresh else R.string.home_tidy),
+                            Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.displaySmall,
+                        )
+                        if (state.wall.isNotEmpty() || overview.verdicts.values.any { it == Verdict.Keep }) FilledIconButton(
+                            onWall, Modifier.size(48.dp),
+                            colors = IconButtonDefaults.filledIconButtonColors(containerColor = Glass.Evening.pane, contentColor = Color.White),
+                        ) { Icon(painterResource(R.drawable.ic_photo), stringResource(R.string.wall_open)) }
+                    }
+                    CompositionLocalProvider(LocalContentColor provides glass.text) {
+                        Column(
+                            Modifier.padding(PANEL_MARGIN).rises(opening, 1).fillMaxWidth().roomPanel(glass, haze).padding(12.dp).animateContentSize(Motion.out(300)),
+                            Arrangement.spacedBy(12.dp),
+                        ) {
+                            Summary(overview, state.space, glass)
+                            // Above the tiles, so that the next thing to do never needs scrolling, however many features there are.
+                            Actions(overview, onSort, onReview)
+                            if (partialAccess) PartialAccess(onChangeAccess)
+                            Tiles(listOf(sortTile(overview, onLots)) + features, glass, opening)
+                        }
                     }
                 }
             }
         }
     }
 }
+
+private val PANEL_MARGIN = 12.dp
 
 @Composable
 private fun sortTile(overview: Overview, onLots: () -> Unit) = FeatureTile(
@@ -124,28 +148,31 @@ fun featureTiles(features: List<Feature>, navigator: Navigator) = features.map {
     FeatureTile(feature.label, feature.icon, left, left?.let { feature.describe(it) }) { navigator.open(feature.route) }
 }
 
+/** Small tiles, three in a row, so that the room keeps its place. Large text needs wider ones. */
 @Composable
-private fun Tiles(tiles: List<FeatureTile>, glass: Glass) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    for (pair in tiles.chunked(2)) Row(Modifier.height(IntrinsicSize.Max), Arrangement.spacedBy(8.dp)) {
-        for (tile in pair) Tile(tile, glass, Modifier.weight(1f).fillMaxHeight())
-        if (pair.size == 1) Spacer(Modifier.weight(1f))
+private fun Tiles(tiles: List<FeatureTile>, glass: Glass, opening: () -> Float) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val columns = if (LocalDensity.current.fontScale > 1.15f) 2 else 3
+    tiles.chunked(columns).forEachIndexed { i, row ->
+        Row(Modifier.height(IntrinsicSize.Max), Arrangement.spacedBy(8.dp)) {
+            row.forEachIndexed { j, tile -> Tile(tile, glass, Modifier.weight(1f).fillMaxHeight().rises(opening, 2 + i + j)) }
+            repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+        }
     }
 }
 
 @Composable
-private fun Tile(tile: FeatureTile, glass: Glass, modifier: Modifier) =
-    Surface(tile.open, modifier, color = glass.tile, contentColor = glass.text, shape = RoundedCornerShape(24.dp)) {
-        Column(Modifier.padding(16.dp, 12.dp)) {
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                Icon(painterResource(tile.icon), null, Modifier.size(24.dp))
-                // The line below says the same in words.
-                if (tile.left == 0L) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(20.dp), tint = glass.progress)
-            }
-            Spacer(Modifier.height(8.dp))
-            Text(stringResource(tile.label), style = MaterialTheme.typography.titleMedium)
-            Text(tile.detail ?: stringResource(R.string.tile_counting), color = glass.softText, style = MaterialTheme.typography.bodyMedium)
+private fun Tile(tile: FeatureTile, glass: Glass, modifier: Modifier) = PressableTile(tile.open, glass, modifier) {
+    Column(Modifier.padding(12.dp, 10.dp)) {
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+            Icon(painterResource(tile.icon), null, Modifier.size(22.dp))
+            // The line below says the same in words.
+            if (tile.left == 0L) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(18.dp), tint = glass.progress)
         }
+        Spacer(Modifier.height(4.dp))
+        Text(stringResource(tile.label), style = MaterialTheme.typography.titleSmall)
+        Text(tile.detail ?: stringResource(R.string.tile_counting), color = glass.softText, style = MaterialTheme.typography.bodySmall)
     }
+}
 
 @Composable
 private fun Summary(overview: Overview, space: StorageSpace?, glass: Glass) = Column(Modifier.padding(8.dp, 4.dp), Arrangement.spacedBy(8.dp)) {
@@ -165,10 +192,13 @@ private fun Summary(overview: Overview, space: StorageSpace?, glass: Glass) = Co
 }
 
 @Composable
-fun ProgressBar(progress: Float, glass: Glass, modifier: Modifier = Modifier) = LinearProgressIndicator(
-    { progress }, modifier.height(10.dp), color = glass.progress, trackColor = glass.text.copy(alpha = 0.18f), strokeCap = StrokeCap.Round,
-    gapSize = (-10).dp, drawStopIndicator = {},
-)
+fun ProgressBar(progress: Float, glass: Glass, modifier: Modifier = Modifier) {
+    val shown by animateFloatAsState(progress, Motion.out(500), label = "progress")
+    LinearProgressIndicator(
+        { shown }, modifier.height(10.dp), color = glass.progress, trackColor = glass.text.copy(alpha = 0.18f), strokeCap = StrokeCap.Round,
+        gapSize = (-10).dp, drawStopIndicator = {},
+    )
+}
 
 @Composable
 private fun PartialAccess(onChange: () -> Unit) = Column(Modifier.padding(horizontal = 8.dp)) {

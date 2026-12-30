@@ -2,9 +2,11 @@ package fr.bajou.app.ui
 
 import android.graphics.Bitmap
 import androidx.annotation.PluralsRes
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -24,16 +26,20 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -50,6 +56,7 @@ import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKind
 import fr.bajou.core.triage.LotId
 import fr.bajou.data.MediaImages
+import kotlinx.coroutines.delay
 
 val LocalMediaImages = staticCompositionLocalOf<MediaImages> { error("No MediaImages provided") }
 
@@ -79,8 +86,9 @@ fun rememberPicture(item: MediaItem, side: Int): Bitmap? {
 fun MediaPicture(item: MediaItem, side: Int, modifier: Modifier = Modifier, crop: Boolean = false, placeholder: Color = Color.Transparent) {
     val picture = rememberPicture(item, side)
     val description = describe(item)
-    Box(modifier.background(if (picture == null) placeholder else Color.Transparent).semantics { contentDescription = description }) {
-        picture?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = if (crop) ContentScale.Crop else ContentScale.Fit) }
+    Box(modifier.background(placeholder).semantics { contentDescription = description }) {
+        val shown by animateFloatAsState(if (picture == null) 0f else 1f, Motion.out(180), label = "picture")
+        picture?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize().graphicsLayer { alpha = shown }, contentScale = if (crop) ContentScale.Crop else ContentScale.Fit) }
     }
 }
 
@@ -111,7 +119,18 @@ fun ScreenHeader(title: String, onBack: () -> Unit, actions: @Composable RowScop
 }
 
 @Composable
-fun Loading() = Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+fun Loading() = Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    // Most of the time the screen is ready first: a wheel that only flashes feels slower than nothing.
+    val late by produceState(false) { delay(400); value = true }
+    if (late) CircularProgressIndicator()
+}
+
+/** A pane that opens something. It gives way under the finger. */
+@Composable
+fun PressableTile(onClick: () -> Unit, glass: Glass, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val touch = remember { MutableInteractionSource() }
+    Surface(onClick, modifier.givesWay(touch), color = glass.tile, contentColor = glass.text, shape = RoundedCornerShape(24.dp), interactionSource = touch, content = content)
+}
 
 /** Everything else that can be done. It takes the color of what is around it. */
 @Composable
@@ -121,5 +140,7 @@ fun QuietButton(label: String, modifier: Modifier = Modifier, onClick: () -> Uni
 
 /** The one thing to do on this screen. */
 @Composable
-fun MainButton(label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) =
-    Button(onClick, modifier.fillMaxWidth().heightIn(min = 58.dp), enabled) { Text(label, textAlign = TextAlign.Center) }
+fun MainButton(label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    val touch = remember { MutableInteractionSource() }
+    Button(onClick, modifier.fillMaxWidth().heightIn(min = 58.dp).givesWay(touch), enabled, interactionSource = touch) { Text(label, textAlign = TextAlign.Center) }
+}

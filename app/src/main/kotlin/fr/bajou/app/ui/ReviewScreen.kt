@@ -1,5 +1,6 @@
 package fr.bajou.app.ui
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,10 +24,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -107,7 +110,7 @@ fun ReviewScreen(state: ReviewState?, onToggle: (ReviewState.Row) -> Unit, onBac
                 LazyVerticalGrid(
                     GridCells.Adaptive(104.dp), Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) { items(state.rows, key = { it.item.id }) { Tile(it) { onToggle(it) } } }
+                ) { items(state.rows, key = { it.item.id }) { Tile(it, Modifier.animateItem()) { onToggle(it) } } }
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     val size = formatSize(state.toDiscard.sumOf { it.sizeBytes })
                     Text(stringResource(R.string.review_trash_info, size), style = MaterialTheme.typography.bodyMedium)
@@ -119,14 +122,15 @@ fun ReviewScreen(state: ReviewState?, onToggle: (ReviewState.Row) -> Unit, onBac
 }
 
 @Composable
-private fun Tile(row: ReviewState.Row, onToggle: () -> Unit) {
+private fun Tile(row: ReviewState.Row, modifier: Modifier, onToggle: () -> Unit) {
+    val strength by animateFloatAsState(if (row.discard) 1f else 0.4f, Motion.out(), label = "verdict")
     val label = stringResource(if (row.discard) R.string.discard else R.string.keep)
     Box(
-        Modifier.aspectRatio(1f).clip(RoundedCornerShape(12.dp))
+        modifier.aspectRatio(1f).clip(RoundedCornerShape(12.dp))
             .toggleable(row.discard, role = Role.Checkbox) { onToggle() }.semantics { stateDescription = label },
     ) {
         MediaPicture(
-            row.item, 320, Modifier.fillMaxSize().alpha(if (row.discard) 1f else 0.4f), crop = true,
+            row.item, 320, Modifier.fillMaxSize().graphicsLayer { alpha = strength }, crop = true,
             placeholder = MaterialTheme.colorScheme.surfaceContainerHighest,
         )
         if (!row.discard) Text(
@@ -141,10 +145,10 @@ private fun Tile(row: ReviewState.Row, onToggle: () -> Unit) {
 private fun Done(state: ReviewState, onBack: () -> Unit, onWall: () -> Unit) = EveningTheme {
     RoomBackground(state.room, state.wall) { haze ->
         Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState(), reverseScrolling = true).padding(12.dp), Arrangement.Bottom) {
-            Column(Modifier.fillMaxWidth().glass(Glass.Evening, RoundedCornerShape(32.dp), haze).padding(20.dp)) {
+            Column(Modifier.fillMaxWidth().roomPanel(Glass.Evening, haze).padding(20.dp)) {
                 if (state.trashed > 0) {
                     Text(
-                        stringResource(R.string.review_trashed_size, formatSize(state.trashedBytes)),
+                        stringResource(R.string.review_trashed_size, formatSize(countedUp(state.trashedBytes))),
                         Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge,
                     )
                     Spacer(Modifier.height(8.dp))

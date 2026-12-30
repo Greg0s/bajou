@@ -40,6 +40,7 @@ import fr.bajou.app.ui.ScreenHeader
 import fr.bajou.app.ui.formatCount
 import fr.bajou.app.ui.formatSize
 import fr.bajou.app.ui.glass
+import fr.bajou.app.ui.roomPanel
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.routines.NightReport
 import fr.bajou.core.routines.Routine
@@ -62,7 +63,7 @@ fun RoutinesScreen(state: RoutinesState?, onTurn: (Routine, Boolean) -> Unit, on
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = maxHeight), Arrangement.SpaceBetween) {
                 ScreenHeader(stringResource(R.string.routines_title), onBack)
                 Column(
-                    Modifier.padding(12.dp).fillMaxWidth().glass(glass, RoundedCornerShape(32.dp), haze).padding(12.dp), Arrangement.spacedBy(8.dp),
+                    Modifier.padding(12.dp).fillMaxWidth().roomPanel(glass, haze).padding(12.dp), Arrangement.spacedBy(8.dp),
                 ) {
                     for (routine in Routine.entries) RoutineRow(routine, routine in state.on) { onTurn(routine, it) }
                     Column(Modifier.padding(8.dp, 4.dp), Arrangement.spacedBy(8.dp)) {

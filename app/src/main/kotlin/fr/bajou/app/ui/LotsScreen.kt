@@ -10,9 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -32,7 +30,7 @@ fun LotsScreen(overview: Overview?, onSort: (LotId) -> Unit, onReview: () -> Uni
             if (overview == null) Loading()
             else {
                 LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(16.dp, 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(overview.lots, key = { it.id.code }) { LotRow(it) { onSort(it.id) } }
+                    items(overview.lots, key = { it.id.code }) { LotRow(it, Modifier.animateItem()) { onSort(it.id) } }
                     item {
                         Column(Modifier.padding(8.dp, 12.dp)) {
                             if (overview.lots.isEmpty()) Text(stringResource(R.string.home_all_sorted), style = MaterialTheme.typography.bodyLarge)
@@ -50,9 +48,7 @@ fun LotsScreen(overview: Overview?, onSort: (LotId) -> Unit, onReview: () -> Uni
 }
 
 @Composable
-private fun LotRow(lot: Lot, onSort: () -> Unit) = Surface(
-    onSort, Modifier.fillMaxWidth(), color = Glass.Evening.tile, contentColor = Glass.Evening.text, shape = RoundedCornerShape(24.dp),
-) {
+private fun LotRow(lot: Lot, modifier: Modifier, onSort: () -> Unit) = PressableTile(onSort, Glass.Evening, modifier.fillMaxWidth()) {
     Column(Modifier.heightIn(min = 64.dp).padding(16.dp, 12.dp), Arrangement.Center) {
         Text(lotName(lot.id), style = MaterialTheme.typography.titleMedium)
         Text(

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,7 +61,7 @@ fun WallScreen(state: WallState?, onToggle: (MediaItem) -> Unit, onBack: () -> U
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             ScreenHeader(stringResource(R.string.wall_title), onBack)
             Spacer(Modifier.weight(1f))
-            Column(Modifier.padding(12.dp).fillMaxWidth().glass(Glass.Evening, RoundedCornerShape(32.dp), haze).padding(vertical = 20.dp)) {
+            Column(Modifier.padding(12.dp).fillMaxWidth().roomPanel(Glass.Evening, haze).padding(vertical = 20.dp)) {
                 val side = Modifier.padding(horizontal = 20.dp)
                 Text(stringResource(R.string.wall_choose), side.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(4.dp))

@@ -6,6 +6,8 @@ import android.widget.Toast
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
@@ -17,6 +19,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,8 +44,10 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -52,6 +57,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -60,9 +66,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -88,11 +96,13 @@ import fr.bajou.core.triage.Wall
 import fr.bajou.data.uri
 import kotlin.math.abs
 import kotlin.math.sign
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -100,7 +110,7 @@ import kotlinx.coroutines.withContext
 
 sealed interface SortState {
     data object Loading : SortState
-    data class Sorting(val item: MediaItem, val position: Int, val total: Int, val canUndo: Boolean) : SortState
+    data class Sorting(val item: MediaItem, val position: Int, val total: Int, val canUndo: Boolean, /** Read ahead, so that it shows at once. */ val next: MediaItem? = null) : SortState
     data class Finished(
         val keptIds: List<Long>, val discarded: Int, val canUndo: Boolean,
         /** The room when the sitting started, then now: the screen shows it changing from one to the other. */
@@ -128,7 +138,7 @@ class SortViewModel(private val triage: Triage, wall: Wall, lot: LotId) : ViewMo
         val item = session.current(overview)
         val canUndo = session.history.isNotEmpty()
         if (item == null) SortState.Finished(session.history.filter { overview.verdicts[it] == Verdict.Keep }.map { it.id }, session.count(overview, Verdict.Discard), canUndo, before, overview.room, photos)
-        else SortState.Sorting(item, session.queue.indexOf(item) + 1, session.queue.size, canUndo)
+        else session.queue.indexOf(item).let { SortState.Sorting(item, it + 1, session.queue.size, canUndo, session.queue.getOrNull(it + 1)) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SortState.Loading)
 
     init {
@@ -185,15 +195,24 @@ private fun Header(lot: LotId, onBack: () -> Unit, position: String? = null) = S
 @Composable
 private fun Sorting(state: SortState.Sorting, onDecide: (MediaItem, Verdict) -> Unit, onUndo: () -> Unit, extras: List<SortingExtra>) = Column {
     val item = state.item
+    val haptics = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+    val card = remember(item.key) {
+        SwipeState(scope) {
+            haptics.performHapticFeedback(if (it == Verdict.Keep) HapticFeedbackType.Confirm else HapticFeedbackType.Reject)
+            onDecide(item, it)
+        }
+    }
+    state.next?.let { rememberPicture(it, CARD_SIDE) }
     Progress(state)
     Box(Modifier.weight(1f).fillMaxWidth().padding(24.dp, 20.dp)) {
-        key(item.key) { SwipeCard(item, last = state.position == state.total, Modifier.fillMaxSize()) { onDecide(item, it) } }
+        key(item.key) { SwipeCard(item, last = state.position == state.total, card, Modifier.fillMaxSize()) }
     }
-    for (extra in extras) extra(item) { onDecide(item, Verdict.Keep) }
+    for (extra in extras) extra(item) { card.leave(Verdict.Keep) }
     Row(Modifier.fillMaxWidth().padding(16.dp, 4.dp, 16.dp, 12.dp), Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
-        RoundButton(R.drawable.ic_close, R.string.discard, 72.dp, Palette.Rug, Palette.Ink) { onDecide(item, Verdict.Discard) }
+        RoundButton(R.drawable.ic_close, R.string.discard, 72.dp, Palette.Rug, Palette.Ink) { card.leave(Verdict.Discard) }
         RoundButton(R.drawable.ic_undo, R.string.undo, 52.dp, Glass.Evening.pane, Color.White, state.canUndo, onUndo)
-        RoundButton(R.drawable.ic_check, R.string.keep, 72.dp, Palette.Honey, Palette.Ink) { onDecide(item, Verdict.Keep) }
+        RoundButton(R.drawable.ic_check, R.string.keep, 72.dp, Palette.Honey, Palette.Ink) { card.leave(Verdict.Keep) }
     }
 }
 
@@ -201,13 +220,16 @@ private fun Sorting(state: SortState.Sorting, onDecide: (MediaItem, Verdict) -> 
 @Composable
 private fun RoundButton(
     @DrawableRes icon: Int, @StringRes label: Int, size: Dp, color: Color, tint: Color, enabled: Boolean = true, onClick: () -> Unit,
-) = Column(
-    Modifier.widthIn(min = 84.dp).clip(RoundedCornerShape(20.dp)).clickable(enabled, role = Role.Button, onClick = onClick)
-        .padding(4.dp).alpha(if (enabled) 1f else 0.45f),
-    Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally,
 ) {
-    Box(Modifier.size(size).background(color, CircleShape), Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(28.dp), tint = tint) }
-    Text(stringResource(label), style = MaterialTheme.typography.labelMedium)
+    val touch = remember { MutableInteractionSource() }
+    Column(
+        Modifier.widthIn(min = 84.dp).clip(RoundedCornerShape(20.dp)).clickable(touch, ripple(), enabled, role = Role.Button, onClick = onClick)
+            .padding(4.dp).alpha(if (enabled) 1f else 0.45f),
+        Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(size).givesWay(touch, 0.92f).background(color, CircleShape), Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(28.dp), tint = tint) }
+        Text(stringResource(label), style = MaterialTheme.typography.labelMedium)
+    }
 }
 
 /** Keeping and discarding empty the hamster's cheeks just the same: the app never pushes to discard. */
@@ -232,33 +254,74 @@ private fun Progress(state: SortState.Sorting) {
     }
 }
 
+private const val CARD_SIDE = 1600
+
+/** Where the photo on top of the pile is. The buttons throw it the same way as the finger. */
+@Stable
+private class SwipeState(private val scope: CoroutineScope, private val onDecide: (Verdict) -> Unit) {
+    var offset by mutableFloatStateOf(0f)
+        private set
+    var width by mutableIntStateOf(1)
+    private var settling: Job? = null
+    private var leaving = false
+    private var decided = false
+
+    fun grab() { if (!leaving) settling?.cancel() }
+    fun drag(by: Float) { if (!leaving) offset += by }
+
+    fun release(velocity: Float) {
+        if (leaving) return
+        val side = sign(offset)
+        val far = abs(offset) > width * 0.35f
+        val flick = abs(velocity) > width * 2 && sign(velocity) == side
+        if (far || flick) leave(if (side > 0) Verdict.Keep else Verdict.Discard)
+        else settling = scope.launch { animate(offset, 0f, velocity, spring(0.75f, Spring.StiffnessMediumLow)) { value, _ -> offset = value } }
+    }
+
+    /** A second touch while the photo flies away changes nothing. */
+    fun leave(verdict: Verdict) {
+        if (leaving) return
+        leaving = true
+        settling?.cancel()
+        scope.launch {
+            animate(offset, (if (verdict == Verdict.Keep) 1 else -1) * width * 1.25f, animationSpec = tween(190, easing = LinearOutSlowInEasing)) { value, _ -> offset = value }
+            decide(verdict)
+        }.invokeOnCompletion { decide(verdict) }
+    }
+
+    /** Leaving the screen in the middle of the flight must not lose the decision. */
+    private fun decide(verdict: Verdict) {
+        if (decided) return
+        decided = true
+        onDecide(verdict)
+    }
+}
+
 /** Swipe right to keep, left to discard. The buttons below do the same without any gesture. */
 @Composable
-private fun SwipeCard(item: MediaItem, last: Boolean, modifier: Modifier, onDecide: (Verdict) -> Unit) {
-    val scope = rememberCoroutineScope()
-    var offset by remember { mutableFloatStateOf(0f) }
-    var width by remember { mutableIntStateOf(1) }
-    var settling by remember { mutableStateOf<Job?>(null) }
+private fun SwipeCard(item: MediaItem, last: Boolean, card: SwipeState, modifier: Modifier) {
+    val rising = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { rising.animateTo(1f, Motion.out(260)) }
+    val haptics = LocalHapticFeedback.current
+    // A light tick tells the finger that letting go now decides.
+    LaunchedEffect(card) {
+        snapshotFlow { abs(card.offset) > card.width * 0.35f }.drop(1).collect { if (it) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) }
+    }
     Box(
-        modifier.onSizeChanged { width = it.width.coerceAtLeast(1) }.draggable(
-            rememberDraggableState { offset += it }, Orientation.Horizontal,
-            onDragStarted = { settling?.cancel() },
-            onDragStopped = { velocity ->
-                val side = sign(offset)
-                val far = abs(offset) > width * 0.35f
-                val flick = abs(velocity) > width * 2 && sign(velocity) == side
-                settling = scope.launch {
-                    if (far || flick) {
-                        animate(offset, side * width * 1.2f, animationSpec = tween(150)) { value, _ -> offset = value }
-                        onDecide(if (side > 0) Verdict.Keep else Verdict.Discard)
-                    } else animate(offset, 0f, velocity, spring(stiffness = Spring.StiffnessMediumLow)) { value, _ -> offset = value }
-                }
-            },
+        modifier.onSizeChanged { card.width = it.width.coerceAtLeast(1) }.draggable(
+            rememberDraggableState(card::drag), Orientation.Horizontal, onDragStarted = { card.grab() }, onDragStopped = { card.release(it) },
         ),
     ) {
-        PhotoCard(item, last, Modifier.align(Alignment.Center)) { translationX = offset; rotationZ = offset / width * 6 }
-        SwipeLabel(R.string.keep, Modifier.align(Alignment.TopStart)) { (offset / width * 4).coerceIn(0f, 1f) }
-        SwipeLabel(R.string.discard, Modifier.align(Alignment.TopEnd)) { (-offset / width * 4).coerceIn(0f, 1f) }
+        PhotoCard(item, last, Modifier.align(Alignment.Center)) {
+            translationX = card.offset
+            rotationZ = card.offset / card.width * 6
+            val scale = 0.94f + 0.06f * rising.value
+            scaleX = scale
+            scaleY = scale
+            alpha = rising.value
+        }
+        SwipeLabel(R.string.keep, Modifier.align(Alignment.TopStart)) { (card.offset / card.width * 4).coerceIn(0f, 1f) }
+        SwipeLabel(R.string.discard, Modifier.align(Alignment.TopEnd)) { (-card.offset / card.width * 4).coerceIn(0f, 1f) }
     }
 }
 
@@ -271,7 +334,7 @@ private fun SwipeLabel(text: Int, modifier: Modifier, visibility: () -> Float) =
 /** The photo like a print on a pile, whole: nothing is cropped when deciding what to throw away. */
 @Composable
 private fun PhotoCard(item: MediaItem, last: Boolean, modifier: Modifier, moved: GraphicsLayerScope.() -> Unit) {
-    val picture = rememberPicture(item, 1600)
+    val picture = rememberPicture(item, CARD_SIDE)
     // The size in the index can be the one before rotation: only the picture tells its real shape.
     val ratio = picture?.let { it.width.toFloat() / it.height } ?: 0.75f
     val shape = RoundedCornerShape(24.dp)
@@ -316,7 +379,7 @@ private fun Finished(
     lot: LotId, state: SortState.Finished, haze: HazeState, onUndo: () -> Unit,
     onBack: () -> Unit, onReview: () -> Unit, onWall: (List<Long>) -> Unit, next: List<NextStep>,
 ) = Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState(), reverseScrolling = true).padding(12.dp), Arrangement.Bottom) {
-    Column(Modifier.fillMaxWidth().glass(Glass.Evening, RoundedCornerShape(32.dp), haze).padding(20.dp)) {
+    Column(Modifier.fillMaxWidth().roomPanel(Glass.Evening, haze).padding(20.dp)) {
         Text(
             if (lot is LotId.Month) stringResource(R.string.sort_month_finished, lotName(lot)) else stringResource(R.string.sort_finished),
             Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge,

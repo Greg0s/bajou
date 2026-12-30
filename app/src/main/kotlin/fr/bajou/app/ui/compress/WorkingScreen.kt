@@ -1,6 +1,8 @@
 package fr.bajou.app.ui.compress
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,13 +41,15 @@ import fr.bajou.app.R
 import fr.bajou.app.ui.Glass
 import fr.bajou.app.ui.MainButton
 import fr.bajou.app.ui.MediaPicture
+import fr.bajou.app.ui.Motion
 import fr.bajou.app.ui.Palette
 import fr.bajou.app.ui.RoomBackground
+import fr.bajou.app.ui.countedUp
 import fr.bajou.app.ui.describe
 import fr.bajou.app.ui.formatCount
 import fr.bajou.app.ui.formatSize
-import fr.bajou.app.ui.glass
 import fr.bajou.app.ui.plural
+import fr.bajou.app.ui.roomPanel
 import fr.bajou.core.compress.CompressionProgress
 import fr.bajou.core.compress.SkipReason
 import fr.bajou.core.media.MediaItem
@@ -89,13 +94,14 @@ fun WorkingScreen(progress: CompressionProgress, onStop: () -> Unit, onBack: () 
 @Composable
 private fun Ring(progress: Float) {
     val description = stringResource(R.string.working_progress, (progress * 100).toInt())
+    val shown by animateFloatAsState(progress, tween(600, easing = Motion.Out), label = "progress")
     Box(Modifier.size(280.dp).semantics { contentDescription = description }, Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val width = 16.dp.toPx()
             val box = Size(size.width - width, size.height - width)
             val corner = Offset(width / 2, width / 2)
             drawCircle(Color.White.copy(alpha = 0.3f), radius = box.width / 2, style = Stroke(width))
-            drawArc(Palette.Lamp, -90f, 360 * progress, false, corner, box, style = Stroke(width, cap = StrokeCap.Round))
+            drawArc(Palette.Lamp, -90f, 360 * shown, false, corner, box, style = Stroke(width, cap = StrokeCap.Round))
         }
         Image(painterResource(R.drawable.hamster_work), null, Modifier.size(212.dp))
     }
@@ -110,12 +116,12 @@ fun ResultScreen(
             when {
                 progress.outOfSpace -> stringResource(R.string.result_full)
                 progress.compressed == 0 -> stringResource(R.string.result_nothing)
-                else -> stringResource(R.string.result_gained, formatSize(progress.gained))
+                else -> stringResource(R.string.result_gained, formatSize(countedUp(progress.gained)))
             },
             Modifier.padding(24.dp, 16.dp).semantics { heading() }, style = MaterialTheme.typography.displaySmall,
         )
         Column(
-            Modifier.padding(12.dp).fillMaxWidth().glass(Glass.Evening, RoundedCornerShape(32.dp), haze).verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier.padding(12.dp).fillMaxWidth().roomPanel(Glass.Evening, haze).verticalScroll(rememberScrollState()).padding(16.dp),
             Arrangement.spacedBy(12.dp),
         ) {
             if (progress.compressed > 0) Text(plural(R.plurals.result_files, progress.compressed), style = MaterialTheme.typography.titleMedium)

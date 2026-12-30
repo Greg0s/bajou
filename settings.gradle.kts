@@ -16,4 +16,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "bajou"
-include(":core", ":data", ":app", ":trial")
+include(":core", ":data", ":app", ":trial", ":shrunk")

@@ -1,0 +1,260 @@
+package fr.bajou.data.compress
+
+import android.content.Context
+import android.media.MediaCodecList
+import android.media.MediaExtractor
+import android.media.MediaFormat
+import android.media.MediaMetadataRetriever
+import android.net.Uri
+import androidx.annotation.OptIn
+import androidx.media3.common.Effect
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.container.Mp4LocationData
+import androidx.media3.effect.FrameDropEffect
+import androidx.media3.effect.Presentation
+import androidx.media3.transformer.AudioEncoderSettings
+import androidx.media3.transformer.Composition
+import androidx.media3.transformer.DefaultEncoderFactory
+import androidx.media3.transformer.EditedMediaItem
+import androidx.media3.transformer.Effects
+import androidx.media3.transformer.ExportException
+import androidx.media3.transformer.ExportResult
+import androidx.media3.transformer.InAppMp4Muxer
+import androidx.media3.transformer.ProgressHolder
+import androidx.media3.transformer.Transformer
+import androidx.media3.transformer.VideoEncoderSettings
+import fr.bajou.core.Quality
+import fr.bajou.core.compress.Compressed
+import fr.bajou.core.compress.LIGHT_SOUND
+import fr.bajou.core.compress.SkipReason
+import fr.bajou.core.compress.SkippedException
+import fr.bajou.core.compress.Sound
+import fr.bajou.core.compress.VideoCodec
+import fr.bajou.core.compress.VideoGoal
+import fr.bajou.core.compress.VideoSettings
+import fr.bajou.core.compress.limitVideo
+import fr.bajou.core.compress.soundBitrate
+import fr.bajou.core.compress.videoBitrate
+import fr.bajou.core.compress.worthIt
+import java.io.File
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlin.math.abs
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+
+/** Encodes a video again with the phone's encoder. */
+@OptIn(UnstableApi::class)
+internal class VideoCompressor(private val context: Context) {
+
+    /** [width] and [height] are as seen: an upright video may be stored lying down with a rotation. */
+    private class Info(
+        val width: Int, val height: Int, val durationMs: Long, val fps: Double, val date: String?,
+        val place: Pair<Float, Float>?, val hdr: Boolean, val soundBitrate: Int?,
+    )
+
+    /** What the encoder is asked for. */
+    private class Request(val bitrate: Int, val codec: VideoCodec, val shortSide: Int?, val maxFps: Int?, val sound: Sound, val place: Pair<Float, Float>?)
+
+    suspend fun compress(source: Uri, bytes: Long, settings: VideoSettings, target: File, progress: (Float) -> Unit): Compressed {
+        val before = withContext(Dispatchers.IO) { info(source) }
+        val codec = settings.codec.takeIf { it != VideoCodec.Av1 || hasHardwareEncoder(it) } ?: VideoCodec.Hevc
+        if (before.hdr && codec == VideoCodec.H264) skip(SkipReason.WouldLose, "H.264 has no HDR")
+        val goal = settings.goal
+        if (goal is VideoGoal.Weight && bytes <= goal.bytes) skip(SkipReason.AlreadyLight, "$bytes bytes")
+
+        val (width, height) = limitVideo(before.width, before.height, settings.maxShortSide)
+        val maxFps = settings.maxFps?.takeIf { before.fps > it + 1 }
+        val seconds = before.durationMs / 1000.0
+        // Some audio encoders reach the light bitrate already: encoding again would only cost quality.
+        val sound = if (settings.sound == Sound.Lighter && (before.soundBitrate ?: 0) < LIGHT_SOUND * 1.25) Sound.Intact else settings.sound
+        val soundRate = before.soundBitrate?.let { soundBitrate(sound, it) } ?: 0
+        val bitrate = videoBitrate(goal, codec, width, height, maxFps?.toDouble() ?: before.fps, seconds, soundRate)
+        if (bytes * 0.8 < (bitrate.toDouble() + soundRate) * seconds / 8) skip(SkipReason.AlreadyLight, "$bytes bytes, $bitrate bit/s wanted")
+
+        var request = Request(bitrate, codec, settings.maxShortSide?.takeIf { width != before.width }, maxFps, sound, before.place)
+        var export = export(source, target, request, progress)
+        if (goal is VideoGoal.Weight && target.length() > goal.bytes) {
+            // Encoders overshoot on busy scenes. One correction is enough in practice.
+            val corrected = (bitrate * 0.95 * goal.bytes / target.length()).toInt()
+            request = Request(corrected, codec, request.shortSide, maxFps, sound, before.place)
+            export = export(source, target, request, progress)
+            if (target.length() > goal.bytes * 1.03) skip(SkipReason.WeightTooLow, "${target.length()} bytes instead of ${goal.bytes}")
+        }
+        if (!worthIt(bytes, target.length())) skip(SkipReason.AlreadyLight, "$bytes to ${target.length()} bytes")
+
+        return withContext(Dispatchers.IO) {
+            val written = Uri.fromFile(target)
+            val after = info(written)
+            difference(before, after, width, height, maxFps, sound)?.let { skip(SkipReason.WouldLose, it) }
+            val alike = likeness(source, written, before.durationMs)
+            if (alike < 0.5) skip(SkipReason.WouldLose, "picture, likeness $alike")
+            Compressed(
+                target, target.length(), after.width, after.height,
+                "${codec.name}, ${request.bitrate / 1000} kbit/s asked, ${"%.1f".format(after.fps)} fps, likeness ${"%.3f".format(alike)}, ${export.videoEncoderName}",
+            )
+        }
+    }
+
+    private suspend fun export(source: Uri, output: File, request: Request, progress: (Float) -> Unit): ExportResult = withContext(Dispatchers.Main) {
+        coroutineScope {
+            val encoders = DefaultEncoderFactory.Builder(context)
+                .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate(request.bitrate).build())
+            val builder = Transformer.Builder(context).setVideoMimeType(request.codec.mime)
+            // Without these settings, Media3 copies the sound as it is.
+            if (request.sound == Sound.Lighter) {
+                encoders.setRequestedAudioEncoderSettings(AudioEncoderSettings.Builder().setBitrate(LIGHT_SOUND).build())
+                builder.setAudioMimeType(MimeTypes.AUDIO_AAC)
+            }
+            val muxer = InAppMp4Muxer.Factory { entries ->
+                val place = request.place
+                if (place != null && entries.none { it is Mp4LocationData }) entries.add(Mp4LocationData(place.first, place.second))
+            }
+            val transformer = builder.setEncoderFactory(encoders.build()).setMuxerFactory(muxer).build()
+            val effects = buildList<Effect> {
+                request.maxFps?.let { add(FrameDropEffect.createDefaultFrameDropEffect(it.toFloat())) }
+                request.shortSide?.let { add(Presentation.createForShortSide(it)) }
+            }
+            val item = EditedMediaItem.Builder(MediaItem.fromUri(source))
+                .setRemoveAudio(request.sound == Sound.Removed)
+                .setEffects(Effects(emptyList(), effects))
+                .build()
+            val ticker = launch {
+                val holder = ProgressHolder()
+                while (true) {
+                    if (transformer.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE) progress(holder.progress / 100f)
+                    delay(250)
+                }
+            }
+            try {
+                suspendCancellableCoroutine { done ->
+                    transformer.addListener(object : Transformer.Listener {
+                        override fun onCompleted(composition: Composition, exportResult: ExportResult) = done.resume(exportResult)
+                        override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) =
+                            done.resumeWithException(exportException)
+                    })
+                    // Media3 only accepts calls from the thread that built it.
+                    done.invokeOnCancellation { context.mainExecutor.execute { transformer.cancel() } }
+                    transformer.start(item, output.path)
+                }
+            } finally {
+                ticker.cancel()
+            }
+        }
+    }
+
+    private fun info(uri: Uri): Info {
+        val r = MediaMetadataRetriever()
+        try {
+            r.setDataSource(context, uri)
+            fun number(key: Int) = r.extractMetadata(key)?.toDoubleOrNull()?.toLong() ?: 0
+            val duration = number(MediaMetadataRetriever.METADATA_KEY_DURATION)
+            val frames = number(MediaMetadataRetriever.METADATA_KEY_VIDEO_FRAME_COUNT)
+            val width = number(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH).toInt()
+            val height = number(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT).toInt()
+            if (width == 0 || height == 0 || duration == 0L) skip(SkipReason.Unreadable, "no video track")
+            val upright = number(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION) % 180 == 0L
+            val tracks = tracks(uri)
+            return Info(
+                if (upright) width else height, if (upright) height else width, duration,
+                if (frames > 0) frames * 1000.0 / duration else 30.0,
+                // A video without a date carries the one of 1904, the zero of the MP4 format.
+                r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DATE)?.takeUnless { it.startsWith("1904") },
+                r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_LOCATION)?.let(::parsePlace),
+                tracks.first, tracks.second,
+            )
+        } finally {
+            r.release()
+        }
+    }
+
+    /** Whether the picture is HDR, and the bitrate of the sound, null without sound. */
+    private fun tracks(uri: Uri): Pair<Boolean, Int?> {
+        val extractor = MediaExtractor()
+        try {
+            extractor.setDataSource(context, uri, null)
+            var hdr = false
+            var sound: Int? = null
+            for (i in 0 until extractor.trackCount) {
+                val f = extractor.getTrackFormat(i)
+                val mime = f.getString(MediaFormat.KEY_MIME).orEmpty()
+                if (mime.startsWith("video/")) {
+                    val transfer = if (f.containsKey(MediaFormat.KEY_COLOR_TRANSFER)) f.getInteger(MediaFormat.KEY_COLOR_TRANSFER) else 0
+                    hdr = hdr || transfer == MediaFormat.COLOR_TRANSFER_HLG || transfer == MediaFormat.COLOR_TRANSFER_ST2084
+                } else if (mime.startsWith("audio/")) {
+                    sound = if (f.containsKey(MediaFormat.KEY_BIT_RATE)) f.getInteger(MediaFormat.KEY_BIT_RATE) else 192_000
+                }
+            }
+            return hdr to sound
+        } finally {
+            extractor.release()
+        }
+    }
+
+    /** First thing the result lost without being asked to, or null. */
+    private fun difference(a: Info, b: Info, width: Int, height: Int, maxFps: Int?, sound: Sound): String? {
+        // Media3 lowers the resolution without a word when the encoder cannot do it. A wanted limit is rounded.
+        val slack = if (width == a.width) 0 else 2
+        return when {
+            abs(b.width - width) > slack || abs(b.height - height) > slack -> "size, ${b.width}x${b.height} instead of ${width}x$height"
+            a.date != null && a.date != b.date -> "date"
+            a.place != null && (b.place == null || abs(a.place.first - b.place.first) > 0.001 || abs(a.place.second - b.place.second) > 0.001) -> "place"
+            abs(a.durationMs - b.durationMs) > 200 -> "duration, ${b.durationMs} instead of ${a.durationMs} ms"
+            maxFps == null && abs(a.fps - b.fps) > 1 -> "frame rate, ${b.fps} instead of ${a.fps}"
+            maxFps != null && b.fps !in maxFps * 0.7..maxFps + 1.0 -> "frame rate, ${b.fps} instead of $maxFps"
+            (a.soundBitrate != null && sound != Sound.Removed) != (b.soundBitrate != null) -> "sound"
+            a.hdr != b.hdr -> "HDR"
+            else -> null
+        }
+    }
+
+    private fun parsePlace(s: String): Pair<Float, Float>? =
+        Regex("([+-]\\d+(?:\\.\\d+)?)([+-]\\d+(?:\\.\\d+)?)").find(s)?.let { it.groupValues[1].toFloat() to it.groupValues[2].toFloat() }
+
+    /**
+     * Compares small versions of a few frames, to catch a broken result, green or black for example.
+     * It says nothing about fine quality, and a dropped frame shifts the picture a little: the median counts.
+     */
+    private fun likeness(a: Uri, b: Uri, durationMs: Long): Double {
+        // One video at a time: two open 4K decoders compete for the same hardware.
+        val before = frames(a, durationMs)
+        val after = frames(b, durationMs)
+        val common = before.keys.intersect(after.keys)
+        if (common.isEmpty()) skip(SkipReason.Unreadable, "no readable frame, ${before.size} before and ${after.size} after")
+        return common.map { Quality.ssim(before.getValue(it), after.getValue(it), FRAME, FRAME) }.sorted()[common.size / 2]
+    }
+
+    /** Android sometimes fails to decode a frame: the others are enough. */
+    private fun frames(uri: Uri, durationMs: Long): Map<Double, IntArray> = buildMap {
+        for (at in SAMPLES) {
+            val r = MediaMetadataRetriever()
+            try {
+                r.setDataSource(context, uri)
+                val frame = r.getFrameAtTime((durationMs * 1000 * at).toLong(), MediaMetadataRetriever.OPTION_CLOSEST) ?: continue
+                val small = android.graphics.Bitmap.createScaledBitmap(frame, FRAME, FRAME, true)
+                put(at, Quality.luma(IntArray(FRAME * FRAME).also { small.getPixels(it, 0, FRAME, 0, 0, FRAME, FRAME) }))
+                frame.recycle()
+            } finally {
+                r.release()
+            }
+        }
+    }
+
+    private fun skip(reason: SkipReason, detail: String): Nothing = throw SkippedException(reason, detail)
+
+    private companion object {
+        val SAMPLES = listOf(0.1, 0.3, 0.5, 0.7, 0.9)
+        const val FRAME = 128
+    }
+}
+
+/** Only a hardware encoder is fast enough to be useful. */
+fun hasHardwareEncoder(codec: VideoCodec) = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.any { info ->
+    info.isEncoder && info.isHardwareAccelerated && info.supportedTypes.any { it.equals(codec.mime, true) }
+}

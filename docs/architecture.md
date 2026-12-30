@@ -6,10 +6,10 @@ The project is written mostly by AI, so the structure favours two things: a mist
 
 | Module | Contains | May use |
 | --- | --- | --- |
-| `core` | Every rule: lots, decisions, undo, sorted months, JPEG surgery, quality scores. Pure Kotlin. | nothing |
-| `data` | MediaStore, the Room database, the system trash, pictures, permissions. | `core` |
+| `core` | Every rule: lots, decisions, undo, sorted months, JPEG surgery, quality scores, compression settings and estimates. Pure Kotlin. | nothing |
+| `data` | MediaStore, the Room database, the system trash, pictures, permissions, the compression engine. | `core` |
 | `app` | Screens, view models, navigation, texts. | `core`, `data` |
-| `trial` | Measures compression on copies. Goes away once the engine has moved to the real app. | `core` |
+| `trial` | Runs the engine of `data` on the test folders of a plugged phone and writes measurements. | `core`, `data` |
 
 `core` declares the interfaces (`MediaLibrary`, `DecisionStore`), `data` implements them, `app` receives them through `Services`. The fakes live in `core/src/testFixtures`.
 
@@ -34,6 +34,14 @@ A feature is a tile on the home screen and the screens behind it. Several are bu
 
 `SelectableTile`, `MediaPicture`, `ScreenHeader`, `MainButton`, `BlurredRoom` and `Modifier.glass` cover most screens.
 
+## How compression works
+
+1. `CompressionSettings` says what the person wants: one goal (quality, weight or raw setting) and limits. `estimate()` guesses the result from the index alone.
+2. `CompressionEngine.compress()` writes a lighter version into a separate file, reads it back and compares it with what was expected. It only reads the original.
+3. Anything unusual ends in a `SkippedException` with a reason. A file left alone is always better than a damaged one.
+
+Photos: the main picture is encoded again, every other byte is copied (`JpegContainer`). What the person asks to remove is blanked in place, so that no offset inside the file moves. Videos: Media3 with the phone's hardware encoder; the sound is copied unless asked otherwise. The thresholds of `QualityLevel` come from measurements on a Pixel 9, do not change them without new ones.
+
 ## Tests
 
 | What | Where | Runs |
@@ -42,7 +50,7 @@ A feature is a tile on the home screen and the screens behind it. Several are bu
 | Database, permissions | `data/src/test` (Robolectric) | locally |
 | Whole flow on fakes, privacy | `app/src/test` (Robolectric) | locally |
 | Look of each screen | `app/src/test/screenshots` (Roborazzi) | locally, compared with the reference pictures |
-| Real MediaStore and trash | `app/src/androidTest`, `trial/src/androidTest` | GitHub Actions emulator |
+| Real MediaStore, trash and encoders | `app/src/androidTest`, `data/src/androidTest`, `trial/src/androidTest`. Shared files in `data/src/deviceFixtures` | GitHub Actions emulator |
 
 - Fakes, not mocks. A fake of a `data` class goes through the same steps as the real one in a `data` test.
 - `PrivacyTest` fails if a library adds a permission, internet included.

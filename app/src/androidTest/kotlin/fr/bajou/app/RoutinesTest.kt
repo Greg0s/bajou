@@ -11,6 +11,9 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
 import fr.bajou.app.routines.RoutineReceiver
 import fr.bajou.app.routines.RoutineScheduler
 import fr.bajou.core.media.MediaItem
@@ -120,7 +123,10 @@ class RoutinesTest {
         wake(RoutineScheduler.FILES)
         await("the offer") { texts().any { "Touche pour alléger" in it } }
         assertArrayEquals("only offered", original, bytes())
-        notifications.activeNotifications.first { "Touche" in it.notification.extras.getCharSequence("android.text").toString() }.notification.contentIntent.send()
+        // A real tap: Android ignores an app that opens a screen by itself.
+        val device = UiDevice.getInstance(instrumentation)
+        device.openNotification()
+        checkNotNull(device.wait(Until.findObject(By.textContains("Touche pour alléger")), 20_000)) { "Notification not shown" }.click()
         await("the lighter photo") { app.services.compression.job.state.value?.compressed == 1 }
         assertTrue(bytes().size < original.size * 0.9)
         app.services.compression.job.clear()

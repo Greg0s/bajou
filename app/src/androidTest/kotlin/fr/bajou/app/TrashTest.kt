@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.waitUntilAtLeastOneExists
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -69,6 +70,8 @@ class TrashTest {
         addPhoto("trash-test-2.jpg")
         ActivityScenario.launch(MainActivity::class.java).use {
             waitFor("2 à trier") // A session keeps the list it started with, so the last change must have arrived.
+            // The tiles can push the button below the screen.
+            screen.onNodeWithText("Trier les photos", substring = true).performScrollTo()
             tap("Trier les photos")
             waitFor("1 sur 2"); captures.take("app-1-sort")
             tap("Jeter")

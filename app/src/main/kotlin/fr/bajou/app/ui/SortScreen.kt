@@ -8,6 +8,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
@@ -52,6 +53,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -290,15 +292,24 @@ private class SwipeState(private val scope: CoroutineScope, private val widthOf:
 
     /** From 0 to 1 as the photo uncovers the next one. */
     val uncovers get() = (abs(offset) / (width * 0.7f)).coerceIn(0f, 1f)
+
+    /** What the photo is on its way to. Nothing while it comes back by itself: undoing is not a new decision. */
+    val leaning get() = if (comingBack || abs(offset) < width * 0.08f) null else if (offset > 0) Verdict.Keep else Verdict.Discard
+    private var comingBack by mutableStateOf(returns)
     private var settling: Job? = null
     private var leaving = false
     private var decided = false
 
-    fun comeBack() { if (returns) settling = scope.launch { animate(offset, 0f, animationSpec = Motion.out(320)) { value, _ -> offset = value } } }
+    fun comeBack() { if (returns) settling = scope.launch { animate(offset, 0f, animationSpec = Motion.out(320)) { value, _ -> offset = value }; comingBack = false } }
 
     private fun away(verdict: Verdict) = (if (verdict == Verdict.Keep) 1 else -1) * widthOf() * 1.25f
 
-    fun grab() { if (!leaving) settling?.cancel() }
+    fun grab() {
+        if (leaving) return
+        settling?.cancel()
+        comingBack = false
+    }
+
     fun drag(by: Float) { if (!leaving) offset += by }
 
     fun release(velocity: Float) {
@@ -313,8 +324,8 @@ private class SwipeState(private val scope: CoroutineScope, private val widthOf:
     /** A second touch while the photo flies away changes nothing. */
     fun leave(verdict: Verdict) {
         if (leaving) return
+        grab()
         leaving = true
-        settling?.cancel()
         scope.launch {
             animate(offset, away(verdict), animationSpec = tween(260, easing = LinearOutSlowInEasing)) { value, _ -> offset = value }
             decide(verdict)
@@ -354,16 +365,30 @@ private fun Pile(state: SortState.Sorting, card: SwipeState, modifier: Modifier)
         for (depth in pile.indices.reversed()) key(pile[depth].key) {
             PhotoCard(pile[depth], depth, card, Modifier.align(Alignment.Center))
         }
-        SwipeLabel(R.string.keep, Modifier.align(Alignment.TopStart)) { (card.offset / card.width * 4).coerceIn(0f, 1f) }
-        SwipeLabel(R.string.discard, Modifier.align(Alignment.TopEnd)) { (-card.offset / card.width * 4).coerceIn(0f, 1f) }
+        SwipeLabel(R.string.keep, card, Verdict.Keep, Modifier.align(Alignment.TopStart))
+        SwipeLabel(R.string.discard, card, Verdict.Discard, Modifier.align(Alignment.TopEnd))
     }
 }
 
+/**
+ * Says what letting go would do. It settles down from slightly above and leaves the same way, both gently.
+ * It outlives the photo it speaks of, so it never vanishes at once when the next one takes over.
+ */
 @Composable
-private fun SwipeLabel(text: Int, modifier: Modifier, visibility: () -> Float) = Surface(
-    modifier.padding(16.dp).graphicsLayer { alpha = visibility() }.clearAndSetSemantics {},
-    color = MaterialTheme.colorScheme.inverseSurface, shape = CircleShape,
-) { Text(stringResource(text), Modifier.padding(16.dp, 8.dp), style = MaterialTheme.typography.titleMedium) }
+private fun SwipeLabel(text: Int, card: SwipeState, verdict: Verdict, modifier: Modifier) {
+    val shown by remember(card) { derivedStateOf { card.leaning == verdict } }
+    val visibility by animateFloatAsState(if (shown) 1f else 0f, tween(if (shown) 260 else 300, easing = FastOutSlowInEasing), label = "swipe label")
+    Surface(
+        modifier.padding(16.dp).graphicsLayer {
+            alpha = visibility
+            val scale = 0.82f + 0.18f * visibility
+            scaleX = scale
+            scaleY = scale
+            translationY = (visibility - 1) * 14.dp.toPx()
+        }.clearAndSetSemantics {},
+        color = MaterialTheme.colorScheme.inverseSurface, shape = CircleShape,
+    ) { Text(stringResource(text), Modifier.padding(16.dp, 8.dp), style = MaterialTheme.typography.titleMedium) }
+}
 
 /** The size in the index can be the one before rotation: only the picture tells its real shape. */
 private fun shapeOf(picture: Bitmap?) = (picture?.let { it.width.toFloat() / it.height } ?: 0.75f).coerceIn(0.4f, 2.5f)

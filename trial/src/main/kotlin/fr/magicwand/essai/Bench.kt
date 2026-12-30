@@ -1,5 +1,6 @@
 package fr.magicwand.essai
 
+import android.graphics.BitmapFactory
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.Log
@@ -16,6 +17,7 @@ import fr.bajou.core.compress.SkippedException
 import fr.bajou.core.compress.VideoCodec
 import fr.bajou.core.compress.VideoGoal
 import fr.bajou.core.compress.VideoSettings
+import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKind
 import fr.bajou.data.MediaStoreLibrary
 import fr.bajou.data.compress.DeviceCompressionEngine
@@ -30,7 +32,7 @@ import kotlinx.coroutines.withContext
  * Measures the engine of the real app on the files of the `magicwand-test` folders, without any tap. Only adb can start it:
  * `adb shell am start -n fr.magicwand.essai/.BenchActivity`
  *
- * Option: `--ez videos true` skips photos.
+ * Options: `--ez videos true` skips photos, `--ez encoders true` compares the JPEG encoders on the photos.
  *
  * Results go to `Android/data/fr.magicwand.essai/files/bench`: the compressed files and `report.txt`,
  * whose last line is `DONE`. Nothing goes to the gallery, so no backup app picks the results up.
@@ -61,6 +63,11 @@ class BenchActivity : ComponentActivity() {
             report.appendText(line + "\n")
             Log.i("Bench", line)
         }
+        if (intent.getBooleanExtra("encoders", false)) {
+            compareEncoders(files.filter { it.kind == MediaKind.Photo }, folder, ::log, show)
+            log("DONE")
+            return
+        }
         val codecs = listOf(VideoCodec.Hevc, VideoCodec.Av1).filter { it == VideoCodec.Hevc || hasHardwareEncoder(it) }
         log("${files.size} files, codecs $codecs")
         files.forEachIndexed { i, item ->
@@ -82,6 +89,35 @@ class BenchActivity : ComponentActivity() {
             }
         }
         log("DONE")
+    }
+
+    /** Three rounds, in a different order each time: a phone slows down as it warms up. */
+    private suspend fun compareEncoders(photos: List<MediaItem>, folder: File, log: suspend (String) -> Unit, show: (String) -> Unit) {
+        val warmUp = File(folder, "warm-up.jpg")
+        for (encoder in encoders) runCatching { DeviceCompressionEngine(this, encoder).compress(photos.first(), CompressionSettings.Optimal, warmUp) }
+        warmUp.delete()
+        for (round in 0 until 3) photos.forEachIndexed { i, item ->
+            show("Tour ${round + 1} / 3, photo ${i + 1} / ${photos.size}")
+            for (k in encoders.indices) {
+                val encoder = encoders[(k + i + round * 2) % encoders.size]
+                val target = File(folder, "${item.name}.${encoder.name}.jpg")
+                val start = SystemClock.elapsedRealtime()
+                val outcome = try {
+                    val done = DeviceCompressionEngine(this, encoder).compress(item, CompressionSettings.Optimal, target)
+                    val total = SystemClock.elapsedRealtime() - start
+                    val opening = withContext(Dispatchers.Default) {
+                        val bytes = target.readBytes()
+                        val from = SystemClock.elapsedRealtime()
+                        BitmapFactory.decodeByteArray(bytes, 0, bytes.size).recycle()
+                        SystemClock.elapsedRealtime() - from
+                    }
+                    "${item.sizeBytes};${done.bytes};${done.width}x${done.height};${done.detail};total $total ms;encode ${encoder.lastMs} ms;open $opening ms"
+                } catch (e: SkippedException) {
+                    "skipped, ${e.reason}: ${e.message}"
+                }
+                log("round $round;${item.name};${encoder.name};$outcome")
+            }
+        }
     }
 
     companion object { const val FOLDER = "magicwand-test" }

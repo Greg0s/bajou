@@ -19,13 +19,27 @@ import fr.bajou.core.compress.worthIt
 import java.io.ByteArrayOutputStream
 import java.io.File
 
+/** Turns pixels into a JPEG. */
+fun interface PhotoEncoder {
+    fun encode(picture: Bitmap, quality: Int): ByteArray
+
+    companion object {
+        /** The one of the phone. */
+        val Android = PhotoEncoder { picture, quality ->
+            val out = ByteArrayOutputStream(picture.width * picture.height / 4)
+            check(picture.compress(Bitmap.CompressFormat.JPEG, quality, out)) { "JPEG encoder failed" }
+            out.toByteArray()
+        }
+    }
+}
+
 /**
  * Compresses a JPEG photo.
  *
  * For a quality goal, the lowest faithful quality is searched on nine areas of the picture, then the whole
  * picture is encoded only once. That keeps it fast.
  */
-internal class PhotoCompressor {
+internal class PhotoCompressor(private val encoder: PhotoEncoder) {
 
     fun compress(original: ByteArray, settings: PhotoSettings, target: File): Compressed {
         val prepared = prepare(original, settings)
@@ -162,11 +176,7 @@ internal class PhotoCompressor {
         return Quality.perceived(sample.luma, tiles, sample.tile)
     }
 
-    private fun encode(b: Bitmap, quality: Int): ByteArray {
-        val out = ByteArrayOutputStream(b.width * b.height / 4)
-        check(b.compress(Bitmap.CompressFormat.JPEG, quality, out)) { "JPEG encoder failed" }
-        return out.toByteArray()
-    }
+    private fun encode(b: Bitmap, quality: Int) = encoder.encode(b, quality)
 
     private fun skip(reason: SkipReason, detail: String): Nothing = throw SkippedException(reason, detail)
 

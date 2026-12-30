@@ -9,8 +9,8 @@ android {
         applicationId = "fr.magicwand.essai"
         minSdk = 31
         targetSdk = 36
-        versionCode = 5
-        versionName = "0.4-essai"
+        versionCode = 6
+        versionName = "0.5-essai"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {

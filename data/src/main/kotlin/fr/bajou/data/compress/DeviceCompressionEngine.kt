@@ -27,8 +27,8 @@ fun interface CompressionPreview {
 }
 
 /** Uses the phone's own encoders. */
-class DeviceCompressionEngine(private val context: Context) : CompressionEngine, CompressionPreview {
-    private val photos = PhotoCompressor()
+class DeviceCompressionEngine(private val context: Context, encoder: PhotoEncoder = PhotoEncoder.Android) : CompressionEngine, CompressionPreview {
+    private val photos = PhotoCompressor(encoder)
     private val videos = VideoCompressor(context)
 
     override suspend fun compress(item: MediaItem, settings: CompressionSettings, target: File, progress: (Float) -> Unit) = explained(target) {

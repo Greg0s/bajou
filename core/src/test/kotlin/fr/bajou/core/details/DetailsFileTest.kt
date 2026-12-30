@@ -16,7 +16,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The fixtures were made by other tools (Pillow, FFmpeg), so the app is not only checked against itself. */
+/** The fixtures were made by other tools (Pillow, FFmpeg, ExifInterface), so the app is not only checked against itself. */
 class DetailsFileTest {
     private val biarritz = GeoPoint(43.4806, -1.5569)
     private val sydney = GeoPoint(-33.8568, 151.2153)
@@ -36,7 +36,7 @@ class DetailsFileTest {
         return result
     }
 
-    private val all = listOf("photo.jpg", "bare.jpg", "photo.png", "photo.heic", "no-place.heic", "end.mp4", "start.mp4", "iphone.mov")
+    private val all = listOf("photo.jpg", "bare.jpg", "unsorted.jpg", "photo.png", "photo.heic", "no-place.heic", "end.mp4", "start.mp4", "iphone.mov")
     private val located = listOf("photo.jpg", "photo.heic", "end.mp4", "iphone.mov")
 
     @Test fun `reads what other tools wrote`() {
@@ -60,6 +60,22 @@ class DetailsFileTest {
             assertTrue(name, read(name, bytes).place!!.distanceKm(biarritz) < 0.02)
             assertEquals("$name does not grow each time", size, bytes.size)
         }
+    }
+
+    @Test fun `accepts Exif entries in any order, as Android apps such as Snapchat write them`() {
+        // Android's own ExifInterface does not sort them.
+        val result = edited("unsorted.jpg", DetailsChange(place = Change.To(biarritz)))
+        assertEquals(read("unsorted.jpg", file("unsorted.jpg")).date, read("unsorted.jpg", result).date)
+        for (kept in listOf("Google", "Pixel 9", "Snapchat")) assertTrue(kept, String(result, Charsets.ISO_8859_1).contains(kept))
+    }
+
+    @Test fun `keeps an entry written twice`() {
+        val twice = file("unsorted.jpg")
+        // The model becomes a second maker.
+        val at = twice.indices.first { twice[it] == 1.toByte() && twice[it + 1] == 0x10.toByte() && twice[it + 2] == 0.toByte() && twice[it + 3] == 2.toByte() }
+        twice[at + 1] = 0x0F
+        val result = String(edited("unsorted.jpg", both, twice), Charsets.ISO_8859_1)
+        for (kept in listOf("Google", "Pixel 9")) assertTrue(kept, result.contains(kept))
     }
 
     @Test fun `changing one leaves the other`() {

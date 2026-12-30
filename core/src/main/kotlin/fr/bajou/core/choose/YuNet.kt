@@ -129,7 +129,7 @@ class YuNet private constructor(private val weights: FloatArray) {
 
         /** The model shipped with the app. */
         fun load(): YuNet {
-            val bytes = checkNotNull(YuNet::class.java.getResourceAsStream("yunet.bin")) { "The face model is missing" }.use { it.readBytes() }
+            val bytes = checkNotNull(YuNet::class.java.getResourceAsStream("/fr/bajou/core/choose/yunet.bin")) { "The face model is missing" }.use { it.readBytes() }
             val floats = FloatArray(bytes.size / 4)
             ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(floats)
             return YuNet(floats)

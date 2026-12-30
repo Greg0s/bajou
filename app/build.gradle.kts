@@ -13,8 +13,8 @@ android {
         applicationId = "fr.bajou.app"
         minSdk = 31
         targetSdk = 36
-        versionCode = 12
-        versionName = "0.3.8"
+        versionCode = 13
+        versionName = "0.3.9"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // mozjpeg is built for these. No phone with Android 12 needs another one.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
@@ -31,8 +31,10 @@ android {
     }
     buildTypes {
         release {
-            // To turn on before the Play Store, together with emulator tests that run on the shrunk build.
-            isMinifyEnabled = false
+            // What the app never uses is left out. The module `shrunk` tries the result on an emulator.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName("debug")
         }
     }

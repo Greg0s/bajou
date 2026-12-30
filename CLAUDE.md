@@ -11,6 +11,7 @@ Android app (Kotlin, Jetpack Compose, Media3) that sorts and compresses a person
 - `core`: pure Kotlin, no Android imports. Put every rule that can be tested without a phone here. Shared fakes are in `core/src/testFixtures`.
 - `data`: MediaStore, database, system trash. Implements the interfaces of `core`.
 - `app`: the real app. Screens take a state and callbacks; view models only call `core` interfaces. Texts go in `strings.xml`, colors in `ui/Theme.kt`.
+- `shrunk`: emulator test of the release build of `app`, whose unused code is removed. Add a step there for anything only reached by name (JNI, bundled files, saved classes).
 - `trial`: trial app that measures compression on copies. It has no screen of its own and keeps its former name `fr.magicwand.essai` and the `magicwand-test` folders, already on the test phone.
 
 ## Checks
@@ -29,4 +30,5 @@ Android app (Kotlin, Jetpack Compose, Media3) that sorts and compresses a person
 - One logical change per commit. The body says why.
 - One branch per task from `main`, named after the subject (`feat/...`, `fix/...`), one pull request per task. Merge it yourself once every check has passed, never before. Never push to `main` directly.
 - Never mention Claude or link to it in commits, pull requests or branch names: no co-author, session link or "Generated with" line.
+- A new version: raise `versionCode` and `versionName`, and describe it at the top of `CHANGELOG.md` for the people who use the app. Once merged, GitHub Actions publishes the release with its APK.
 - Never commit secrets or personal media.

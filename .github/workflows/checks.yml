@@ -42,6 +42,8 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v5
+      - name: The changelog describes this version
+        run: python3 .github/release-notes.py
       - run: ./gradlew lintDebug assembleRelease
       - uses: actions/upload-artifact@v6
         with: { name: apk, path: trial/build/outputs/apk/release/*.apk }
@@ -59,6 +61,8 @@ jobs:
         include:
           - { name: app, tasks: ":app:pixelDebugAndroidTest" }
           - { name: engine, tasks: ":data:pixelDebugAndroidTest :trial:pixelDebugAndroidTest" }
+          # The app as people install it, without the code it never uses.
+          - { name: release, tasks: ":shrunk:pixelReleaseAndroidTest" }
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
@@ -81,3 +85,29 @@ jobs:
             */build/outputs/managed_device_android_test_additional_output/
             */build/outputs/androidTest-results/
             */build/reports/androidTests/
+
+  # A new version on `main` becomes a release, with the APK that has just been checked. A version already released is left alone.
+  release:
+    name: Release
+    if: github.ref == 'refs/heads/main'
+    needs: [fast, build, emulator]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v6
+        with: { name: app, path: apk }
+      - name: Publish the version if it is new
+        run: |
+          version=$(python3 .github/release-notes.py)
+          if gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[].tag_name' | grep -qxF "v$version"; then
+            echo "Version $version is already released."
+            exit 0
+          fi
+          python3 .github/release-notes.py notes > notes.md
+          mv apk/app-release.apk "bajou-$version.apk"
+          gh release create "v$version" "bajou-$version.apk" --target "$GITHUB_SHA" --title "Bajou $version" --notes-file notes.md

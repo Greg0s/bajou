@@ -10,6 +10,7 @@ The project is written mostly by AI, so the structure favours two things: a mist
 | `data` | MediaStore, the Room database, the system trash, pictures, permissions, the compression engine. | `core` |
 | `app` | Screens, view models, navigation, texts. | `core`, `data` |
 | `trial` | Runs the engine of `data` on the test folders of a plugged phone and writes measurements. | `core`, `data` |
+| `shrunk` | One emulator test that uses the release build of `app` from outside, like a person. | nothing of `app` |
 
 `core` declares the interfaces (`MediaLibrary`, `DecisionStore`), `data` implements them, `app` receives them through `Services`. The fakes live in `core/src/testFixtures`.
 
@@ -143,6 +144,7 @@ With `MANAGE_MEDIA` on, Android also stops confirming the other requests of the 
 - On GitHub, fast tests, builds and emulators run side by side. A run on `main` saves the result of every task, and a branch only redoes what it changed. A test whose inputs did not change is not run again.
 - A test never waits a fixed time in `app/src/test`: it waits for what it expects, with `PATIENCE` as the limit.
 - An emulator test removes the files it added: the next one may count them. `SharedStorage` has what it takes.
+- The release build leaves out the code that nothing seems to use. What is only reached by name can be lost this way: a native call, a bundled file, a saved class. Anything new of that kind gets a step in `ReleaseTest`. Files bundled in `core` are read by their full path, as classes can change package.
 - Fakes, not mocks. A fake of a `data` class goes through the same steps as the real one in a `data` test.
 - `PrivacyTest` fails if a library adds a permission, internet included.
 

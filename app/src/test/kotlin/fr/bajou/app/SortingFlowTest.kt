@@ -1,6 +1,5 @@
 package fr.bajou.app
 
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
@@ -94,13 +93,6 @@ class SortingFlowTest {
     private fun picture(day: Int) = compose.onNodeWithContentDescription("Photo du $day août 2026")
     private fun waitFor(vararg anyOf: String) =
         compose.waitUntil(5_000) { anyOf.any { compose.onAllNodes(hasText(it)).fetchSemanticsNodes().isNotEmpty() } }
-
-    /** However many features there are, what to do next must be seen without scrolling. */
-    @Test @Config(qualifiers = "fr-w360dp-h740dp-420dpi") fun theNextStepIsVisibleOnASmallPhone() {
-        start()
-        waitFor("Trier les photos d’août 2026")
-        compose.onNodeWithText("Trier les photos d’août 2026").assertIsDisplayed()
-    }
 
     @Test fun sortUndoAndReview() {
         start()

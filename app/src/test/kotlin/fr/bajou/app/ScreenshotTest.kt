@@ -7,7 +7,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -94,12 +96,14 @@ class ScreenshotTest {
         compose.onRoot().captureRoboImage("src/test/screenshots/$name.png", options)
     }
 
-    /** Stand-ins: each feature brings its own label and icon. */
+    /** As many tiles as the app will have, with the longest texts. Two features bring their own label and icon later. */
     private val features = listOf(
-        11_600_000_000 to "11,6 Go à gagner", 0L to "Rien en double", null to null, 0L to "Tout est en ordre", 31L to "31 sans lieu",
-    ).map { (left, detail) ->
-        FeatureTile(R.string.app_name, R.drawable.ic_back, left, detail) {}
-    }
+        FeatureTile(R.string.compress, R.drawable.ic_shrink, 11_600_000_000, "11,6 Go à gagner") {},
+        FeatureTile(R.string.app_name, R.drawable.ic_photo, 0L, "Rien en double") {},
+        FeatureTile(R.string.app_name, R.drawable.ic_photo, null, null) {},
+        FeatureTile(R.string.folders_title, R.drawable.ic_folder, 128L, "128 à ranger") {},
+        FeatureTile(R.string.routines, R.drawable.ic_clock, 1L, "Aucune pour l’instant") {},
+    )
 
     @Composable private fun Home(history: TriageHistory, wall: List<MediaItem> = emptyList(), partial: Boolean = false) = HomeScreen(
         HomeState(overview(library, history, ZoneOffset.UTC), wall, StorageSpace(118_000_000_000, 128_000_000_000)), partial, features, {}, {}, {}, {}, {},
@@ -121,6 +125,12 @@ class ScreenshotTest {
 
     @Test fun welcomeRefused() = check("welcome-refused") { WelcomeScreen(refused = true, {}, {}) }
     @Test fun home() = check("home") { Home(TriageHistory(), partial = true) }
+    @Test @Config(qualifiers = "fr-w360dp-h740dp-420dpi")
+    fun theNextActionNeverNeedsScrolling() {
+        compose.setContent { AppTheme(false) { Home(someDiscarded, partial = true) } }
+        compose.onNodeWithText("Trier les vidéos lourdes").assertIsDisplayed()
+        compose.onNodeWithText("Vérifier 4 éléments à jeter").assertIsDisplayed()
+    }
     @Test fun homeHalfway() = check("home-halfway") { Home(someDiscarded.copy(sortedMonths = months(3, 4, 5)), library.take(1)) }
     @Test fun homeFresh() = check("home-fresh") { Home(TriageHistory(kept(library.drop(3)), months(1, 2, 3, 4, 5, 6, 7, 8)), library.take(3)) }
     @Test fun homeLargeText() = check("home-large-text", fontScale = 2f) { Home(someDiscarded) }

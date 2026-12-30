@@ -63,6 +63,10 @@ class CompressViewModel(services: Services, private val ids: Set<Long>?) : ViewM
         ChoiceState(choices, choices.firstOrNull { it.preset.id == chosen.id } ?: choices.first(), worth.sumOf { it.sizeBytes })
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** The room behind the result, as sorted as the phone is. Null while the library is being read. */
+    val room = combine(services.triage.overview, services.wall.photos) { overview, wall -> overview.room to wall }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     /** Weight of the originals still in the trash. */
     val keptBytes = MutableStateFlow(0L)
 

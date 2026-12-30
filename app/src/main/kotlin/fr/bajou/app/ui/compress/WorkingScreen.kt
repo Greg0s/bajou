@@ -47,7 +47,8 @@ import fr.bajou.app.ui.glass
 import fr.bajou.app.ui.plural
 import fr.bajou.core.compress.CompressionProgress
 import fr.bajou.core.compress.SkipReason
-import fr.bajou.core.triage.Room
+import fr.bajou.core.media.MediaItem
+import fr.bajou.core.triage.RoomState
 
 @Composable
 fun WorkingScreen(progress: CompressionProgress, onStop: () -> Unit, onBack: () -> Unit) = EveningScreen(
@@ -101,7 +102,9 @@ private fun Ring(progress: Float) {
 }
 
 @Composable
-fun ResultScreen(progress: CompressionProgress, keptBytes: Long, onFree: () -> Unit, onContinue: () -> Unit, onDone: () -> Unit) = RoomBackground(Room.Tidy) { haze ->
+fun ResultScreen(
+    progress: CompressionProgress, keptBytes: Long, room: RoomState, wall: List<MediaItem>, onFree: () -> Unit, onContinue: () -> Unit, onDone: () -> Unit,
+) = RoomBackground(room, wall) { haze ->
     Column(Modifier.fillMaxSize().safeDrawingPadding(), Arrangement.SpaceBetween) {
         Text(
             when {

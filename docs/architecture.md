@@ -20,7 +20,24 @@ The project is written mostly by AI, so the structure favours two things: a mist
 3. `Triage.decide()` only saves a decision. Files leave in one place, the review screen, through a system request that Android itself asks the person to confirm.
 4. After the answer, the library is read again. Only files that really left are counted.
 
-A sorted month is saved, because it must stay sorted when a photo is added to it later. `Overview.room` picks one of three pictures of the room. A room built from parts can use `sortedMonths` for the books and `lots` for the boxes.
+A sorted month is saved, because it must stay sorted when a photo is added to it later.
+
+## The room
+
+`RoomState` (`core`) says what the room shows, from the same files as everything else:
+
+| In the room | Means |
+| --- | --- |
+| Books | sorted months |
+| Boxes | lots still to sort |
+| Photos on the floor | files that arrived after the last sorted month |
+| Lamp and string lights | everything older is sorted |
+| Bajou's cheeks | how much is left |
+| Frames | photos the person hung (`Wall`) |
+
+New files only add boxes and floor photos: they never take a book or a frame away (`RoomStateTest`).
+
+`ui/Room.kt` draws the empty room, by day or in the evening, then one picture per thing, each with its own shadow. `ui/RoomArt.kt` and the `room_*` pictures are generated: do not edit them by hand. The Blender sources are kept with the design files, outside the repository. The shelf holds 14 books and the floor 7 boxes; beyond that the room is full and the texts carry the exact counts.
 
 ## Adding a feature
 

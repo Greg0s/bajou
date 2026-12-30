@@ -10,8 +10,10 @@ import androidx.navigation3.runtime.NavKey
 import fr.bajou.app.R
 import fr.bajou.app.Services
 import fr.bajou.app.ui.AfterSorting
+import fr.bajou.app.ui.BlurredRoom
 import fr.bajou.app.ui.EveningTheme
 import fr.bajou.app.ui.Feature
+import fr.bajou.app.ui.Loading
 import fr.bajou.app.ui.formatSize
 import fr.bajou.app.ui.rememberSystemQuestion
 import fr.bajou.core.compress.CompressionSettings
@@ -39,6 +41,7 @@ fun compress(services: Services) = Feature(
         val model = viewModel { CompressViewModel(services, route.ids?.toSet()) }
         val work by model.work.collectAsStateWithLifecycle()
         val choice by model.choice.collectAsStateWithLifecycle()
+        val room by model.room.collectAsStateWithLifecycle()
         val kept by model.keptBytes.collectAsStateWithLifecycle()
         val ask = rememberSystemQuestion(model::answered)
         // Several questions follow each other when there are more files than Android accepts at once.
@@ -55,7 +58,9 @@ fun compress(services: Services) = Feature(
                 onStart = model::start,
             )
             else if (progress.running) WorkingScreen(progress, onStop = model::stop, onBack = navigator::back)
-            else ResultScreen(progress, kept, onFree = model::free, onContinue = model::closeResult, onDone = { model.closeResult(); navigator.back() })
+            else room?.let { (state, wall) ->
+                ResultScreen(progress, kept, state, wall, onFree = model::free, onContinue = model::closeResult, onDone = { model.closeResult(); navigator.back() })
+            } ?: BlurredRoom { Loading() }
         }
     }
     entry<EffectRoute> { route ->

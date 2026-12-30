@@ -1,6 +1,8 @@
 package fr.bajou.app
 
 import android.app.Application
+import fr.bajou.app.routines.DeviceNotices
+import fr.bajou.app.routines.RoutineScheduler
 import fr.bajou.core.compress.CompressionJob
 import fr.bajou.core.compress.VideoCodec
 import fr.bajou.core.folders.FileMover
@@ -8,6 +10,10 @@ import fr.bajou.core.folders.Filing
 import fr.bajou.core.folders.FolderStore
 import fr.bajou.core.media.MediaLibrary
 import fr.bajou.core.media.PhoneStorage
+import fr.bajou.core.routines.Notices
+import fr.bajou.core.routines.RoutineStore
+import fr.bajou.core.routines.Routines
+import fr.bajou.core.routines.WriteAccess
 import fr.bajou.core.triage.DecisionStore
 import fr.bajou.core.triage.Triage
 import fr.bajou.core.triage.Wall
@@ -15,6 +21,8 @@ import fr.bajou.core.triage.WallStore
 import fr.bajou.data.DeviceMediaImages
 import fr.bajou.data.DeviceMediaRequests
 import fr.bajou.data.DevicePhoneStorage
+import fr.bajou.data.DeviceWriteAccess
+import fr.bajou.data.FileRoutineStore
 import fr.bajou.data.FileWallStore
 import fr.bajou.data.MediaImages
 import fr.bajou.data.MediaMover
@@ -27,9 +35,12 @@ import fr.bajou.data.compress.MediaReplacer
 import fr.bajou.data.compress.RoomCompressionStore
 import fr.bajou.data.compress.hasHardwareEncoder
 import java.io.File
+import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** Everything the screens need. Tests build one with fakes. */
@@ -43,24 +54,42 @@ class Services(
     folders: FolderStore,
     mover: FileMover,
     val compression: Compression,
+    routineStore: RoutineStore,
+    access: WriteAccess,
+    notices: Notices,
     /** For short writes that must outlive the screen that asked for them. */
     val background: CoroutineScope,
+    now: () -> Instant = Instant::now,
 ) {
     val triage = Triage(library, decisions)
     val filing = Filing(library, decisions, folders, triage, mover)
     val wall = Wall(library, decisions, wallStore)
+    val routines = Routines(library, triage, compression.store, compression.job, storage, access, routineStore, notices, now)
 }
 
 class MainApplication : Application() {
     /** Work that goes on whatever screen is shown. */
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
+    /** Tests move it forward: Android gives no way to make a file look old. */
+    internal var clock: () -> Instant = Instant::now
+
     val services by lazy {
         val library = MediaStoreLibrary(this, scope)
         Services(
             library, RoomDecisionStore(this), FileWallStore(this), DevicePhoneStorage(this), DeviceMediaImages(this), DeviceMediaRequests(this),
-            RoomFolderStore(this), MediaMover(this), compression(library), scope,
+            RoomFolderStore(this), MediaMover(this), compression(library),
+            routineStore, DeviceWriteAccess(this), DeviceNotices(this), scope, { clock() },
         )
+    }
+
+    val scheduler by lazy { RoutineScheduler(this) }
+    private val routineStore by lazy { FileRoutineStore(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        // Android forgets part of the plan when the phone restarts or the app is stopped by force.
+        scope.launch { routineStore.memory.map { it.active }.distinctUntilChanged().collect(scheduler::match) }
     }
 
     private fun compression(library: MediaLibrary): Compression {

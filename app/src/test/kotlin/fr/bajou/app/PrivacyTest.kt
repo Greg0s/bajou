@@ -19,6 +19,9 @@ class PrivacyTest {
             "READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO", "READ_MEDIA_VISUAL_USER_SELECTED", "ACCESS_MEDIA_LOCATION",
             // They keep a long compression running once the app is closed, and give access to nothing.
             "WAKE_LOCK", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_MEDIA_PROCESSING",
+            // Routines: rewrite photos and videos without a question each time, which the person turns on in Android's settings,
+            // show a reminder, and plan it again after a restart. None of them opens other files.
+            "MANAGE_MEDIA", "POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED",
         )
         assertEquals(allowed, asked.map { it.removePrefix("android.permission.") }.toSet())
     }

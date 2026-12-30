@@ -10,12 +10,11 @@ import fr.bajou.core.compress.ExpectedLoss
 import fr.bajou.core.compress.Preset
 import fr.bajou.core.compress.SkipReason
 import fr.bajou.core.compress.SkippedException
-import fr.bajou.core.compress.canCompress
+import fr.bajou.core.compress.compressible
 import fr.bajou.core.compress.estimate
 import fr.bajou.core.compress.plan
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKind
-import fr.bajou.core.triage.Verdict
 import fr.bajou.data.MediaRequests
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -40,10 +39,9 @@ data class ChoiceState(val presets: List<PresetChoice>, val chosen: PresetChoice
     fun after(choice: PresetChoice) = before - choice.plan.gain
 }
 
-/** Files that may be compressed: neither done already, nor about to be thrown away. */
 private fun candidates(services: Services): Flow<List<MediaItem>> =
     combine(services.library.items, services.compression.store.handled, services.triage.overview) { items, handled, overview ->
-        items.filter { canCompress(it) && it.key !in handled && overview.verdicts[it.key] != Verdict.Discard }
+        compressible(items, handled, overview.verdicts)
     }
 
 fun compressionGain(services: Services): Flow<Long?> =

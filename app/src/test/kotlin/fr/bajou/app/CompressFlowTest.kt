@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -144,6 +145,38 @@ class CompressFlowTest {
         compose.onNodeWithText("Supprimer ce réglage").performScrollTo().performClick()
         tap("Supprimer")
         compose.waitUntil(PATIENCE) { store.presets.value.isEmpty() }
+    }
+
+    @Test fun onlyThePickedFilesAreCompressed() {
+        start(photo(1, "2026-08-01"), photo(2, "2026-08-02"), photo(3, "2026-06-10"), photo(4, "2026-06-11"))
+        tap("Choisir")
+        waitFor("Quoi alléger ?")
+        compose.onNodeWithText("Choisis au moins un fichier").assertExists()
+        compose.onNodeWithContentDescription("Choisir tout : Juin 2026").performClick()
+        tap("Août 2026")
+        compose.onAllNodes(hasContentDescription("Photo du", substring = true)).onFirst().performClick()
+        tap("Prendre 3 fichiers", part = true)
+        waitFor("3 fichiers choisis")
+        tap("Alléger, gagner", part = true)
+        compose.waitUntil(PATIENCE) { replacer.replaced.size == 3 }
+        assertEquals(listOf(2L, 3L, 4L), replacer.replaced.sorted())
+    }
+
+    @Test fun pickingCanBeUndone() {
+        start(3)
+        tap("Choisir")
+        waitFor("Quoi alléger ?")
+        compose.onNodeWithContentDescription("Choisir tout : Août 2026").performClick()
+        // Everything picked is the same as no choice.
+        tap("Prendre 3 fichiers", part = true)
+        waitFor("3 fichiers à alléger")
+        tap("Choisir")
+        tap("Août 2026")
+        compose.onAllNodes(hasContentDescription("Photo du", substring = true)).onFirst().performClick()
+        tap("Prendre 1 fichier", part = true)
+        waitFor("1 fichier choisi")
+        tap("Tout")
+        waitFor("3 fichiers à alléger")
     }
 
     /** The weight guessed from the index can be wrong: only a real try tells whether a file gets lighter. */

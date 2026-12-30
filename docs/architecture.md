@@ -83,7 +83,7 @@ The thresholds lean the same way: when in doubt, a face is shown.
 
 ## How compression works
 
-1. `CompressionSettings` says what the person wants: one goal (quality, weight or raw setting) and limits. `estimate()` guesses the result from the index alone.
+1. `CompressionSettings` says what the person wants: one goal (quality, weight or raw setting) and limits. `estimate()` guesses the result from the index alone. The person takes every file, or picks some in `PickScreen`, where `pickGroups()` puts thousands of files in months or folders.
 2. `CompressionEngine.compress()` writes a lighter version into a separate file, reads it back and compares it with what was expected. It only reads the original.
 3. Anything unusual ends in a `SkippedException` with a reason. A file left alone is always better than a damaged one.
 

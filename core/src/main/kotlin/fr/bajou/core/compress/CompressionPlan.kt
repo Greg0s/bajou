@@ -26,3 +26,19 @@ fun plan(items: List<MediaItem>, settings: CompressionSettings, without: Set<Med
         .sortedByDescending { (item, after) -> item.sizeBytes - after }
     return CompressionPlan(worth.map { it.first }, worth.sumOf { it.first.sizeBytes }, worth.sumOf { it.second })
 }
+
+/**
+ * Files to show what [settings] do, best first. A photo opens the list: it is ready at once, and its detail is easier to judge.
+ * The gain is only a guess here, so the caller must try a file before showing it.
+ */
+fun examples(items: List<MediaItem>, settings: CompressionSettings, kind: MediaKind? = null): List<MediaItem> {
+    val (photos, videos) = plan(items, settings, emptySet()).items.partition { it.kind == MediaKind.Photo }
+    return when (kind) {
+        MediaKind.Photo -> photos
+        MediaKind.Video -> videos
+        null -> photos.take(3) + videos.take(2) + photos.drop(3) + videos.drop(2)
+    }.take(MAX_EXAMPLES)
+}
+
+/** Each one can cost a real try: the search must end. */
+private const val MAX_EXAMPLES = 20

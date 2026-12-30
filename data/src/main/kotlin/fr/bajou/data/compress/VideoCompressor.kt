@@ -95,7 +95,9 @@ internal class VideoCompressor(private val context: Context) {
             val a = frame(source, start + length / 2)
             val b = frame(Uri.fromFile(target), length / 2)
             if (a == null || b == null) skip(SkipReason.Unreadable, "no readable frame")
-            Preview(a, b, target.length() * before.durationMs / length)
+            val whole = target.length() * before.durationMs / length
+            if (!worthIt(bytes, whole)) skip(SkipReason.AlreadyLight, "$bytes to about $whole bytes")
+            Preview(a, b, whole)
         }
     }
 

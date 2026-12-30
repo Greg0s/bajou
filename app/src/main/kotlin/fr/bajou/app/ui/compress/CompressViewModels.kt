@@ -12,16 +12,19 @@ import fr.bajou.core.compress.SkipReason
 import fr.bajou.core.compress.SkippedException
 import fr.bajou.core.compress.compressible
 import fr.bajou.core.compress.estimate
+import fr.bajou.core.compress.examples
 import fr.bajou.core.compress.plan
 import fr.bajou.core.media.MediaItem
+import fr.bajou.core.media.MediaKey
 import fr.bajou.core.media.MediaKind
 import fr.bajou.data.MediaRequests
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -31,6 +34,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class PresetChoice(val preset: Preset, val plan: CompressionPlan)
 
@@ -117,7 +121,7 @@ class CompressViewModel(services: Services, private val ids: Set<Long>?) : ViewM
 }
 
 data class EffectState(
-    /** Null when nothing can be shown. */
+    /** The file on screen, null while none was found. */
     val item: MediaItem? = null,
     val presets: List<Preset> = emptyList(),
     val chosen: Preset? = null,
@@ -128,69 +132,80 @@ data class EffectState(
         data object Loading : Result
         data class Ready(val before: Bitmap, val after: Bitmap, val bytes: Long, val loss: ExpectedLoss) : Result
 
-        /** The file would be left as it is. */
+        /** No file would get lighter. */
         data object LeftAlone : Result
         data object Failed : Result
     }
 }
 
+/** Shows real results only: a file that the setting would leave as it is gives way to the next one. */
 class EffectViewModel(private val services: Services, private val route: EffectRoute) : ViewModel() {
     private val compression = services.compression
     val state = MutableStateFlow(EffectState())
-    private var examples = emptyList<MediaItem>()
+    private var files = emptyList<MediaItem>()
+
+    /** Files already tried in vain, with the setting. */
+    private val useless = HashMap<Pair<MediaKey, CompressionSettings>, SkipReason>()
+    private var search: Job? = null
 
     init {
         viewModelScope.launch {
-            val items = candidates(services).first()
-            fun heaviest(kind: MediaKind) = items.filter { it.kind == kind }.sortedByDescending { it.sizeBytes }.take(EXAMPLES)
-            // A photo first: it is ready at once, and its detail is easier to judge.
-            examples = if (route.draft) heaviest(if (route.video) MediaKind.Video else MediaKind.Photo) else {
-                val photos = heaviest(MediaKind.Photo)
-                photos.take(3) + heaviest(MediaKind.Video).take(2) + photos.drop(3)
-            }
+            files = candidates(services).first()
             val draft = compression.draft.value.takeIf { route.draft }?.let { Preset(0, null, it) }
             val presets = if (draft != null) listOf(draft) else Preset.builtIn + compression.store.presets.first()
-            val result = if (examples.isEmpty()) EffectState.Result.Failed else EffectState.Result.Loading
-            state.value = EffectState(examples.firstOrNull(), presets, draft ?: compression.store.chosen.first(), result, canChange = examples.size > 1)
-            state.map { it.item to it.chosen }.distinctUntilChanged().collectLatest { (item, preset) ->
-                if (item != null && preset != null) {
-                    val loaded = load(item, preset.settings)
-                    state.update { it.copy(result = loaded) }
-                }
-            }
+            state.value = EffectState(presets = presets)
+            show(draft ?: compression.store.chosen.first(), next = false)
         }
     }
 
-    private suspend fun load(item: MediaItem, settings: CompressionSettings) = try {
-        val preview = compression.preview.load(item, settings)
-        EffectState.Result.Ready(preview.before, preview.after, preview.bytes, estimate(item, settings).loss)
-    } catch (e: SkippedException) {
-        if (e.reason == SkipReason.AlreadyLight) EffectState.Result.LeftAlone else EffectState.Result.Failed
+    /** Looks for an example from the current file on, or from the one after it. */
+    private fun show(preset: Preset, next: Boolean) {
+        val previous = search
+        val current = state.value.item
+        state.update { it.copy(chosen = preset, result = EffectState.Result.Loading) }
+        search = viewModelScope.launch {
+            // Two videos must not be encoded at once.
+            previous?.cancelAndJoin()
+            val settings = preset.settings
+            val kind = if (!route.draft) null else if (route.video) MediaKind.Video else MediaKind.Photo
+            val all = withContext(Dispatchers.Default) { examples(files, settings, kind) }
+            val from = all.indexOfFirst { it.key == current?.key }.let { if (it >= 0 && next) it + 1 else it.coerceAtLeast(0) }
+            for (item in all.drop(from) + all.take(from)) {
+                if (item.key to settings in useless) continue
+                try {
+                    val preview = compression.preview.load(item, settings)
+                    val ready = EffectState.Result.Ready(preview.before, preview.after, preview.bytes, estimate(item, settings).loss)
+                    state.update { it.copy(item = item, result = ready, canChange = all.count { other -> other.key to settings !in useless } > 1) }
+                    return@launch
+                } catch (e: SkippedException) {
+                    useless[item.key to settings] = e.reason
+                }
+            }
+            val broken = all.isNotEmpty() && all.none { useless[it.key to settings] == SkipReason.AlreadyLight }
+            state.update { it.copy(item = null, result = if (broken) EffectState.Result.Failed else EffectState.Result.LeftAlone, canChange = false) }
+        }
     }
 
-    fun pick(preset: Preset) = state.update { if (it.chosen == preset) it else it.copy(chosen = preset, result = EffectState.Result.Loading) }
+    fun pick(preset: Preset) { if (state.value.chosen != preset) show(preset, next = false) }
 
-    fun other() = state.update {
-        it.copy(item = examples[(examples.indexOf(it.item) + 1) % examples.size], result = EffectState.Result.Loading)
-    }
+    fun other() { state.value.chosen?.let { show(it, next = true) } }
 
     fun keep() {
         val preset = state.value.chosen ?: return
         // Outlives the screen, which closes at once.
         if (!route.draft) services.background.launch { compression.store.choose(preset.id) }
     }
-
-    private companion object { const val EXAMPLES = 10 }
 }
 
-/** One ordinary file of each kind, to show what a setting would give. */
+/** One ordinary file of each kind, among those worth compressing, to show what a setting would give. */
 data class Samples(val photo: MediaItem? = null, val video: MediaItem? = null)
 
 class ProViewModel(private val services: Services) : ViewModel() {
     val samples = candidates(services).map { items ->
-        fun ordinary(kind: MediaKind) = items.filter { it.kind == kind && it.width > 0 }.sortedBy { it.sizeBytes }.let { it.getOrNull(it.size / 2) }
+        val worth = plan(items, CompressionSettings.Optimal, emptySet()).items
+        fun ordinary(kind: MediaKind) = worth.filter { it.kind == kind && it.width > 0 }.sortedBy { it.sizeBytes }.let { it.getOrNull(it.size / 2) }
         Samples(ordinary(MediaKind.Photo), ordinary(MediaKind.Video))
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Samples())
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Samples())
 
     suspend fun save(name: String) {
         val store = services.compression.store

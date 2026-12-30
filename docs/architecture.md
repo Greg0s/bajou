@@ -22,6 +22,14 @@ The project is written mostly by AI, so the structure favours two things: a mist
 
 A sorted month is saved, because it must stay sorted when a photo is added to it later. `Overview.room` picks one of three pictures of the room. A room built from parts can use `sortedMonths` for the books and `lots` for the boxes.
 
+## How folders work
+
+1. `folders()` in `core/folders` places every file: the person's folders, what is left to put in order, and the rest. Like the overview, it is computed and never saved.
+2. While sorting, a folder is only a plan, saved in `FolderStore`. It counts once the file is kept, so undoing or discarding needs nothing more.
+3. `Filing.move()` moves files after Android has asked the person. `MediaMover` renames them through MediaStore: the id, the content and the dates stay, and a name already taken gets a number. Each file is read again before its plan is dropped.
+
+New folders go in `Pictures/`, the only place besides `DCIM/` where Android accepts both photos and videos.
+
 ## Adding a feature
 
 A feature is a tile on the home screen and the screens behind it. Several are built at the same time, so each one stays in its own files:

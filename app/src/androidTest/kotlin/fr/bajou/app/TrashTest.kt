@@ -2,10 +2,8 @@ package fr.bajou.app
 
 import android.Manifest
 import android.content.ContentResolver
-import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Bundle
-import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
@@ -20,12 +18,8 @@ import androidx.test.rule.GrantPermissionRule
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import java.io.File
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,17 +39,7 @@ class TrashTest {
     private val device = UiDevice.getInstance(instrumentation)
     private val bytes = instrumentation.context.assets.open("photo.jpg").use { it.readBytes() }
 
-    /** Copied by the shell, so that the photo does not belong to the app, like the ones taken by the camera. */
-    private fun addPhoto(name: String) {
-        val source = File(context.getExternalFilesDir(null), name).apply { writeBytes(bytes) }
-        val target = "/sdcard/DCIM/Camera/$name"
-        for (command in listOf("mkdir -p /sdcard/DCIM/Camera", "cp $source $target")) {
-            ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use { it.readBytes() }
-        }
-        val scanned = CountDownLatch(1)
-        MediaScannerConnection.scanFile(context, arrayOf(target), null) { _, uri -> if (uri != null) scanned.countDown() }
-        assertTrue("$name not indexed", scanned.await(20, TimeUnit.SECONDS))
-    }
+    private fun addPhoto(name: String) = SharedStorage.addPhoto("DCIM/Camera/", name, bytes)
 
     /** Photos of this test, with whether they are in the trash. */
     private fun photos(): Map<Uri, Boolean> {

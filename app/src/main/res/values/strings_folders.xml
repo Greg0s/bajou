@@ -1,0 +1,71 @@
+<resources>
+    <string name="folders_title">Mes dossiers</string>
+    <plurals name="folders_left">
+        <item quantity="one">%1$s à ranger</item>
+        <item quantity="other">%1$s à ranger</item>
+    </plurals>
+    <string name="folders_all_good">Tout est en ordre</string>
+    <string name="folders_empty">Crée tes dossiers, par exemple Famille ou Voyages. Tu les retrouveras sous chaque photo pendant le tri.</string>
+    <string name="folders_to_order">À remettre en ordre</string>
+    <string name="folders_others">Ailleurs sur le téléphone</string>
+    <plurals name="folders_unsorted">
+        <item quantity="one">%1$s élément à trier</item>
+        <item quantity="other">%1$s éléments à trier</item>
+    </plurals>
+    <string name="folders_old_screenshots">%1$s, dont %2$s de plus de 6 mois</string>
+    <plurals name="folders_small">
+        <item quantity="one">%1$s petit dossier</item>
+        <item quantity="other">%1$s petits dossiers</item>
+    </plurals>
+    <plurals name="folders_small_detail">
+        <item quantity="one">%1$s élément à regrouper</item>
+        <item quantity="other">%1$s éléments à regrouper</item>
+    </plurals>
+    <string name="folders_camera">Appareil photo</string>
+    <string name="folders_root">Sans dossier</string>
+
+    <plurals name="planned_title">
+        <item quantity="one">%1$s élément attend d’être rangé</item>
+        <item quantity="other">%1$s éléments attendent d’être rangés</item>
+    </plurals>
+    <!-- "Famille : 3" -->
+    <string name="planned_folder">%1$s : %2$s</string>
+    <plurals name="planned_move">
+        <item quantity="one">Ranger %1$s élément</item>
+        <item quantity="other">Ranger %1$s éléments</item>
+    </plurals>
+    <string name="after_sorting_file">Ranger dans mes dossiers</string>
+
+    <string name="move_progress">Je range : %1$s sur %2$s. Reste sur cet écran.</string>
+    <plurals name="move_done">
+        <item quantity="one">%1$s élément est rangé.</item>
+        <item quantity="other">%1$s éléments sont rangés.</item>
+    </plurals>
+    <plurals name="move_failed">
+        <item quantity="one">%1$s élément n’a pas pu être déplacé. Il est resté à sa place.</item>
+        <item quantity="other">%1$s éléments n’ont pas pu être déplacés. Ils sont restés à leur place.</item>
+    </plurals>
+
+    <string name="folder_select_all">Tout choisir</string>
+    <string name="folder_select_none">Tout enlever</string>
+    <string name="folder_help">Touche ce que tu veux ranger ailleurs.</string>
+    <string name="folder_nothing">Ce dossier est vide. Touche son nom sous une photo pendant le tri pour le remplir.</string>
+    <string name="folder_sort">Trier une par une</string>
+    <string name="folder_adopt">Ajouter à mes dossiers</string>
+    <string name="folder_release">Retirer de mes dossiers</string>
+    <string name="folder_app_warning">Ces fichiers appartiennent à une autre application. Si tu les ranges ailleurs, elle ne les affichera plus, par exemple dans tes conversations.</string>
+    <string name="folders_small_title">Petits dossiers</string>
+    <plurals name="folder_move">
+        <item quantity="one">Ranger %1$s élément ailleurs</item>
+        <item quantity="other">Ranger %1$s éléments ailleurs</item>
+    </plurals>
+    <string name="folder_choose">Ranger dans</string>
+
+    <string name="new_folder">Nouveau dossier</string>
+    <string name="new_folder_name">Nom du dossier</string>
+    <string name="new_folder_backup">Si une application sauvegarde tes photos, comme Google Photos ou Immich, pense à y activer ce dossier.</string>
+    <string name="new_folder_invalid">Ce nom ne convient pas. Évite les signes / \\ : * ? &lt; &gt; | et le point au début ou à la fin.</string>
+    <string name="new_folder_create">Créer</string>
+    <string name="cancel">Fermer</string>
+    <string name="file_in">Ranger dans %1$s</string>
+</resources>

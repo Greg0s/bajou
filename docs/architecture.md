@@ -48,6 +48,7 @@ The app has to feel like a tidy room: soothing first.
 - Durations, curves, page changes and the press of a button live in `ui/Motion.kt`. Use them instead of new values.
 - A tap gets a soft press, nothing more. Falling confetti (`Celebrate` with `big`) are kept for big successes: everything older is sorted, or 1 GB freed at once.
 - What comes next is already there before the current thing leaves: the old page stays under the new one, the next photo under the one being sorted.
+- Home fits a phone screen without scrolling, system bars included (`homeFitsBetweenTheSystemBars`): keep the details on tiles to one line. Where it cannot fit, `RoomPage` moves the panel over the room.
 - Nothing reacts to the tilt of the phone.
 - Final actions of a panel must not all look the same: one main button, then tiles with icons (`NextStep.icon`).
 

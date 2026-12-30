@@ -8,6 +8,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -65,7 +68,13 @@ import fr.bajou.core.triage.TriageHistory
 import fr.bajou.core.triage.Verdict
 import fr.bajou.core.triage.overview
 import java.time.YearMonth
+import android.view.View
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import java.time.ZoneOffset
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -106,7 +115,7 @@ class ScreenshotTest {
         FeatureTile(R.string.app_name, R.drawable.ic_photo, 0L, "Rien en double") {},
         FeatureTile(R.string.app_name, R.drawable.ic_photo, null, null) {},
         FeatureTile(R.string.folders_title, R.drawable.ic_folder, 128L, "128 à ranger") {},
-        FeatureTile(R.string.routines, R.drawable.ic_clock, 1L, "Aucune pour l’instant") {},
+        FeatureTile(R.string.routines, R.drawable.ic_clock, 1L, "Aucune active") {},
     )
 
     @Composable private fun Home(history: TriageHistory, wall: List<MediaItem> = emptyList(), partial: Boolean = false) = HomeScreen(
@@ -137,6 +146,39 @@ class ScreenshotTest {
         compose.setContent { AppTheme(false) { Home(someDiscarded, partial = true) } }
         compose.onNodeWithText("Trier les vidéos lourdes").assertIsDisplayed()
         compose.onNodeWithText("Vérifier 4 éléments à jeter").assertIsDisplayed()
+    }
+    /** The panel once ended below the screen of a real phone, because of its system bars. */
+    @Test @Config(qualifiers = "fr-w411dp-h923dp-420dpi")
+    fun homeFitsBetweenTheSystemBars() = fitsBetweenTheSystemBars("home-system-bars", someDiscarded)
+    @Test @Config(qualifiers = "fr-w411dp-h923dp-420dpi")
+    fun homeInTheEveningFitsBetweenTheSystemBars() =
+        fitsBetweenTheSystemBars("home-evening-system-bars", TriageHistory(kept(library.drop(6)) + library.subList(3, 6).associate { it.key to Verdict.Discard }, months(1, 2, 3, 4, 5, 6, 7, 8)))
+    private fun fitsBetweenTheSystemBars(name: String, history: TriageHistory) {
+        lateinit var view: View
+        val bars = WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.systemBars(), Insets.of(0, 150, 0, 63)).build()
+        check(name, before = {
+            compose.runOnUiThread { ViewCompat.dispatchApplyWindowInsets(view.rootView, bars) }
+            compose.waitForIdle()
+            val scroll = compose.onNode(hasScrollAction()).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
+            assertEquals("nothing left to scroll to", 0f, scroll.maxValue(), 0f)
+        }) { view = LocalView.current; Home(history, library.take(2)) }
+    }
+    /** Too small for everything: the panel moves over the room, and never stays halfway. */
+    @Test @Config(qualifiers = "fr-w360dp-h740dp-420dpi")
+    fun thePanelSettlesAtOneEnd() {
+        compose.setContent { AppTheme(false) { Home(someDiscarded, partial = true) } }
+        val scroll = { compose.waitForIdle(); compose.onNode(hasScrollAction()).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange] }
+        fun drag(share: Float) = scroll().maxValue().let { max ->
+            compose.onRoot().performTouchInput {
+                val slop = viewConfiguration.touchSlop
+                down(center); moveBy(Offset(0f, -slop)); repeat(10) { moveBy(Offset(0f, -max * share / 10), 40) }; advanceEventTime(300); up()
+            }
+        }
+        assertTrue("this screen has to scroll", scroll().maxValue() > 0)
+        drag(0.3f)
+        assertEquals(0f, scroll().value(), 0f)
+        drag(0.8f)
+        assertEquals(scroll().maxValue(), scroll().value(), 0f)
     }
     @Test fun homeHalfway() = check("home-halfway") { Home(someDiscarded.copy(sortedMonths = months(3, 4, 5)), library.take(1)) }
     @Test fun homeFresh() = check("home-fresh") { Home(TriageHistory(kept(library.drop(3)), months(1, 2, 3, 4, 5, 6, 7, 8)), library.take(3)) }

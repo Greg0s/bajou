@@ -64,7 +64,7 @@ class ChooseFlowTest {
 
     @Test fun keepsSeveralUndoesAndReviews() {
         start()
-        waitFor("2 séries semblables")
+        waitFor("2 séries")
         compose.onNodeWithText("Choisir").performScrollTo().performClick()
         waitFor("Le même visage sur 5 photos")
         compose.onNodeWithText("1 / 2").assertExists()
@@ -99,7 +99,7 @@ class ChooseFlowTest {
 
     @Test fun laterDecidesNothing() {
         start()
-        waitFor("2 séries semblables")
+        waitFor("2 séries")
         compose.onNodeWithText("Choisir").performScrollTo().performClick()
         waitFor("Le même visage"); tap("Plus tard")
         waitFor("Une ligne par personne"); tap("Plus tard")
@@ -109,7 +109,7 @@ class ChooseFlowTest {
 
     @Test fun holdingShowsTheWholePhotoWithoutChoosingIt() {
         start()
-        waitFor("2 séries semblables")
+        waitFor("2 séries")
         compose.onNodeWithText("Choisir").performScrollTo().performClick()
         waitFor("Le même visage")
         choice(2).performTouchInput { longClick() }

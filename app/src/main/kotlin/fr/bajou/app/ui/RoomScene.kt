@@ -73,6 +73,9 @@ internal class RoomArt(
     val outside: Outside, val curtains: List<Rect>, val lights: Lights? = null,
     val books: List<Layer>, val boxes: List<Layer>, val photos: List<Layer>, val frames: List<FrameLayer>, val bajou: Map<Cheeks, BajouArt>,
 ) {
+    /** What must stay visible at the top: the string of lights, or by day the curtains. */
+    val highest get() = if (lights != null) top else curtains.minOf { it.top } - 30
+
     fun bajou(cheeks: Cheeks) = bajou[cheeks] ?: bajou.values.first()
 }
 
@@ -94,20 +97,24 @@ internal object RoomPictures {
     }
 }
 
+/** How much floor can be added under the picture, by stretching its last boards. The panel covers most of it. */
+internal const val MORE_FLOOR = 160f
+
 /** Where the room is on screen: [scale] pixels for one pixel of the picture, moved by [x] and [y]. */
 internal data class Framing(val scale: Float, val x: Float, val y: Float)
 
 /** Shows the whole room above [panelTop]: from wall to wall, moved up when the panel is tall. */
 internal fun frame(art: RoomArt, width: Float, height: Float, panelTop: Float): Framing {
     val scale = max(width / art.width, height / art.height)
-    val y = (panelTop - (art.bottom + 12) * scale).coerceIn(max(-art.top * scale, height - art.height * scale), 0f)
+    val y = (panelTop - (art.bottom + 12) * scale).coerceIn(max(-art.highest * scale, height - (art.height + MORE_FLOOR) * scale), 0f)
     return Framing(scale, (width - art.width * scale) / 2, y)
 }
 
 /** How low the room goes on screen once moved up as far as [title], the bottom of what is written over it, allows. */
-internal fun roomBottom(width: Float, height: Float, title: Float): Float {
-    val scale = frame(dayRoom, width, height, height).scale
-    return (dayRoom.bottom + 12) * scale - max(0f, dayRoom.top * scale - title)
+internal fun roomBottom(width: Float, height: Float, title: Float, art: RoomArt): Float {
+    val scale = frame(art, width, height, height).scale
+    val up = min(art.highest * scale - title, (art.height + MORE_FLOOR) * scale - height)
+    return (art.bottom + 12) * scale - max(0f, up)
 }
 
 /** Links a panel to the room behind it: the room moves to stay visible above [panelTop]. */
@@ -175,6 +182,8 @@ private class RoomPainter(private val art: RoomArt, private val resources: Resou
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
     private val shine = Paint(Paint.FILTER_BITMAP_FLAG).apply { blendMode = BlendMode.PLUS }
     private val soft = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val floorFrom = android.graphics.Rect(0, (art.height - 600).toInt(), art.width.toInt(), art.height.toInt())
+    private val floorTo = android.graphics.RectF(0f, art.height - 600, art.width, art.height + MORE_FLOOR)
     private val photoPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply { blendMode = BlendMode.MODULATE }
 
     private fun picture(id: Int) = RoomPictures.get(resources, id)
@@ -183,6 +192,7 @@ private class RoomPainter(private val art: RoomArt, private val resources: Resou
         val time = life?.time ?: 0f
         outside(canvas, time)
         room(canvas, life)
+        floor(canvas)
         pieces(canvas, books, 28f, life, ::bookAnswer)
         for (photo in hung) hang(canvas, photo, 8 * sway(life?.since(photo.frame.layer) ?: -1f, 4.4f, 1.4f))
         pieces(canvas, boxes, 60f, life, ::boxAnswer)
@@ -194,6 +204,13 @@ private class RoomPainter(private val art: RoomArt, private val resources: Resou
         // The lamp stands at the same place in both lights.
         if (flash >= 0) eveningRoom.lights!!.lamp.let { glow(canvas, it.x, it.y, 430f, 1.5f * exp(-1.6f * flash) * min(1f, flash * 2.5f), shine) }
         lights(canvas, life, steams = bajou.smiling)
+    }
+
+    /** The end of the floor, stretched over [MORE_FLOOR]. */
+    private fun floor(canvas: Canvas) {
+        val picture = picture(art.room)
+        paint.alpha = 255
+        canvas.drawBitmap(picture, floorFrom, floorTo, paint)
     }
 
     private fun layer(canvas: Canvas, layer: Layer, up: Float = 0f, alpha: Float = 1f, turn: Float = 0f) {

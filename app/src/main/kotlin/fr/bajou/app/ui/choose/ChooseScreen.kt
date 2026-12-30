@@ -194,7 +194,7 @@ private fun RowScope.GridPhoto(
     val shape = RoundedCornerShape(22.dp)
     val opacity by animateFloatAsState(if (kept || !dimmed) 1f else 0.6f)
     Box(
-        Modifier.weight(1f).aspectRatio(1f).springy(to = 0.94f).clip(shape).background(Glass.Evening.tile).photoChoice(index, kept, onToggle, onHold)
+        Modifier.weight(1f).aspectRatio(1f).springy().clip(shape).background(Glass.Evening.tile).photoChoice(index, kept, onToggle, onHold)
             .border(if (kept) 4.dp else 1.dp, if (kept) MaterialTheme.colorScheme.primary else Glass.Evening.edge, shape),
     ) {
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = opacity }, content = picture)
@@ -257,7 +257,7 @@ private fun FaceColumn(
     val frame by animateColorAsState(if (kept) MaterialTheme.colorScheme.primary else Color.Transparent)
     val pictures = closeUps(item, faces.filterNotNull())
     Column(
-        modifier.springy(to = 0.94f).clip(shape).background(if (kept) Color(0x38FFD48A) else Color.Transparent).border(3.dp, frame, shape)
+        modifier.springy().clip(shape).background(if (kept) Color(0x38FFD48A) else Color.Transparent).border(3.dp, frame, shape)
             .photoChoice(index, kept, onToggle, onHold).padding(6.dp),
         Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally,
     ) {

@@ -13,19 +13,13 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.layout.positionInRoot
-import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.exp
 import kotlin.math.min
 import kotlin.math.sin
 import kotlin.random.Random
@@ -34,19 +28,16 @@ import kotlinx.coroutines.currentCoroutineContext
 private val warm = listOf(Palette.Honey, Palette.Lamp, Palette.Paper)
 private val cool = listOf(Color(0xFFB9A8E8), Palette.Rug, Color(0xFF8C93E0))
 
-/** The small rewards. Keeping and discarding get as many: the app never pushes to discard. */
-enum class Burst(internal val pieces: Int, internal val reach: Float, internal val seconds: Float, internal val colors: List<Color>) {
-    /** Under the finger. */
-    Touch(8, 38f, 0.5f, warm),
-    Keep(12, 74f, 0.65f, warm),
-    Discard(12, 74f, 0.65f, cool),
-    Hearts(6, 78f, 1.1f, listOf(Color(0xFFFF8FA3), Color(0xFFFFB3A7), Palette.Paper)),
+/** Rare on purpose: the app is there to calm down. An ordinary button, a tick or a sorted photo throws nothing. */
+enum class Burst(internal val pieces: Int, internal val seconds: Float, internal val colors: List<Color>) {
+    /** When Bajou is petted. */
+    Hearts(3, 1.4f, listOf(Color(0xFFFF8FA3), Color(0xFFFFB3A7), Palette.Paper)),
 
-    /** Once a whole task is over, never for a single file. */
-    Party(70, 0f, 2.4f, warm + cool + Color(0xFFFF8FA3)),
+    /** Only for a big success, see [Celebrate]. */
+    Party(32, 4.5f, warm + cool),
 }
 
-internal enum class Shape { Dot, Star, Heart, Paper }
+internal enum class Shape { Heart, Paper }
 
 /** One piece, [x] and [y] in dp from where it started. */
 internal class Spark(val x: Float, val y: Float, val size: Float, val angle: Float, val flat: Float, val alpha: Float, val color: Color, val shape: Shape)
@@ -59,27 +50,19 @@ internal fun spark(burst: Burst, seed: Int, i: Int, time: Float, width: Float): 
     val fade = ((1 - progress) / 0.35f).coerceIn(0f, 1f)
     val spin = dice.nextFloat() * 360
     if (burst == Burst.Party) {
-        // Thrown from both sides towards the middle, then falling slowly like paper.
-        val side = if (i % 2 == 0) 1 else -1
-        val speed = width * (0.5f + 1.3f * dice.nextFloat())
-        val drag = 1 - exp(-2.6f * time)
-        val flutter = 10 * sin(time * (4 + 3 * dice.nextFloat()) + spin)
-        val x = -side * width / 2 + side * speed * 0.55f * drag / 1.5f + flutter
-        val y = -(0.5f + 0.9f * dice.nextFloat()) * width * drag * 0.9f + 95 * time * time
-        return Spark(x, y, 7 + 5 * dice.nextFloat(), spin + 200 * time, cos(time * (5 + 5 * dice.nextFloat()) + spin), fade, color, if (i % 5 == 0) Shape.Star else Shape.Paper)
+        // Falls from above like leaves: slowly, each at its own pace, swaying a little.
+        val late = 1.1f * dice.nextFloat()
+        val fallen = (time - late).coerceAtLeast(0f)
+        val sway = 16 * sin(fallen * (1.4f + dice.nextFloat()) + spin)
+        val x = (dice.nextFloat() - 0.5f) * width * 1.05f + sway
+        val y = -1.35f * width + width * (0.3f + 0.14f * dice.nextFloat()) * fallen
+        val appears = (fallen / 0.4f).coerceIn(0f, 1f)
+        return Spark(x, y, 6 + 4 * dice.nextFloat(), spin + 50 * fallen, cos(fallen * (1.4f + 1.2f * dice.nextFloat()) + spin), 0.9f * min(appears, fade), color, Shape.Paper)
     }
     val out = Motion.Out.transform(progress)
-    val near = 0.55f + 0.45f * dice.nextFloat()
-    if (burst == Burst.Hearts) {
-        val x = (i - (burst.pieces - 1) / 2f) * 15 + 7 * sin(time * 5 + spin)
-        return Spark(x, -burst.reach * near * out, (9 + 5 * dice.nextFloat()) * min(1f, progress * 8), 14 * sin(time * 4 + spin), 1f, fade, color, Shape.Heart)
-    }
-    val direction = (i + 0.6f * dice.nextFloat()) / burst.pieces * 2 * PI.toFloat()
-    val shape = if (i % 2 == 0) Shape.Star else Shape.Dot
-    // Already around the button on the first frame, not hidden by it.
-    val away = burst.reach * near * (0.4f + 0.6f * out)
-    val size = (if (shape == Shape.Star) 7f else 2.6f) * (0.8f + 0.5f * dice.nextFloat()) * (1 - 0.7f * progress)
-    return Spark(cos(direction) * away, sin(direction) * away + 14 * progress * progress, size, spin + 90 * progress, 1f, fade, color, shape)
+    val x = (i - (burst.pieces - 1) / 2f) * 22 + 6 * sin(time * 4 + spin)
+    val size = (9 + 4 * dice.nextFloat()) * min(1f, progress * 8)
+    return Spark(x, -60 * (0.7f + 0.3f * dice.nextFloat()) * out, size, 12 * sin(time * 3 + spin), 1f, fade, color, Shape.Heart)
 }
 
 /** Lets any part of a page throw sparks over everything, without being cut by its own edges. Without a [SparkLayer], nothing happens. */
@@ -126,35 +109,15 @@ private fun DrawScope.draw(at: Offset, spark: Spark) {
         rotate(spark.angle, Offset.Zero)
         scale(spark.size * dp * spark.flat, spark.size * dp, Offset.Zero)
     }) {
-        drawPath(when (spark.shape) { Shape.Dot -> dot; Shape.Star -> star; Shape.Heart -> heart; Shape.Paper -> paper }, spark.color, spark.alpha)
+        drawPath(when (spark.shape) { Shape.Heart -> heart; Shape.Paper -> paper }, spark.color, spark.alpha)
     }
 }
 
-// All of them about two units wide, around zero.
-private val dot = Path().apply { addOval(Rect(-1f, -1f, 1f, 1f)) }
+// Both about two units wide, around zero.
 private val paper = Path().apply { addRoundRect(RoundRect(-0.55f, -0.8f, 0.55f, 0.8f, 0.2f, 0.2f)) }
-private val star = Path().apply {
-    moveTo(0f, -1f)
-    quadraticTo(0.16f, -0.16f, 1f, 0f)
-    quadraticTo(0.16f, 0.16f, 0f, 1f)
-    quadraticTo(-0.16f, 0.16f, -1f, 0f)
-    quadraticTo(-0.16f, -0.16f, 0f, -1f)
-    close()
-}
 private val heart = Path().apply {
     moveTo(0f, 0.9f)
     cubicTo(-1.5f, -0.2f, -0.8f, -1.2f, 0f, -0.45f)
     cubicTo(0.8f, -1.2f, 1.5f, -0.2f, 0f, 0.9f)
     close()
 }
-
-/** Remembers where something is, to throw sparks from its middle. */
-@Stable
-class SparkPoint {
-    internal var placed: LayoutCoordinates? = null
-    val middle: Offset? get() = placed?.takeIf { it.isAttached }?.let { it.positionInRoot() + Offset(it.size.width / 2f, it.size.height / 2f) }
-}
-
-fun Modifier.sparksFrom(point: SparkPoint) = onPlaced { point.placed = it }
-
-fun Sparks.burst(burst: Burst, from: SparkPoint) { from.middle?.let { burst(burst, it) } }

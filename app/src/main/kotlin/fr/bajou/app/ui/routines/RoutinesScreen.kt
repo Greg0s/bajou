@@ -36,12 +36,11 @@ import fr.bajou.app.ui.BlurredRoom
 import fr.bajou.app.ui.Glass
 import fr.bajou.app.ui.Loading
 import fr.bajou.app.ui.RoomBackground
-import fr.bajou.app.ui.ScreenHeader
 import fr.bajou.app.ui.Scenes
+import fr.bajou.app.ui.ScreenHeader
 import fr.bajou.app.ui.formatCount
 import fr.bajou.app.ui.formatSize
 import fr.bajou.app.ui.glass
-import fr.bajou.app.ui.hops
 import fr.bajou.app.ui.rememberOpening
 import fr.bajou.app.ui.rises
 import fr.bajou.app.ui.roomPanel
@@ -94,10 +93,10 @@ private fun Routines(state: RoutinesState, onTurn: (Routine, Boolean) -> Unit, o
 
 @Composable
 private fun RoutineRow(modifier: Modifier, routine: Routine, on: Boolean, onTurn: (Boolean) -> Unit) = Row(
-    modifier.springy(to = 0.97f).clip(RoundedCornerShape(24.dp)).background(Glass.Evening.tile).toggleable(on, role = Role.Switch, onValueChange = onTurn).fillMaxWidth().padding(14.dp),
+    modifier.springy().clip(RoundedCornerShape(24.dp)).background(Glass.Evening.tile).toggleable(on, role = Role.Switch, onValueChange = onTurn).fillMaxWidth().padding(14.dp),
     Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
 ) {
-    Icon(painterResource(routine.icon), null, Modifier.align(Alignment.Top).hops(on, 1.6f))
+    Icon(painterResource(routine.icon), null, Modifier.align(Alignment.Top))
     Column(Modifier.weight(1f)) {
         Text(stringResource(routine.label), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(routine.text), color = Glass.Evening.softText, style = MaterialTheme.typography.bodyMedium)

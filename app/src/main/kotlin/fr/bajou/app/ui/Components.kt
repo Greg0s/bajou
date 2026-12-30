@@ -5,7 +5,6 @@ import androidx.annotation.PluralsRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -36,12 +35,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -109,26 +104,19 @@ fun SelectableTile(item: MediaItem, selected: Boolean, modifier: Modifier = Modi
     val shape = RoundedCornerShape(12.dp)
     val frame by animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0f), Motion.out(160), label = "frame")
     Box(
-        modifier.aspectRatio(1f).springy(to = 0.92f).clip(shape).toggleable(selected, role = Role.Checkbox) { onToggle() }.border(3.dp, frame, shape),
+        modifier.aspectRatio(1f).springy().clip(shape).toggleable(selected, role = Role.Checkbox) { onToggle() }.border(3.dp, frame, shape),
     ) {
         MediaPicture(item, 320, Modifier.fillMaxSize(), crop = true, placeholder = MaterialTheme.colorScheme.surfaceContainerHighest)
         Check(selected, Modifier.align(Alignment.TopEnd).padding(8.dp), 24.dp)
     }
 }
 
-/** A check mark that pops with a few sparks when the person picks something. */
+/** A check mark that settles in place when the person picks something. */
 @Composable
 fun Check(shown: Boolean, modifier: Modifier = Modifier, size: Dp = 28.dp) {
-    val sparks = LocalSparks.current
-    val here = remember { SparkPoint() }
-    var before by remember { mutableStateOf(shown) }
-    LaunchedEffect(shown) {
-        if (shown && !before) sparks.burst(Burst.Touch, here)
-        before = shown
-    }
-    Box(modifier.size(size).sparksFrom(here)) {
+    Box(modifier.size(size)) {
         AnimatedVisibility(
-            shown, enter = scaleIn(spring(0.4f, 480f), 0.3f) + fadeIn(Motion.out(80)), exit = scaleOut(Motion.out(120), 0.6f) + fadeOut(Motion.out(120)),
+            shown, enter = scaleIn(Motion.out(220), 0.7f) + fadeIn(Motion.out(140)), exit = scaleOut(Motion.out(120), 0.8f) + fadeOut(Motion.out(120)),
         ) {
             Icon(
                 painterResource(R.drawable.ic_check), null,
@@ -142,7 +130,7 @@ fun Check(shown: Boolean, modifier: Modifier = Modifier, size: Dp = 28.dp) {
 fun ScreenHeader(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit = {}) = Row(
     Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically,
 ) {
-    IconButton(onBack, Modifier.springy(to = 0.85f)) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) }
+    IconButton(onBack, Modifier.springy(to = 0.92f)) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) }
     Text(title, Modifier.weight(1f).padding(horizontal = 4.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
     actions()
 }
@@ -169,6 +157,5 @@ fun QuietButton(label: String, modifier: Modifier = Modifier, onClick: () -> Uni
 /** The one thing to do on this screen. */
 @Composable
 fun MainButton(label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
-    var taps by remember { mutableIntStateOf(0) }
-    Button(onClick, modifier.fillMaxWidth().heightIn(min = 58.dp).springy(enabled) { taps++ }.clip(CircleShape).glints(taps), enabled) { Text(label, textAlign = TextAlign.Center) }
+    Button(onClick, modifier.fillMaxWidth().heightIn(min = 58.dp).springy(enabled), enabled) { Text(label, textAlign = TextAlign.Center) }
 }

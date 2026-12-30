@@ -36,7 +36,7 @@ fun compress(services: Services) = Feature(
     route = CompressRoute(),
     left = compressionGain(services),
     describe = { gain -> if (gain == 0L) stringResource(R.string.compress_tile_done) else stringResource(R.string.compress_tile_gain, formatSize(gain)) },
-    afterSorting = AfterSorting(R.string.compress_kept_files) { CompressRoute(it) },
+    afterSorting = AfterSorting(R.string.compress_kept_files, R.drawable.ic_shrink) { CompressRoute(it) },
 ) { navigator ->
     val compression = services.compression
     entry<CompressRoute> { route ->

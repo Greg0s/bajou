@@ -62,7 +62,6 @@ import fr.bajou.app.ui.Palette
 import fr.bajou.app.ui.ProgressBar
 import fr.bajou.app.ui.ScreenHeader
 import fr.bajou.app.ui.formatSize
-import fr.bajou.app.ui.hops
 import fr.bajou.app.ui.plural
 import fr.bajou.app.ui.rememberOpening
 import fr.bajou.app.ui.rises
@@ -176,12 +175,12 @@ private fun PresetCard(modifier: Modifier, preset: Preset, after: String?, chose
     val color = MaterialTheme.colorScheme.primary
     val frame by animateColorAsState(if (chosen) color else color.copy(alpha = 0f), Motion.out(200), label = "frame")
     Column(
-        modifier.springy(to = 0.97f).clip(shape).background(glass.tile).border(3.dp, frame, shape)
+        modifier.springy().clip(shape).background(glass.tile).border(3.dp, frame, shape)
             .selectable(chosen, role = Role.RadioButton, onClick = onChoose).fillMaxWidth().animateContentSize(Motion.out(260)).padding(14.dp),
         Arrangement.spacedBy(10.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(when (preset.id) { Preset.Optimal.id -> R.drawable.ic_spark; Preset.Light.id -> R.drawable.ic_shrink; else -> R.drawable.ic_star }), null, Modifier.hops(chosen))
+            Icon(painterResource(when (preset.id) { Preset.Optimal.id -> R.drawable.ic_spark; Preset.Light.id -> R.drawable.ic_shrink; else -> R.drawable.ic_star }), null)
             Column(Modifier.weight(1f)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                     Text(presetName(preset), style = MaterialTheme.typography.titleMedium)

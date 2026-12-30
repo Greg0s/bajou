@@ -275,7 +275,7 @@ private fun DateRow(draft: Draft, onEdit: () -> Unit) {
 
 @Composable
 private fun DetailRow(@DrawableRes icon: Int, label: String, value: String, action: String, onEdit: () -> Unit) =
-    Surface(onEdit, Modifier.fillMaxWidth().springy(to = 0.97f), color = Glass.Day.tile, contentColor = Glass.Day.text, shape = RoundedCornerShape(20.dp)) {
+    Surface(onEdit, Modifier.fillMaxWidth().springy(), color = Glass.Day.tile, contentColor = Glass.Day.text, shape = RoundedCornerShape(20.dp)) {
         Row(Modifier.heightIn(min = 64.dp).padding(16.dp, 10.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
             Icon(painterResource(icon), null, Modifier.size(22.dp))
             Column(Modifier.weight(1f)) {

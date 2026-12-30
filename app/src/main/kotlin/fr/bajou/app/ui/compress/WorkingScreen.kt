@@ -22,10 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,26 +39,20 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import fr.bajou.app.R
-import fr.bajou.app.ui.Burst
 import fr.bajou.app.ui.Celebrate
 import fr.bajou.app.ui.Glass
-import fr.bajou.app.ui.LocalSparks
 import fr.bajou.app.ui.MainButton
 import fr.bajou.app.ui.MediaPicture
 import fr.bajou.app.ui.Motion
 import fr.bajou.app.ui.Palette
 import fr.bajou.app.ui.RoomBackground
-import fr.bajou.app.ui.SparkPoint
-import fr.bajou.app.ui.burst
 import fr.bajou.app.ui.countedUp
 import fr.bajou.app.ui.counting
 import fr.bajou.app.ui.describe
 import fr.bajou.app.ui.formatCount
 import fr.bajou.app.ui.formatSize
-import fr.bajou.app.ui.hops
 import fr.bajou.app.ui.plural
 import fr.bajou.app.ui.roomPanel
-import fr.bajou.app.ui.sparksFrom
 import fr.bajou.core.compress.CompressionProgress
 import fr.bajou.core.compress.SkipReason
 import fr.bajou.core.media.MediaItem
@@ -97,21 +88,14 @@ fun WorkingScreen(progress: CompressionProgress, onStop: () -> Unit, onBack: () 
     },
 ) {
     Column(Modifier.fillMaxWidth().padding(top = 16.dp), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
-        Ring(progress.progress, progress.done)
+        Ring(progress.progress)
         Text(formatSize(counting(progress.gained)), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.displayLarge)
         Text(stringResource(R.string.working_expected, formatSize(progress.expectedGain)), style = MaterialTheme.typography.bodyLarge)
     }
 }
 
 @Composable
-private fun Ring(progress: Float, done: Int) {
-    val sparks = LocalSparks.current
-    val here = remember { SparkPoint() }
-    var before by remember { mutableIntStateOf(done) }
-    LaunchedEffect(done) {
-        if (done > before) sparks.burst(Burst.Keep, here)
-        before = done
-    }
+private fun Ring(progress: Float) {
     val description = stringResource(R.string.working_progress, (progress * 100).toInt())
     val shown by animateFloatAsState(progress, tween(600, easing = Motion.Out), label = "progress")
     Box(Modifier.size(280.dp).semantics { contentDescription = description }, Alignment.Center) {
@@ -122,15 +106,18 @@ private fun Ring(progress: Float, done: Int) {
             drawCircle(Color.White.copy(alpha = 0.3f), radius = box.width / 2, style = Stroke(width))
             drawArc(Palette.Lamp, -90f, 360 * shown, false, corner, box, style = Stroke(width, cap = StrokeCap.Round))
         }
-        Image(painterResource(R.drawable.hamster_work), null, Modifier.size(212.dp).sparksFrom(here).hops(done, 0.6f))
+        Image(painterResource(R.drawable.hamster_work), null, Modifier.size(212.dp))
     }
 }
+
+/** From here on, the space freed deserves a celebration. */
+private const val BIG_GAIN = 1_000_000_000L
 
 @Composable
 fun ResultScreen(
     progress: CompressionProgress, keptBytes: Long, room: RoomState, wall: List<MediaItem>, onFree: () -> Unit, onContinue: () -> Unit, onDone: () -> Unit,
 ) = RoomBackground(room, wall) { haze ->
-    Celebrate(progress.compressed > 0 && !progress.outOfSpace)
+    Celebrate(progress.compressed > 0 && !progress.outOfSpace, big = progress.gained >= BIG_GAIN)
     Column(Modifier.fillMaxSize().safeDrawingPadding(), Arrangement.SpaceBetween) {
         Text(
             when {

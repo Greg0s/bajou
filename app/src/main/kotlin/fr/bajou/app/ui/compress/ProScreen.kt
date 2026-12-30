@@ -208,7 +208,7 @@ internal fun <T> Segments(label: String, choices: List<Pair<T, String>>, chosen:
 private fun Choice(name: String, chosen: Boolean, modifier: Modifier, shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(14.dp), onChoose: () -> Unit) {
     val fill by animateColorAsState(if (chosen) Palette.Lamp else Palette.Lamp.copy(alpha = 0f), Motion.out(180), label = "fill")
     Box(
-        modifier.springy(to = 0.92f).clip(shape).background(fill).selectable(chosen, role = Role.RadioButton, onClick = onChoose)
+        modifier.springy().clip(shape).background(fill).selectable(chosen, role = Role.RadioButton, onClick = onChoose)
             .heightIn(min = 48.dp).padding(horizontal = if (shape == CircleShape) 14.dp else 2.dp),
         Alignment.Center,
     ) { Text(name, color = if (chosen) Palette.Ink else Color.White, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center) }

@@ -26,7 +26,7 @@ internal enum class Spot(val area: Rect) {
 }
 
 /** How long anything keeps moving after a touch. */
-internal const val TOUCHED_SECONDS = 2f
+internal const val TOUCHED_SECONDS = 3.5f
 
 /** What is under the finger at [at], in pixels of the room's picture: Bajou's art, a layer or a [Spot]. The nearest to the person comes first. */
 internal fun RoomArt.touched(at: Offset, state: RoomState, photos: Int, picture: (Int) -> Bitmap): Any? {
@@ -41,16 +41,11 @@ internal fun RoomArt.touched(at: Offset, state: RoomState, photos: Int, picture:
 private fun solid(picture: Bitmap, x: Float, y: Float) =
     x >= 0 && y >= 0 && x < picture.width && y < picture.height && (picture.getPixel(x.toInt(), y.toInt()) ushr 24) > 150
 
-/** Sways and calms down, [since] seconds after the touch. */
+/** Sways slowly and calms down, [since] seconds after the touch. */
 internal fun sway(since: Float, speed: Float, calm: Float): Float = if (since !in 0f..TOUCHED_SECONDS) 0f else exp(-calm * since) * sin(speed * since)
 
-/** One jump and a small second one. */
-internal fun jump(since: Float): Float = when {
-    since < 0 -> 0f
-    since < 0.34f -> sin(since / 0.34f * PI.toFloat())
-    since < 0.54f -> 0.28f * sin((since - 0.34f) / 0.2f * PI.toFloat())
-    else -> 0f
-}
+/** Lifts slowly and settles back without a bounce. */
+internal fun jump(since: Float): Float = if (since !in 0f..0.7f) 0f else sin(since / 0.7f * PI.toFloat()).let { it * it }
 
 /** When a jump reaches the thing [away] places further on the shelf, and how much is left of it. */
-internal fun wave(since: Float, away: Int): Float = jump(since - 0.055f * abs(away)) / (1 + 0.45f * abs(away))
+internal fun wave(since: Float, away: Int): Float = jump(since - 0.08f * abs(away)) / (1 + 0.45f * abs(away))

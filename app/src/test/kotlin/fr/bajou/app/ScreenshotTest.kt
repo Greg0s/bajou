@@ -119,7 +119,7 @@ class ScreenshotTest {
     private val sorting = SortState.Sorting(library[2], position = 3, total = 24, canUndo = true)
     @Composable private fun Sort(state: SortState = sorting) = SortScreen(
         LotId.Month(YearMonth.of(2026, 8)), state, { _, _ -> }, {}, {}, {}, {},
-        next = listOf(NextStep(R.string.compress_kept_files) {}, NextStep(R.string.after_sorting_file) {}),
+        next = listOf(NextStep(R.string.compress_kept_files, R.drawable.ic_shrink) {}, NextStep(R.string.after_sorting_file, R.drawable.ic_folder) {}),
     )
 
     @Composable private fun Review(rows: List<ReviewState.Row>, trashed: Int = 0) =

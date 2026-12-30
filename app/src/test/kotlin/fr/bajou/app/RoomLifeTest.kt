@@ -64,7 +64,7 @@ class RoomLifeTest {
         repeat(30) { life.advance(1 / 60f) }
         assertEquals("an answer gets every frame", 0.5f, life.since(Spot.Lamp), 0.001f)
         assertTrue(life.since(Spot.Plant) < 0)
-        repeat(60 * 2) { life.advance(1 / 60f) }
+        repeat(60 * 4) { life.advance(1 / 60f) }
         assertTrue(life.since(Spot.Lamp) < 0)
         for (at in listOf(-1f, 0f, TOUCHED_SECONDS + 0.1f)) {
             assertEquals(0f, sway(at, 10f, 2f), 0f)

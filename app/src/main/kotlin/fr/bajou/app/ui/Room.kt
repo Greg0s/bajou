@@ -110,7 +110,7 @@ private fun Modifier.answersTouch(art: RoomArt, state: RoomState, photos: Int, v
             val at = Offset((finger.x - framing.x) / framing.scale, (finger.y - framing.y) / framing.scale)
             val target = art.touched(at, state, photos) { RoomPictures.get(resources, it) } ?: return@detectTapGestures
             if (target is BajouArt) life.poke() else life.touch(target, at.x)
-            sparks.burst(if (target is BajouArt) Burst.Hearts else Burst.Touch, finger)
+            if (target is BajouArt) sparks.burst(Burst.Hearts, finger)
             haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
         }
     }

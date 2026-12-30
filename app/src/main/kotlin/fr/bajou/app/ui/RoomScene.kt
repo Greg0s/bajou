@@ -152,7 +152,7 @@ internal class Hung(val frame: FrameLayer, val photo: Bitmap?, val shown: () -> 
 private fun arrival(item: MediaItem): () -> Float {
     val first = remember { item.key }
     val shown = remember(item.key) { Animatable(if (item.key == first) 1f else 0f) }
-    LaunchedEffect(item.key) { shown.animateTo(1f, spring(0.6f, Spring.StiffnessMediumLow)) }
+    LaunchedEffect(item.key) { shown.animateTo(1f, spring(0.85f, Spring.StiffnessLow)) }
     return { shown.value }
 }
 
@@ -184,7 +184,7 @@ private class RoomPainter(private val art: RoomArt, private val resources: Resou
         outside(canvas, time)
         room(canvas, life)
         pieces(canvas, books, 28f, life, ::bookAnswer)
-        for (photo in hung) hang(canvas, photo, 12 * sway(life?.since(photo.frame.layer) ?: -1f, 8f, 1.9f))
+        for (photo in hung) hang(canvas, photo, 8 * sway(life?.since(photo.frame.layer) ?: -1f, 4.4f, 1.4f))
         pieces(canvas, boxes, 60f, life, ::boxAnswer)
         pieces(canvas, floor, 60f, life, ::photoAnswer)
         val pose = pose(time, time - (life?.pokedAt ?: 0f), bajou.smiling)
@@ -192,7 +192,7 @@ private class RoomPainter(private val art: RoomArt, private val resources: Resou
         if (life == null || time <= 0f) return
         val flash = life.since(Spot.Lamp)
         // The lamp stands at the same place in both lights.
-        if (flash >= 0) eveningRoom.lights!!.lamp.let { glow(canvas, it.x, it.y, 430f, 0.85f * exp(-2.2f * flash) * min(1f, flash * 14), shine) }
+        if (flash >= 0) eveningRoom.lights!!.lamp.let { glow(canvas, it.x, it.y, 430f, 1.5f * exp(-1.6f * flash) * min(1f, flash * 2.5f), shine) }
         lights(canvas, life, steams = bajou.smiling)
     }
 
@@ -226,12 +226,12 @@ private class RoomPainter(private val art: RoomArt, private val resources: Resou
     private fun room(canvas: Canvas, life: RoomLife?) {
         val time = life?.time ?: 0f
         fun sways(spot: Spot, speed: Float, calm: Float) = sway(life?.since(spot) ?: -1f, speed, calm)
-        val gust = 70 * sways(Spot.Window, 6f, 1.6f)
-        val plant = 60 * sways(Spot.Plant, 9f, 2f)
-        val littlePlant = 24 * sways(Spot.LittlePlant, 14f, 2.6f)
-        val lamp = 30 * sways(Spot.Lamp, 10f, 2.4f)
-        val table = 16 * sways(Spot.Table, 15f, 3f)
-        val armchair = 28 * sways(Spot.Armchair, 16f, 3.4f)
+        val gust = 55 * sways(Spot.Window, 3.4f, 1.3f)
+        val plant = 42 * sways(Spot.Plant, 4.6f, 1.5f)
+        val littlePlant = 15 * sways(Spot.LittlePlant, 6f, 1.7f)
+        val lamp = 14 * sways(Spot.Lamp, 5f, 1.6f)
+        val table = 9 * sways(Spot.Table, 7f, 2f)
+        val armchair = -20 * sways(Spot.Armchair, 7f, 2.6f)
         room.draw(canvas, picture(art.room), 0f, 0f, paint) { _, x, y ->
             var dx = 0f
             var dy = 0f
@@ -267,15 +267,15 @@ private class RoomPainter(private val art: RoomArt, private val resources: Resou
     }
 
     /** The touched book jumps, and the others follow like a wave. */
-    private fun bookAnswer(touched: Int, i: Int, since: Float) = 32 * wave(since, i - touched) to if (i == touched) 5 * sway(since, 13f, 3f) else 0f
+    private fun bookAnswer(touched: Int, i: Int, since: Float) = 20 * wave(since, i - touched) to if (i == touched) 2.5f * sway(since, 7f, 2f) else 0f
 
     /** What stands on the touched box jumps with it. */
     private fun boxAnswer(touched: Int, i: Int, since: Float): Pair<Float, Float> {
         val above = i >= touched && abs(art.boxes[i].x - art.boxes[touched].x) < 100
-        return if (!above) still else (44 * jump(since - 0.03f * (i - touched))) to 4.5f * sway(since, 14f, 3f)
+        return if (!above) still else (24 * jump(since - 0.03f * (i - touched))) to 1.6f * sway(since, 7f, 2f)
     }
 
-    private fun photoAnswer(touched: Int, i: Int, since: Float) = if (i == touched) 44 * jump(since) to 10 * sway(since, 12f, 2.8f) else still
+    private fun photoAnswer(touched: Int, i: Int, since: Float) = if (i == touched) 24 * jump(since) to 5 * sway(since, 6f, 1.8f) else still
 
     /** The frame holds white paper lit like the rest of the room: multiplying gives the photo the same light. */
     private fun hang(canvas: Canvas, hung: Hung, turn: Float) {
@@ -340,7 +340,7 @@ private class RoomPainter(private val art: RoomArt, private val resources: Resou
         }
         for (i in lights.bulbs.indices step 2) {
             // Touching one lights the others up, one after the other.
-            val lit = if (touched < 0) 0f else jump(touched - abs(lights.bulbs[i] - life.touchX) / 1_700)
+            val lit = if (touched < 0) 0f else jump(touched - abs(lights.bulbs[i] - life.touchX) / 1_100)
             val twinkle = 0.5f + 0.5f * sin(time * (0.8f + i * 0.37f % 1.1f) + i * 2.4f)
             glow(canvas, lights.bulbs[i], lights.bulbs[i + 1], 46f + 24 * lit, 0.15f + 0.65f * twinkle * twinkle + lit, shine)
         }

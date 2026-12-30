@@ -129,7 +129,7 @@ private fun Tile(row: ReviewState.Row, modifier: Modifier, onToggle: () -> Unit)
     val strength by animateFloatAsState(if (row.discard) 1f else 0.4f, Motion.out(), label = "verdict")
     val label = stringResource(if (row.discard) R.string.discard else R.string.keep)
     Box(
-        modifier.aspectRatio(1f).springy(to = 0.92f).clip(RoundedCornerShape(12.dp))
+        modifier.aspectRatio(1f).springy().clip(RoundedCornerShape(12.dp))
             .toggleable(row.discard, role = Role.Checkbox) { onToggle() }.semantics { stateDescription = label },
     ) {
         MediaPicture(

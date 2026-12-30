@@ -38,26 +38,35 @@ import org.robolectric.annotation.GraphicsMode
 class SparksTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    @Test fun sparksStartUnderTheFingerAndFadeAway() {
-        for (burst in Burst.entries - Burst.Party) for (i in 0 until burst.pieces) {
-            val start = spark(burst, 1, i, 0f, 412f)
-            assertTrue("$burst", hypot(start.x, start.y) < 45)
-            assertEquals(0f, spark(burst, 1, i, burst.seconds, 412f).alpha, 0f)
+    @Test fun heartsStartUnderTheFingerAndFadeAway() {
+        for (i in 0 until Burst.Hearts.pieces) {
+            val start = spark(Burst.Hearts, 1, i, 0f, 412f)
+            assertTrue(hypot(start.x, start.y) < 40)
+            assertEquals(0f, spark(Burst.Hearts, 1, i, Burst.Hearts.seconds, 412f).alpha, 0f)
         }
     }
 
-    @Test fun discardingIsNeverRewardedMoreThanKeeping() {
-        assertEquals(Burst.Keep.pieces, Burst.Discard.pieces)
-        assertEquals(Burst.Keep.reach, Burst.Discard.reach, 0f)
-        assertEquals(Burst.Keep.seconds, Burst.Discard.seconds, 0f)
+    @Test fun anOrdinarySuccessMakesNoShow() {
+        val sparks = Sparks()
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            CompositionLocalProvider(LocalSparks provides sparks) {
+                Celebrate(true)
+                SparkLayer(sparks, Modifier.fillMaxSize())
+            }
+        }
+        repeat(100) {
+            compose.mainClock.advanceTimeByFrame()
+            assertTrue(sparks.live.isEmpty())
+        }
     }
 
-    @Test fun aFinishedTaskIsCelebratedOnceAndTheScreenRestsAfterwards() {
+    @Test fun aBigSuccessIsCelebratedOnceAndTheScreenRestsAfterwards() {
         val sparks = Sparks()
         val worth = mutableStateOf(false)
         compose.setContent {
             CompositionLocalProvider(LocalSparks provides sparks) {
-                Celebrate(worth.value)
+                Celebrate(worth.value, big = true)
                 SparkLayer(sparks, Modifier.fillMaxSize())
             }
         }
@@ -67,7 +76,7 @@ class SparksTest {
         Snapshot.withMutableSnapshot { worth.value = true }
         repeat(50) { compose.mainClock.advanceTimeByFrame() }
         assertEquals(listOf(Burst.Party), sparks.live.map { it.burst })
-        compose.mainClock.advanceTimeBy(4_000)
+        compose.mainClock.advanceTimeBy(6_000)
         assertTrue(sparks.live.isEmpty())
         Snapshot.withMutableSnapshot { worth.value = false }
         compose.mainClock.advanceTimeBy(100)

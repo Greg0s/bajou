@@ -104,7 +104,7 @@ private fun Home(
                             Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.displaySmall,
                         )
                         if (state.wall.isNotEmpty() || overview.verdicts.values.any { it == Verdict.Keep }) FilledIconButton(
-                            onWall, Modifier.size(48.dp).springy(to = 0.88f),
+                            onWall, Modifier.size(48.dp).springy(to = 0.94f),
                             colors = IconButtonDefaults.filledIconButtonColors(containerColor = Glass.Evening.pane, contentColor = Color.White),
                         ) { Icon(painterResource(R.drawable.ic_photo), stringResource(R.string.wall_open)) }
                     }

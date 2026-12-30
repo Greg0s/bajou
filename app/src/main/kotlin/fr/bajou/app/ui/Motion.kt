@@ -9,7 +9,6 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -30,15 +29,11 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -86,15 +81,13 @@ private fun pageLeaves(side: Int, millis: Int, easing: Easing) = ContentTransfor
 )
 
 /**
- * A button gives way under the finger, then springs back with a light tick. Even the quickest tap shows.
- * It only watches: the button inside still gets the touch. [ticks] is off where something stronger follows.
+ * A button gives way a little under the finger and comes back gently, without a bounce or a tap of the phone. Even the quickest tap shows.
+ * It only watches: the button inside still gets the touch.
  */
 @Composable
-fun Modifier.springy(enabled: Boolean = true, to: Float = 0.95f, ticks: Boolean = true, onTap: () -> Unit = {}): Modifier {
+fun Modifier.springy(enabled: Boolean = true, to: Float = 0.97f): Modifier {
     val scale = remember { Animatable(1f) }
     val scope = rememberCoroutineScope()
-    val haptics = LocalHapticFeedback.current
-    val tapped by rememberUpdatedState(onTap)
     return pointerInput(enabled, to) {
         if (!enabled) return@pointerInput
         awaitEachGesture {
@@ -107,47 +100,11 @@ fun Modifier.springy(enabled: Boolean = true, to: Float = 0.95f, ticks: Boolean 
             } finally {
                 scope.launch {
                     if (lifted) press.join() else press.cancel()
-                    scale.animateTo(1f, spring(0.38f, 650f))
+                    scale.animateTo(1f, Motion.out(260))
                 }
-            }
-            if (lifted) {
-                if (ticks) haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
-                tapped()
             }
         }
     }.graphicsLayer { scaleX = scale.value; scaleY = scale.value }
-}
-
-/** Jumps for joy each time [on] changes, never when it first shows. */
-@Composable
-fun Modifier.hops(on: Any?, strength: Float = 1f): Modifier {
-    val hop = remember { Animatable(0f) }
-    var last by remember { mutableStateOf(on) }
-    LaunchedEffect(on) {
-        if (on == last) return@LaunchedEffect
-        last = on
-        hop.animateTo(0f, spring(0.32f, 420f), initialVelocity = 6f * strength)
-    }
-    return graphicsLayer {
-        scaleX = 1 - hop.value * 0.35f
-        scaleY = 1 + hop.value
-        transformOrigin = TransformOrigin(0.5f, 1f)
-    }
-}
-
-/** A glint that crosses the surface each time [on] grows. */
-@Composable
-fun Modifier.glints(on: Int): Modifier {
-    val way = remember { Animatable(1f) }
-    LaunchedEffect(on) { if (on > 0) { way.snapTo(0f); way.animateTo(1f, tween(520, easing = Motion.Out)) } }
-    return drawWithContent {
-        drawContent()
-        if (way.value >= 1f) return@drawWithContent
-        val band = size.height * 1.2f
-        val x = -band + (size.width + 2 * band) * way.value
-        val shine = Brush.linearGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.55f), Color.Transparent), Offset(x - band / 2, 0f), Offset(x + band / 2, size.height * 0.4f))
-        drawRect(shine)
-    }
 }
 
 /** Text whose new value pushes the old one up. */
@@ -157,9 +114,12 @@ fun RollingText(text: String, style: TextStyle, modifier: Modifier = Modifier, c
     label = "rolling",
 ) { Text(it, color = color, style = style) }
 
-/** Celebrates the end of a task, once: paper falls, the phone taps, and Bajou jumps if it is in the room behind. */
+/**
+ * The end of a task, once: the phone taps lightly, and Bajou is happy if it is in the room behind.
+ * Paper falls only for a [big] success. The app is there to calm down: a small one must not make a show.
+ */
 @Composable
-fun Celebrate(worth: Boolean) {
+fun Celebrate(worth: Boolean, big: Boolean = false) {
     var done by rememberSaveable { mutableStateOf(false) }
     val sparks = LocalSparks.current
     val haptics = LocalHapticFeedback.current
@@ -168,13 +128,11 @@ fun Celebrate(worth: Boolean) {
     LaunchedEffect(worth) {
         if (!worth || done) return@LaunchedEffect
         done = true
-        // The page finishes sliding in first.
-        delay(320)
+        // The page finishes appearing first.
+        delay(450)
         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-        sparks.burst(Burst.Party, window.containerSize.let { Offset(it.width / 2f, it.height * 0.62f) })
         poke()
-        delay(1_000)
-        poke()
+        if (big) sparks.burst(Burst.Party, window.containerSize.let { Offset(it.width / 2f, it.height * 0.62f) })
     }
 }
 

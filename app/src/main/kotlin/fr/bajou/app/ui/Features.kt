@@ -55,6 +55,7 @@ typealias SortingExtra = @Composable (item: MediaItem, keep: () -> Unit) -> Unit
 
 class AfterSorting(
     @StringRes val label: Int,
+    @DrawableRes val icon: Int,
     /** Hides the button while there is nothing to do. */
     val visible: Flow<Boolean> = flowOf(true),
     val route: (keptIds: List<Long>) -> NavKey,

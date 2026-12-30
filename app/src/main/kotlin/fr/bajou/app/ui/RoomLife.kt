@@ -132,7 +132,7 @@ internal fun pose(time: Float, sincePoke: Float, smiling: Boolean): Pose {
         blinks(time) -> Face.Blink
         else -> Face.Rest
     }
-    val wobble = if (poked) exp(-3.2f * sincePoke) * sin(15f * sincePoke) else 0f
+    val wobble = if (poked) 0.8f * exp(-2.8f * sincePoke) * sin(9f * sincePoke) else 0f
     return Pose(
         face, breath = sin(time * 2 * PI.toFloat() / 3.8f), turn = glance(time, 3.7f, 0f), nod = glance(time, 5.3f, 40f) * 0.5f,
         leftEar = flick(time, 6.1f, 1f) + wobble, rightEar = flick(time, 7.9f, 9f) - wobble, squash = wobble * 0.09f,

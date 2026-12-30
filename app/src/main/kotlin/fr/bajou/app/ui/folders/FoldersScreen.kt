@@ -186,7 +186,7 @@ private fun Section(title: Int, modifier: Modifier, content: @Composable () -> U
 
 @Composable
 private fun Line(@DrawableRes icon: Int, title: String, detail: String, onClick: () -> Unit) =
-    Surface(onClick, Modifier.fillMaxWidth().springy(to = 0.97f), color = Glass.Day.tile, contentColor = Glass.Day.text, shape = tileShape) {
+    Surface(onClick, Modifier.fillMaxWidth().springy(), color = Glass.Day.tile, contentColor = Glass.Day.text, shape = tileShape) {
         Row(Modifier.heightIn(min = 60.dp).padding(14.dp, 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Icon(painterResource(icon), null)
             Column(Modifier.weight(1f)) {

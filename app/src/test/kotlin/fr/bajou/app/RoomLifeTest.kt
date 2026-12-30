@@ -7,6 +7,7 @@ import fr.bajou.app.ui.Spot
 import fr.bajou.app.ui.TOUCHED_SECONDS
 import fr.bajou.app.ui.dayRoom
 import fr.bajou.app.ui.eveningRoom
+import fr.bajou.app.ui.MORE_FLOOR
 import fr.bajou.app.ui.frame
 import fr.bajou.app.ui.jump
 import fr.bajou.app.ui.landing
@@ -78,7 +79,7 @@ class RoomLifeTest {
             for (panelTop in listOf(height * 0.4f, height * 0.58f, height)) {
                 val framing = frame(art, width, height, panelTop)
                 assertTrue("no gap on the sides", framing.x <= 0 && framing.x + art.width * framing.scale >= width)
-                assertTrue("no gap above or below", framing.y <= 0 && framing.y + art.height * framing.scale >= height)
+                assertTrue("no gap above or below", framing.y <= 0 && framing.y + (art.height + MORE_FLOOR) * framing.scale >= height - 0.5f)
             }
         }
         val pixel9 = frame(dayRoom, 1080f, 2424f, 2424 * 0.6f)

@@ -1,8 +1,8 @@
 <resources>
     <string name="choose_tile">Choisir</string>
     <plurals name="choose_tile_left">
-        <item quantity="one">%1$s série semblable</item>
-        <item quantity="other">%1$s séries semblables</item>
+        <item quantity="one">%1$s série</item>
+        <item quantity="other">%1$s séries</item>
     </plurals>
     <string name="choose_tile_done">Rien en double</string>
 

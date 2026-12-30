@@ -4,18 +4,12 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -36,6 +30,7 @@ import fr.bajou.app.ui.BlurredRoom
 import fr.bajou.app.ui.Glass
 import fr.bajou.app.ui.Loading
 import fr.bajou.app.ui.RoomBackground
+import fr.bajou.app.ui.RoomPage
 import fr.bajou.app.ui.Scenes
 import fr.bajou.app.ui.ScreenHeader
 import fr.bajou.app.ui.formatCount
@@ -68,9 +63,9 @@ private fun Routines(state: RoutinesState, onTurn: (Routine, Boolean) -> Unit, o
     val glass = Glass.Evening
     // The evening light whatever is left to sort: this screen is about the night.
     RoomBackground(state.room.copy(lit = true), state.wall) { haze ->
-        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = maxHeight), Arrangement.SpaceBetween) {
-                ScreenHeader(stringResource(R.string.routines_title), onBack)
+        RoomPage(
+            { ScreenHeader(stringResource(R.string.routines_title), onBack) },
+            {
                 Column(
                     Modifier.padding(12.dp).rises(opening).fillMaxWidth().roomPanel(glass, haze).padding(12.dp), Arrangement.spacedBy(8.dp),
                 ) {
@@ -86,8 +81,8 @@ private fun Routines(state: RoutinesState, onTurn: (Routine, Boolean) -> Unit, o
                         Text(stringResource(R.string.routines_never_discard), color = glass.softText, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
-            }
-        }
+            },
+        )
     }
 }
 

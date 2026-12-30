@@ -1,11 +1,11 @@
 <resources>
     <string name="routines">Routines</string>
     <string name="routines_title">Pendant que tu dors</string>
-    <string name="routines_tile_none">À mettre en place</string>
+    <string name="routines_tile_none">Aucune active</string>
     <string name="routines_tile_night">Chaque nuit</string>
     <string name="routines_tile_sunday">Dimanche, 21 h</string>
     <string name="routines_tile_right_after">Après tes photos</string>
-    <string name="routines_tile_gained">Cette nuit : %1$s gagnés</string>
+    <string name="routines_tile_gained">%1$s gagnés</string>
     <string name="routine_night">Alléger la nuit</string>
     <string name="routine_night_text">Les fichiers de plus de 30 jours, quand le téléphone charge.</string>
     <string name="routine_sunday">Le petit tri du dimanche</string>

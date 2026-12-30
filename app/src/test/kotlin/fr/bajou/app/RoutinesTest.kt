@@ -74,7 +74,7 @@ class RoutinesTest {
     private fun open() {
         val services = testServices(FakeMediaLibrary(photo(1)), FakeDecisionStore(), noRequest, routines = store, access = access)
         compose.setContent { AppTheme { Navigation(services, false) {} } }
-        waitFor("À mettre en place")
+        waitFor("Aucune active")
         compose.onNodeWithText("Routines").performScrollTo().performClick()
         waitFor("Pendant que tu dors")
     }

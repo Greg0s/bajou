@@ -20,10 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -40,11 +37,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -94,20 +93,21 @@ private fun Home(
     RoomBackground(room, state.wall, opening) { haze ->
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val title = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
-            val free = with(LocalDensity.current) { roomBottom(maxWidth.toPx(), maxHeight.toPx(), (title + 72.dp).toPx()).toDp() }
-            BoxWithConstraints(Modifier.safeDrawingPadding()) {
-                // The panel stays under the room, and scrolls over it when it has more to show.
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = maxHeight), Arrangement.SpaceBetween) {
+            val free = with(LocalDensity.current) { roomBottom(maxWidth.toPx(), maxHeight.toPx(), (title + 60.dp).toPx(), if (room.lit) eveningRoom else dayRoom).toDp() }
+            RoomPage(
+                {
                     Row(Modifier.heightIn(min = free - title - PANEL_MARGIN).padding(24.dp, 16.dp, 16.dp, 0.dp).rises(opening)) {
                         Text(
                             stringResource(if (!room.lit) R.string.home_messy else if (!room.tidy) R.string.home_fresh else R.string.home_tidy),
-                            Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.displaySmall,
+                            Modifier.weight(1f).padding(top = 4.dp).semantics { heading() }, style = MaterialTheme.typography.headlineLarge,
                         )
                         if (state.wall.isNotEmpty() || overview.verdicts.values.any { it == Verdict.Keep }) FilledIconButton(
                             onWall, Modifier.size(48.dp).springy(to = 0.94f),
                             colors = IconButtonDefaults.filledIconButtonColors(containerColor = Glass.Evening.pane, contentColor = Color.White),
                         ) { Icon(painterResource(R.drawable.ic_photo), stringResource(R.string.wall_open)) }
                     }
+                },
+                {
                     CompositionLocalProvider(LocalContentColor provides glass.text) {
                         Column(
                             Modifier.padding(PANEL_MARGIN).rises(opening, 1).fillMaxWidth().roomPanel(glass, haze).padding(12.dp).animateContentSize(Motion.out(300)),
@@ -120,8 +120,8 @@ private fun Home(
                             Tiles(listOf(sortTile(overview, onLots)) + features, glass, opening)
                         }
                     }
-                }
-            }
+                },
+            )
         }
     }
 }
@@ -143,6 +143,13 @@ fun featureTiles(features: List<Feature>, navigator: Navigator) = features.map {
     FeatureTile(feature.label, feature.icon, left, left?.let { feature.describe(it) }) { navigator.open(feature.route) }
 }
 
+/** Takes [by] less room above and below than it covers: the space around a text button already looks empty. */
+private fun Modifier.tucked(by: Dp) = layout { measurable, constraints ->
+    val placed = measurable.measure(constraints)
+    val less = by.roundToPx()
+    layout(placed.width, placed.height - 2 * less) { placed.place(0, -less) }
+}
+
 /** Small tiles, three in a row, so that the room keeps its place. Large text needs wider ones. */
 @Composable
 private fun Tiles(tiles: List<FeatureTile>, glass: Glass, opening: () -> Float) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -157,7 +164,7 @@ private fun Tiles(tiles: List<FeatureTile>, glass: Glass, opening: () -> Float) 
 
 @Composable
 private fun Tile(tile: FeatureTile, glass: Glass, modifier: Modifier) = PressableTile(tile.open, glass, modifier) {
-    Column(Modifier.padding(12.dp, 10.dp)) {
+    Column(Modifier.padding(12.dp, 8.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
             Icon(painterResource(tile.icon), null, Modifier.size(22.dp))
             // The line below says the same in words.
@@ -220,6 +227,6 @@ private fun Actions(overview: Overview, onSort: (LotId) -> Unit, onReview: () ->
     // One filled button per screen: checking becomes the main action once everything is sorted.
     if (next == null) MainButton(review, onClick = onReview)
     else TextButton(
-        onReview, Modifier.fillMaxWidth().heightIn(min = 48.dp).springy(), colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
+        onReview, Modifier.fillMaxWidth().tucked(8.dp).heightIn(min = 48.dp).springy(), colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
     ) { Text(review) }
 }

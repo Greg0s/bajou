@@ -1,12 +1,14 @@
 package fr.bajou.data.compress
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.media.MediaCodecList
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import androidx.annotation.OptIn
+import androidx.media3.common.C
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
@@ -62,8 +64,10 @@ internal class VideoCompressor(private val context: Context) {
     /** What the encoder is asked for. */
     private class Request(val bitrate: Int, val codec: VideoCodec, val shortSide: Int?, val maxFps: Int?, val sound: Sound, val place: Pair<Float, Float>?)
 
-    suspend fun compress(source: Uri, bytes: Long, settings: VideoSettings, target: File, progress: (Float) -> Unit): Compressed {
-        val before = withContext(Dispatchers.IO) { info(source) }
+    /** [width] and [height] are the ones to find in the result. */
+    private class Plan(val request: Request, val width: Int, val height: Int)
+
+    private fun plan(before: Info, bytes: Long, settings: VideoSettings): Plan {
         val codec = settings.codec.takeIf { it != VideoCodec.Av1 || hasHardwareEncoder(it) } ?: VideoCodec.Hevc
         if (before.hdr && codec == VideoCodec.H264) skip(SkipReason.WouldLose, "H.264 has no HDR")
         val goal = settings.goal
@@ -72,14 +76,44 @@ internal class VideoCompressor(private val context: Context) {
         val (width, height) = limitVideo(before.width, before.height, settings.maxShortSide)
         val maxFps = settings.maxFps?.takeIf { before.fps > it + 1 }
         val seconds = before.durationMs / 1000.0
-        // Some audio encoders reach the light bitrate already: encoding again would only cost quality.
+        // Sound that is light already would only lose quality.
         val sound = if (settings.sound == Sound.Lighter && (before.soundBitrate ?: 0) < LIGHT_SOUND * 1.25) Sound.Intact else settings.sound
         val soundRate = before.soundBitrate?.let { soundBitrate(sound, it) } ?: 0
         val bitrate = videoBitrate(goal, codec, width, height, maxFps?.toDouble() ?: before.fps, seconds, soundRate)
         if (bytes * 0.8 < (bitrate.toDouble() + soundRate) * seconds / 8) skip(SkipReason.AlreadyLight, "$bytes bytes, $bitrate bit/s wanted")
+        return Plan(Request(bitrate, codec, settings.maxShortSide?.takeIf { width != before.width }, maxFps, sound, before.place), width, height)
+    }
 
-        var request = Request(bitrate, codec, settings.maxShortSide?.takeIf { width != before.width }, maxFps, sound, before.place)
-        var export = export(source, target, request, progress)
+    /** Encodes two seconds from the middle, and returns the same frame before and after, with the weight the whole video would have. */
+    suspend fun preview(source: Uri, bytes: Long, settings: VideoSettings, target: File): Preview {
+        val before = withContext(Dispatchers.IO) { info(source) }
+        val plan = plan(before, bytes, settings)
+        val start = (before.durationMs / 2 - PREVIEW_MS / 2).coerceAtLeast(0)
+        val length = minOf(PREVIEW_MS, before.durationMs - start)
+        export(source, target, plan.request, from = start, to = start + length) {}
+        return withContext(Dispatchers.IO) {
+            val a = frame(source, start + length / 2)
+            val b = frame(Uri.fromFile(target), length / 2)
+            if (a == null || b == null) skip(SkipReason.Unreadable, "no readable frame")
+            Preview(a, b, target.length() * before.durationMs / length)
+        }
+    }
+
+    private fun frame(uri: Uri, atMs: Long): Bitmap? = MediaMetadataRetriever().run {
+        try {
+            setDataSource(context, uri)
+            getFrameAtTime(atMs * 1000, MediaMetadataRetriever.OPTION_CLOSEST)
+        } finally {
+            release()
+        }
+    }
+
+    suspend fun compress(source: Uri, bytes: Long, settings: VideoSettings, target: File, progress: (Float) -> Unit): Compressed {
+        val before = withContext(Dispatchers.IO) { info(source) }
+        val plan = plan(before, bytes, settings)
+        var request = plan.request
+        val goal = settings.goal
+        var export = export(source, target, request, progress = progress)
         if (goal is VideoGoal.Weight) {
             // Encoders overshoot, more so on short or busy scenes. Two sizes tell how this one reacts to the bitrate.
             var last = 0L to 0L
@@ -87,11 +121,11 @@ internal class VideoCompressor(private val context: Context) {
                 val size = target.length()
                 if (size <= goal.bytes) return@repeat
                 val slope = (size - last.second).toDouble() / (request.bitrate - last.first)
-                val corrected = request.bitrate - (size - goal.bytes * 0.97) / slope.coerceAtLeast(seconds / 80)
+                val corrected = request.bitrate - (size - goal.bytes * 0.97) / slope.coerceAtLeast(before.durationMs / 80_000.0)
                 last = request.bitrate.toLong() to size
-                if (corrected < bitrate * 0.1) skip(SkipReason.WeightTooLow, "$size bytes instead of ${goal.bytes}")
-                request = Request(corrected.toInt(), codec, request.shortSide, maxFps, sound, before.place)
-                export = export(source, target, request, progress)
+                if (corrected < plan.request.bitrate * 0.1) skip(SkipReason.WeightTooLow, "$size bytes instead of ${goal.bytes}")
+                request = Request(corrected.toInt(), request.codec, request.shortSide, request.maxFps, request.sound, request.place)
+                export = export(source, target, request, progress = progress)
             }
             if (target.length() > goal.bytes) skip(SkipReason.WeightTooLow, "${target.length()} bytes instead of ${goal.bytes}")
         }
@@ -99,18 +133,20 @@ internal class VideoCompressor(private val context: Context) {
         return withContext(Dispatchers.IO) {
             val written = Uri.fromFile(target)
             val after = info(written)
-            difference(before, after, width, height, maxFps, sound)?.let { skip(SkipReason.WouldLose, it) }
+            difference(before, after, plan.width, plan.height, request.maxFps, request.sound)?.let { skip(SkipReason.WouldLose, it) }
             if (!worthIt(bytes, target.length())) skip(SkipReason.AlreadyLight, "$bytes to ${target.length()} bytes")
             val alike = likeness(source, written, before.durationMs)
             if (alike < 0.5) skip(SkipReason.WouldLose, "picture, likeness $alike")
             Compressed(
                 target, target.length(), after.width, after.height,
-                "${codec.name}, ${request.bitrate / 1000} kbit/s asked, ${"%.1f".format(after.fps)} fps, likeness ${"%.3f".format(alike)}, ${export.videoEncoderName}",
+                "${request.codec.name}, ${request.bitrate / 1000} kbit/s asked, ${"%.1f".format(after.fps)} fps, likeness ${"%.3f".format(alike)}, ${export.videoEncoderName}",
             )
         }
     }
 
-    private suspend fun export(source: Uri, output: File, request: Request, progress: (Float) -> Unit): ExportResult = withContext(Dispatchers.Main) {
+    private suspend fun export(
+        source: Uri, output: File, request: Request, from: Long = 0, to: Long? = null, progress: (Float) -> Unit,
+    ): ExportResult = withContext(Dispatchers.Main) {
         coroutineScope {
             val encoders = DefaultEncoderFactory.Builder(context)
                 .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate(request.bitrate).build())
@@ -129,7 +165,11 @@ internal class VideoCompressor(private val context: Context) {
                 request.maxFps?.let { add(FrameDropEffect.createDefaultFrameDropEffect(it.toFloat())) }
                 request.shortSide?.let { add(Presentation.createForShortSide(it)) }
             }
-            val item = EditedMediaItem.Builder(MediaItem.fromUri(source))
+            val item = EditedMediaItem.Builder(
+                MediaItem.Builder().setUri(source).setClippingConfiguration(
+                    MediaItem.ClippingConfiguration.Builder().setStartPositionMs(from).setEndPositionMs(to ?: C.TIME_END_OF_SOURCE).build(),
+                ).build(),
+            )
                 .setRemoveAudio(request.sound == Sound.Removed)
                 .setEffects(Effects(emptyList(), effects))
                 .build()
@@ -245,7 +285,7 @@ internal class VideoCompressor(private val context: Context) {
             try {
                 r.setDataSource(context, uri)
                 val frame = r.getFrameAtTime((durationMs * 1000 * at).toLong(), MediaMetadataRetriever.OPTION_CLOSEST) ?: continue
-                val small = android.graphics.Bitmap.createScaledBitmap(frame, FRAME, FRAME, true)
+                val small = Bitmap.createScaledBitmap(frame, FRAME, FRAME, true)
                 put(at, Quality.luma(IntArray(FRAME * FRAME).also { small.getPixels(it, 0, FRAME, 0, 0, FRAME, FRAME) }))
                 frame.recycle()
             } finally {
@@ -259,6 +299,7 @@ internal class VideoCompressor(private val context: Context) {
     private companion object {
         val SAMPLES = listOf(0.1, 0.3, 0.5, 0.7, 0.9)
         const val FRAME = 128
+        const val PREVIEW_MS = 2_000L
     }
 }
 

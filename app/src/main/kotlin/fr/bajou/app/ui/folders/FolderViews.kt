@@ -94,7 +94,7 @@ fun NewFolderDialog(onCreate: (String) -> Unit, onClose: () -> Unit) {
             }
         },
         confirmButton = { TextButton({ onCreate(name); onClose() }, enabled = valid) { Text(stringResource(R.string.new_folder_create)) } },
-        dismissButton = { TextButton(onClose) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { TextButton(onClose) { Text(stringResource(R.string.new_folder_close)) } },
     )
 }
 
@@ -114,7 +114,7 @@ fun ChooseFolderDialog(folders: List<Folder>, onChoose: (String) -> Unit, onNew:
         }
     },
     confirmButton = { TextButton({ onClose(); onNew() }) { Text(stringResource(R.string.new_folder)) } },
-    dismissButton = { TextButton(onClose) { Text(stringResource(R.string.cancel)) } },
+    dismissButton = { TextButton(onClose) { Text(stringResource(R.string.new_folder_close)) } },
 )
 
 class FolderChipsModel(private val filing: Filing) : ViewModel() {

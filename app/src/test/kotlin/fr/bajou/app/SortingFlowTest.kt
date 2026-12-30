@@ -36,8 +36,6 @@ import fr.bajou.app.ui.SortViewModel
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.StorageSpace
 import fr.bajou.core.testing.FakeDecisionStore
-import fr.bajou.core.testing.FakeFileMover
-import fr.bajou.core.testing.FakeFolderStore
 import fr.bajou.core.testing.FakeMediaLibrary
 import fr.bajou.core.testing.FakeWallStore
 import fr.bajou.core.testing.photo
@@ -88,7 +86,7 @@ class SortingFlowTest {
             }
             override fun edit(items: List<MediaItem>) = error("Sorting never edits a file")
         }
-        val services = Services(library, store, walls, { StorageSpace(104_000_000_000, 128_000_000_000) }, drawnImages, requests, FakeFolderStore(), FakeFileMover(library))
+        val services = testServices(library, store, requests, walls = walls)
         CompositionLocalProvider(LocalActivityResultRegistryOwner provides system) { AppTheme { Navigation(services, false) {} } }
     }
     private val darkIcons get() = WindowCompat.getInsetsController(compose.activity.window, compose.activity.window.decorView).isAppearanceLightStatusBars

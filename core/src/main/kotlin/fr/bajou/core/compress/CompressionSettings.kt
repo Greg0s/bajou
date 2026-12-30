@@ -75,8 +75,6 @@ enum class SkipReason {
     /** The wanted weight cannot be reached at this picture size. */
     WeightTooLow,
 
-    /** Android does not let other apps write in this folder, such as WhatsApp's. */
-    ProtectedFolder,
     NotEnoughSpace,
 
     /** Without this permission Android hides the place, and the copy would lose it. */

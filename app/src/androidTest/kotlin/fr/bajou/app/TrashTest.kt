@@ -5,6 +5,7 @@ import android.content.ContentResolver
 import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -54,7 +55,12 @@ class TrashTest {
         }
     }
 
-    private fun waitFor(text: String) = captures.ifItFails("trash") { screen.waitUntilAtLeastOneExists(hasText(text, substring = true), 20_000) }
+    private fun waitFor(text: String) = try {
+        screen.waitUntilAtLeastOneExists(hasText(text, substring = true), 20_000)
+    } catch (e: ComposeTimeoutException) {
+        captures.take("app-failure")
+        throw e
+    }
     private fun tap(text: String) { waitFor(text); screen.onNodeWithText(text, substring = true).performClick() }
     private fun answerSystem(button: String) = checkNotNull(device.wait(Until.findObject(By.res("android:id/$button")), 20_000)) { "No system question" }.click()
 
@@ -62,6 +68,7 @@ class TrashTest {
         addPhoto("trash-test-1.jpg")
         addPhoto("trash-test-2.jpg")
         ActivityScenario.launch(MainActivity::class.java).use {
+            waitFor("2 à trier") // A session keeps the list it started with, so the last change must have arrived.
             tap("Trier les photos")
             waitFor("1 sur 2"); captures.take("app-1-sort")
             tap("Jeter")

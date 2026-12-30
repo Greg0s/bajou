@@ -66,6 +66,6 @@
     <string name="new_folder_backup">Si une application sauvegarde tes photos, comme Google Photos ou Immich, pense à y activer ce dossier.</string>
     <string name="new_folder_invalid">Ce nom ne convient pas. Évite les signes / \\ : * ? &lt; &gt; | et le point au début ou à la fin.</string>
     <string name="new_folder_create">Créer</string>
-    <string name="cancel">Fermer</string>
+    <string name="new_folder_close">Fermer</string>
     <string name="file_in">Ranger dans %1$s</string>
 </resources>

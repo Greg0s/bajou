@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Puts files in folders. While sorting, this is only a plan: files move all at once, after Android asked the person. */
 class Filing(
@@ -57,6 +58,7 @@ class Filing(
     suspend fun move(moves: List<Move>, onProgress: (Int) -> Unit = {}): Int {
         val verdicts = decisions.history.first().verdicts
         var arrived = 0
+        val gone = HashSet<Pair<MediaKey, String>>()
         try {
             moves.forEachIndexed { index, (item, folder) ->
                 withContext(NonCancellable) {
@@ -65,12 +67,15 @@ class Filing(
                     if (moved.key != item.key) triage.forget(setOf(item.key))
                     store.unplan(setOf(item.key))
                     arrived++
+                    if (moved.folder != item.folder) gone += item.key to item.folder
                 }
                 onProgress(index + 1)
             }
         } finally {
             library.refresh()
         }
+        // The files must leave the screen before it says they are moved.
+        withTimeoutOrNull(5_000) { library.items.first { items -> items.none { it.key to it.folder in gone } } }
         return arrived
     }
 }

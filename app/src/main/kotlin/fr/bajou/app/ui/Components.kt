@@ -37,6 +37,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -85,7 +86,8 @@ fun lotName(id: LotId) = when (id) {
 @Composable
 fun rememberPicture(item: MediaItem, side: Int): Bitmap? {
     val images = LocalMediaImages.current
-    return produceState<Bitmap?>(null, item.id, item.sizeBytes, side) { value = images.load(item, side) }.value
+    // A picture already read shows on the first frame: scrolling back or opening a page again does not flash.
+    return produceState(remember(item.id, item.sizeBytes, side) { images.ready(item, side) }, item.id, item.sizeBytes, side) { value = images.load(item, side) }.value
 }
 
 @Composable

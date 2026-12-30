@@ -1,9 +1,11 @@
 package fr.bajou.app
 
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -102,6 +104,9 @@ class SortingFlowTest {
         walls.hung.value == photos.map { it.key }
     }
 
+    /** The screen follows the store a moment later: a tap before that is about the photo still shown. */
+    private fun waitFor(node: SemanticsMatcher) = compose.waitUntil(node.description, PATIENCE) { compose.onAllNodes(node).fetchSemanticsNodes().isNotEmpty() }
+
     @Test fun sortUndoAndReview() {
         start()
         waitFor("Trier les photos d’août 2026")
@@ -162,7 +167,7 @@ class SortingFlowTest {
         picture(10).performClick()
         waitForWall(second)
         compose.onNodeWithContentDescription("Fermer").performClick()
-        compose.waitUntil(PATIENCE) { compose.onAllNodes(hasContentDescription("Photo du 10 août 2026, au mur")).fetchSemanticsNodes().isNotEmpty() }
+        waitFor(hasContentDescription("Photo du 10 août 2026, au mur"))
 
         val frame = compose.onNodeWithContentDescription("Photo du 10 août 2026, au mur")
         frame.performClick()
@@ -175,6 +180,7 @@ class SortingFlowTest {
         tap("Changer"); waitFor("Changer cette photo")
         picture(20).performClick()
         waitForWall(first)
+        waitFor(hasContentDescription("Photo du 20 août 2026") and isOn())
         tap("Décrocher")
         waitForWall()
         compose.waitForIdle()

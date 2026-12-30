@@ -1,0 +1,168 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "d75d8c3c9ac3d675ce1bb45460af1fef",
+    "entities": [
+      {
+        "tableName": "handled",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`mediaId` INTEGER NOT NULL, `name` TEXT NOT NULL, `addedAtMillis` INTEGER NOT NULL, PRIMARY KEY(`mediaId`, `name`, `addedAtMillis`))",
+        "fields": [
+          {
+            "fieldPath": "mediaId",
+            "columnName": "mediaId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "addedAtMillis",
+            "columnName": "addedAtMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "mediaId",
+            "name",
+            "addedAtMillis"
+          ]
+        }
+      },
+      {
+        "tableName": "preset",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `photoLevel` TEXT, `photoBytes` INTEGER, `photoJpeg` INTEGER, `maxMegapixels` INTEGER, `keepHdr` INTEGER NOT NULL, `keepMotion` INTEGER NOT NULL, `metadata` TEXT NOT NULL, `videoLevel` TEXT, `videoBytes` INTEGER, `videoBitrate` INTEGER, `maxShortSide` INTEGER, `maxFps` INTEGER, `codec` TEXT NOT NULL, `sound` TEXT NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "settings.photoLevel",
+            "columnName": "photoLevel",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "settings.photoBytes",
+            "columnName": "photoBytes",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "settings.photoJpeg",
+            "columnName": "photoJpeg",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "settings.maxMegapixels",
+            "columnName": "maxMegapixels",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "settings.keepHdr",
+            "columnName": "keepHdr",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "settings.keepMotion",
+            "columnName": "keepMotion",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "settings.metadata",
+            "columnName": "metadata",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "settings.videoLevel",
+            "columnName": "videoLevel",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "settings.videoBytes",
+            "columnName": "videoBytes",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "settings.videoBitrate",
+            "columnName": "videoBitrate",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "settings.maxShortSide",
+            "columnName": "maxShortSide",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "settings.maxFps",
+            "columnName": "maxFps",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "settings.codec",
+            "columnName": "codec",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "settings.sound",
+            "columnName": "sound",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "choice",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`only` INTEGER NOT NULL, `presetId` INTEGER NOT NULL, PRIMARY KEY(`only`))",
+        "fields": [
+          {
+            "fieldPath": "only",
+            "columnName": "only",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "presetId",
+            "columnName": "presetId",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "only"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'd75d8c3c9ac3d675ce1bb45460af1fef')"
+    ]
+  }
+}

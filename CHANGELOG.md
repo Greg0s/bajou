@@ -1,0 +1,55 @@
+# Changelog
+
+What changes for the people who use Bajou, latest version first. The section of a version becomes the text of its [release](https://github.com/Greg0s/bajou/releases).
+
+## 0.3.9 - 2026-12-30
+
+- Choose the day and time of the weekly sorting reminder. It stays on Sunday around 21:00 until you change it.
+
+## 0.3.8 - 2026-12-30
+
+- Choose between fast and thorough compression of photos. Thorough photos are about 13 % lighter for the same quality, and take two to three times longer.
+- Reaching a chosen weight is two to three times faster, and the weight now counts the metadata.
+
+## 0.3.7 - 2026-12-30
+
+- Touch a frame on the wall to change its photo. The separate page is gone.
+
+## 0.3.6 - 2026-12-30
+
+- Pick the files to compress, by month, by folder or by biggest gain.
+- Bajou gives soft hearts when petted.
+
+## 0.3.3 - 2026-12-30
+
+- Fixed: the first frame on the wall showed a cut edge when touched.
+
+## 0.3.2 - 2026-12-30
+
+- Fixed: with thousands of photos, the home screen was slow and some tiles never finished counting.
+
+## 0.3.1 - 2026-12-30
+
+- Fixed: the home screen did not fit between the system bars.
+
+## 0.3.0 - 2026-12-30
+
+- The room is fully visible and alive, and things in it answer to a touch.
+- Pages and photos follow one another without a jump.
+
+## 0.2.1 - 2026-12-30
+
+- Fixed: the place of photos saved by many Android apps could not be changed.
+
+## 0.2 - 2026-12-30
+
+- Compress photos and videos, with presets, a before and after view and a pro mode.
+- Choose among near-identical photos.
+- Change the date and place of photos and videos.
+- Organise photos and videos into folders.
+- Night, weekly and right after routines.
+- A room that follows the real state of the phone.
+
+## 0.1 - 2026-12-30
+
+- Sort photos and videos month by month, with undo and a review before the trash.

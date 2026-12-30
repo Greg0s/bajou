@@ -29,4 +29,5 @@ Android app (Kotlin, Jetpack Compose, Media3) that sorts and compresses a person
 - One logical change per commit. The body says why.
 - One branch per task from `main`, named after the subject (`feat/...`, `fix/...`), one pull request per task. Merge it yourself once every check has passed, never before. Never push to `main` directly.
 - Never mention Claude or link to it in commits, pull requests or branch names: no co-author, session link or "Generated with" line.
+- A new version: raise `versionCode` and `versionName`, and describe it at the top of `CHANGELOG.md` for the people who use the app. Once merged, GitHub Actions publishes the release with its APK.
 - Never commit secrets or personal media.

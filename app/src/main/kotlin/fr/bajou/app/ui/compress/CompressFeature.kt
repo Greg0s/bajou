@@ -27,9 +27,11 @@ import kotlinx.serialization.Serializable
 /** [ids] limits the work to some files. Null means the whole phone. */
 @Serializable data class CompressRoute(val ids: List<Long>? = null) : NavKey
 
-/** [draft] shows the setting of the pro mode, for one kind of file. Otherwise the person compares the presets. */
-@Serializable data class EffectRoute(val draft: Boolean, val video: Boolean = false) : NavKey
-@Serializable data object ProRoute : NavKey
+/** [draft] shows the setting of the pro mode. Otherwise the person compares the presets. A null [kind] shows photos and videos. */
+@Serializable data class EffectRoute(val draft: Boolean, val kind: MediaKind? = null) : NavKey
+
+/** [only] leaves out the settings of the other kind of file. */
+@Serializable data class ProRoute(val only: MediaKind? = null) : NavKey
 
 fun compress(services: Services) = Feature(
     label = R.string.compress,
@@ -57,10 +59,10 @@ fun compress(services: Services) = Feature(
                 PickScreen(choice.offered, files, model::pick, model::cancelPicking, model::keepPicking)
             } else CompressScreen(
                 choice, kept, compression.hasAv1, onChoose = model::choose, onEffort = model::work, onDelete = model::delete, onFree = model::free, onBack = navigator::back,
-                onEffect = { navigator.open(EffectRoute(draft = false)) },
+                onEffect = { navigator.open(EffectRoute(draft = false, choice?.only)) },
                 onPro = {
                     compression.draft.value = choice?.chosen?.preset?.settings ?: CompressionSettings.Optimal
-                    navigator.open(ProRoute)
+                    navigator.open(ProRoute(choice?.only))
                 },
                 onStart = model::start, onPick = model::openPicking, onPickAll = model::pickAll,
             ) }
@@ -80,7 +82,7 @@ fun compress(services: Services) = Feature(
             )
         }
     }
-    entry<ProRoute> {
+    entry<ProRoute> { route ->
         val model = viewModel { ProViewModel(services) }
         val draft by compression.draft.collectAsStateWithLifecycle()
         val samples by model.samples.collectAsStateWithLifecycle()
@@ -88,8 +90,8 @@ fun compress(services: Services) = Feature(
         EveningTheme {
             ProScreen(
                 draft ?: CompressionSettings.Optimal, samples, compression.hasAv1, onChange = { compression.draft.value = it }, onBack = navigator::back,
-                onSee = { kind -> navigator.open(EffectRoute(draft = true, video = kind == MediaKind.Video)) },
-                onSave = { name -> scope.launch { model.save(name); navigator.back() } },
+                onSee = { kind -> navigator.open(EffectRoute(draft = true, kind)) },
+                onSave = { name -> scope.launch { model.save(name); navigator.back() } }, only = route.only,
             )
         }
     }

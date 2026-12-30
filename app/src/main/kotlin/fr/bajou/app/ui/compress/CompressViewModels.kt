@@ -51,6 +51,8 @@ data class ChoiceState(
     val offered: List<Lightening> = emptyList(),
     /** Whether the person picked files, instead of taking them all. */
     val picked: Boolean = false,
+    /** The kind of every file concerned, null when there are photos and videos. Settings of the other kind would have no effect. */
+    val only: MediaKind? = null,
 ) {
     fun after(choice: PresetChoice) = before - choice.plan.gain
 }
@@ -81,7 +83,8 @@ class CompressViewModel(services: Services, private val ids: Set<Long>?) : ViewM
         val items = if (picked == null) offered else offered.filter { it.id in picked }
         val choices = presets.map { PresetChoice(it, plan(items, it.settings)) }
         val worth = choices.flatMapTo(HashSet()) { it.plan.items }
-        ChoiceState(choices, choices.firstOrNull { it.preset.id == chosen.id } ?: choices.first(), worth.sumOf { it.sizeBytes }, lightenings(offered, chosen.settings), picked != null)
+        ChoiceState(choices, choices.firstOrNull { it.preset.id == chosen.id } ?: choices.first(), worth.sumOf { it.sizeBytes }, lightenings(offered, chosen.settings), picked != null,
+            items.mapTo(HashSet()) { it.kind }.singleOrNull())
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** The room behind the result, as sorted as the phone is. Null while the library is being read. */
@@ -210,8 +213,7 @@ class EffectViewModel(
             // Two videos must not be encoded at once.
             previous?.cancelAndJoin()
             val settings = preset.settings
-            val kind = if (!route.draft) null else if (route.video) MediaKind.Video else MediaKind.Photo
-            val all = withContext(Dispatchers.Default) { examples(files, settings, kind) }
+            val all = withContext(Dispatchers.Default) { examples(files, settings, route.kind) }
             val from = all.indexOfFirst { it.key == current?.key }.let { if (it >= 0 && next) it + 1 else it.coerceAtLeast(0) }
             val start = TimeSource.Monotonic.markNow()
             var tried = false

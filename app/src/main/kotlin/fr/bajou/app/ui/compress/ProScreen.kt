@@ -75,14 +75,14 @@ private val anyVideo = MediaItem(0, "", MediaKind.Video, 248 * MB, Instant.EPOCH
 @Composable
 fun ProScreen(
     settings: CompressionSettings, samples: Samples, hasAv1: Boolean, onChange: (CompressionSettings) -> Unit, onBack: () -> Unit,
-    onSee: (MediaKind) -> Unit, onSave: (String) -> Unit, startWith: MediaKind = MediaKind.Photo,
+    onSee: (MediaKind) -> Unit, onSave: (String) -> Unit, only: MediaKind? = null, startWith: MediaKind = only ?: MediaKind.Photo,
 ) {
     var kind by rememberSaveable { mutableStateOf(startWith) }
     var naming by rememberSaveable { mutableStateOf(false) }
     EveningScreen(
         stringResource(R.string.pro_mode), onBack,
         actions = {
-            Row(Modifier.pane(corner = 24.dp).padding(4.dp).selectableGroup()) {
+            if (only == null) Row(Modifier.pane(corner = 24.dp).padding(4.dp).selectableGroup()) {
                 for ((value, label) in listOf(MediaKind.Photo to R.string.preset_photos, MediaKind.Video to R.string.preset_videos)) {
                     Choice(stringResource(label), value == kind, Modifier, CircleShape) { kind = value }
                 }

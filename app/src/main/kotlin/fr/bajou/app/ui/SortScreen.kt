@@ -2,6 +2,7 @@ package fr.bajou.app.ui
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -90,6 +91,7 @@ import androidx.lifecycle.viewModelScope
 import dev.chrisbanes.haze.HazeState
 import fr.bajou.app.R
 import fr.bajou.core.media.MediaItem
+import fr.bajou.core.media.MediaKey
 import fr.bajou.core.media.MediaKind
 import fr.bajou.core.triage.LotId
 import fr.bajou.core.triage.RoomState
@@ -114,7 +116,7 @@ import kotlinx.coroutines.withContext
 
 sealed interface SortState {
     data object Loading : SortState
-    data class Sorting(val item: MediaItem, val position: Int, val total: Int, val canUndo: Boolean, /** Read ahead, so that it shows at once. */ val next: MediaItem? = null) : SortState
+    data class Sorting(val item: MediaItem, val position: Int, val total: Int, val canUndo: Boolean, /** The next ones, read ahead: the first already lies under the photo being decided. */ val upcoming: List<MediaItem> = emptyList()) : SortState
     data class Finished(
         val keptIds: List<Long>, val discarded: Int, val canUndo: Boolean,
         /** The room when the sitting started, then now: the screen shows it changing from one to the other. */
@@ -142,7 +144,7 @@ class SortViewModel(private val triage: Triage, wall: Wall, lot: LotId) : ViewMo
         val item = session.current(overview)
         val canUndo = session.history.isNotEmpty()
         if (item == null) SortState.Finished(session.history.filter { overview.verdicts[it] == Verdict.Keep }.map { it.id }, session.count(overview, Verdict.Discard), canUndo, before, overview.room, photos)
-        else session.queue.indexOf(item).let { SortState.Sorting(item, it + 1, session.queue.size, canUndo, session.queue.getOrNull(it + 1)) }
+        else session.queue.indexOf(item).let { SortState.Sorting(item, it + 1, session.queue.size, canUndo, session.queue.drop(it + 1).take(2)) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SortState.Loading)
 
     init {
@@ -216,17 +218,18 @@ private fun Sorting(state: SortState.Sorting, onDecide: (MediaItem, Verdict) -> 
     val item = state.item
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
+    var width by remember { mutableIntStateOf(1) }
+    // Which side each photo left on: it comes back from there when the decision is undone.
+    val gone = remember { HashMap<MediaKey, Verdict>() }
     val card = remember(item.key) {
-        SwipeState(scope) {
+        SwipeState(scope, { width }, back = gone.remove(item.key)) {
+            gone[item.key] = it
             haptics.performHapticFeedback(if (it == Verdict.Keep) HapticFeedbackType.Confirm else HapticFeedbackType.Reject)
             onDecide(item, it)
         }
     }
-    state.next?.let { rememberPicture(it, CARD_SIDE) }
     Progress(state)
-    Box(Modifier.weight(1f).fillMaxWidth().padding(24.dp, 20.dp)) {
-        key(item.key) { SwipeCard(item, last = state.position == state.total, card, Modifier.fillMaxSize()) }
-    }
+    Pile(state, card, Modifier.weight(1f).fillMaxWidth().padding(24.dp, 20.dp).onSizeChanged { width = it.width.coerceAtLeast(1) })
     for (extra in extras) extra(item) { card.leave(Verdict.Keep) }
     Row(Modifier.fillMaxWidth().padding(16.dp, 4.dp, 16.dp, 12.dp), Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
         RoundButton(R.drawable.ic_close, R.string.discard, 72.dp, Palette.Rug, Palette.Ink) { card.leave(Verdict.Discard) }
@@ -277,13 +280,23 @@ private const val CARD_SIDE = 1600
 
 /** Where the photo on top of the pile is. The buttons throw it the same way as the finger. */
 @Stable
-private class SwipeState(private val scope: CoroutineScope, private val onDecide: (Verdict) -> Unit) {
-    var offset by mutableFloatStateOf(0f)
+private class SwipeState(private val scope: CoroutineScope, private val widthOf: () -> Int, back: Verdict?, private val onDecide: (Verdict) -> Unit) {
+    val width get() = widthOf()
+    var offset by mutableFloatStateOf(if (back == null) 0f else away(back))
         private set
-    var width by mutableIntStateOf(1)
+
+    /** Whether the photo comes back after an undo. */
+    val returns = back != null
+
+    /** From 0 to 1 as the photo uncovers the next one. */
+    val uncovers get() = (abs(offset) / (width * 0.7f)).coerceIn(0f, 1f)
     private var settling: Job? = null
     private var leaving = false
     private var decided = false
+
+    fun comeBack() { if (returns) settling = scope.launch { animate(offset, 0f, animationSpec = Motion.out(320)) { value, _ -> offset = value } } }
+
+    private fun away(verdict: Verdict) = (if (verdict == Verdict.Keep) 1 else -1) * widthOf() * 1.25f
 
     fun grab() { if (!leaving) settling?.cancel() }
     fun drag(by: Float) { if (!leaving) offset += by }
@@ -303,7 +316,7 @@ private class SwipeState(private val scope: CoroutineScope, private val onDecide
         leaving = true
         settling?.cancel()
         scope.launch {
-            animate(offset, (if (verdict == Verdict.Keep) 1 else -1) * width * 1.25f, animationSpec = tween(190, easing = LinearOutSlowInEasing)) { value, _ -> offset = value }
+            animate(offset, away(verdict), animationSpec = tween(260, easing = LinearOutSlowInEasing)) { value, _ -> offset = value }
             decide(verdict)
         }.invokeOnCompletion { decide(verdict) }
     }
@@ -316,28 +329,30 @@ private class SwipeState(private val scope: CoroutineScope, private val onDecide
     }
 }
 
-/** Swipe right to keep, left to discard. The buttons below do the same without any gesture. */
+/**
+ * Swipe right to keep, left to discard. The buttons below do the same without any gesture.
+ * The next photo lies under the first one for real: it shows as soon as the first one moves, and it is the very same card that is decided next.
+ */
 @Composable
-private fun SwipeCard(item: MediaItem, last: Boolean, card: SwipeState, modifier: Modifier) {
-    val rising = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { rising.animateTo(1f, Motion.out(260)) }
+private fun Pile(state: SortState.Sorting, card: SwipeState, modifier: Modifier) {
     val haptics = LocalHapticFeedback.current
     // A light tick tells the finger that letting go now decides.
     LaunchedEffect(card) {
+        card.comeBack()
         snapshotFlow { abs(card.offset) > card.width * 0.35f }.drop(1).collect { if (it) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) }
     }
     Box(
-        modifier.onSizeChanged { card.width = it.width.coerceAtLeast(1) }.draggable(
+        modifier.draggable(
             rememberDraggableState(card::drag), Orientation.Horizontal, onDragStarted = { card.grab() }, onDragStopped = { card.release(it) },
         ),
     ) {
-        PhotoCard(item, last, Modifier.align(Alignment.Center)) {
-            translationX = card.offset
-            rotationZ = card.offset / card.width * 6
-            val scale = 0.94f + 0.06f * rising.value
-            scaleX = scale
-            scaleY = scale
-            alpha = rising.value
+        val pile = listOf(state.item) + state.upcoming
+        // Under every photo: the prints below take the shape of the next one while the first one leaves.
+        for (depth in pile.indices.take(2)) if (state.position + depth < state.total) key(pile[depth].key) {
+            Prints(pile[depth], Modifier.align(Alignment.Center)) { if (depth == 0) 1 - card.uncovers else card.uncovers }
+        }
+        for (depth in pile.indices.reversed()) key(pile[depth].key) {
+            PhotoCard(pile[depth], depth, card, Modifier.align(Alignment.Center))
         }
         SwipeLabel(R.string.keep, Modifier.align(Alignment.TopStart)) { (card.offset / card.width * 4).coerceIn(0f, 1f) }
         SwipeLabel(R.string.discard, Modifier.align(Alignment.TopEnd)) { (-card.offset / card.width * 4).coerceIn(0f, 1f) }
@@ -350,18 +365,47 @@ private fun SwipeLabel(text: Int, modifier: Modifier, visibility: () -> Float) =
     color = MaterialTheme.colorScheme.inverseSurface, shape = CircleShape,
 ) { Text(stringResource(text), Modifier.padding(16.dp, 8.dp), style = MaterialTheme.typography.titleMedium) }
 
-/** The photo like a print on a pile, whole: nothing is cropped when deciding what to throw away. */
+/** The size in the index can be the one before rotation: only the picture tells its real shape. */
+private fun shapeOf(picture: Bitmap?) = (picture?.let { it.width.toFloat() / it.height } ?: 0.75f).coerceIn(0.4f, 2.5f)
+
+/** Two blank prints that stick out under [item], to show that there are more. */
 @Composable
-private fun PhotoCard(item: MediaItem, last: Boolean, modifier: Modifier, moved: GraphicsLayerScope.() -> Unit) {
-    val picture = rememberPicture(item, CARD_SIDE)
-    // The size in the index can be the one before rotation: only the picture tells its real shape.
-    val ratio = picture?.let { it.width.toFloat() / it.height } ?: 0.75f
+private fun Prints(item: MediaItem, modifier: Modifier, visibility: () -> Float) = Box(modifier.aspectRatio(shapeOf(rememberPicture(item, 512)))) {
+    for (angle in floatArrayOf(3f, -2f)) Box(
+        Modifier.fillMaxSize().graphicsLayer { rotationZ = angle; alpha = visibility() }.background(Color(0xB3FFFAF6), RoundedCornerShape(24.dp)),
+    )
+}
+
+/**
+ * The photo like a print on a pile, whole: nothing is cropped when deciding what to throw away.
+ * At [depth] 0 it follows the finger, at 1 it waits under it, and deeper it is only read ahead.
+ */
+@Composable
+private fun PhotoCard(item: MediaItem, depth: Int, top: SwipeState, modifier: Modifier) {
+    // The small picture is ready long before the sharp one, and holds its place.
+    val small = rememberPicture(item, 512)
+    val picture = rememberPicture(item, CARD_SIDE) ?: small
+    // Only the first photo of the sitting has to appear: the others were already there.
+    val rising = remember { Animatable(if (depth == 0 && !top.returns) 0f else 1f) }
+    LaunchedEffect(Unit) { rising.animateTo(1f, Motion.out(260)) }
     val shape = RoundedCornerShape(24.dp)
     val description = describe(item)
-    Box(modifier.aspectRatio(ratio.coerceIn(0.4f, 2.5f))) {
-        if (!last) for (angle in floatArrayOf(3f, -2f)) Box(
-            Modifier.fillMaxSize().graphicsLayer { rotationZ = angle }.background(Color(0xB3FFFAF6), shape),
-        )
+    val moved: GraphicsLayerScope.() -> Unit = {
+        val scale: Float
+        if (depth == 0) {
+            translationX = top.offset
+            rotationZ = top.offset / top.width * 6
+            scale = 0.94f + 0.06f * rising.value
+            alpha = rising.value
+        } else {
+            // Hidden while it is covered, as a print of another shape would stick out.
+            scale = 0.94f + 0.06f * top.uncovers
+            alpha = if (depth == 1) (top.uncovers * 6).coerceAtMost(1f) else 0f
+        }
+        scaleX = scale
+        scaleY = scale
+    }
+    Box(modifier.then(if (depth > 0) Modifier.clearAndSetSemantics {} else Modifier).aspectRatio(shapeOf(small))) {
         Box(Modifier.fillMaxSize().graphicsLayer(moved).clip(shape).background(Color.White).semantics { contentDescription = description }) {
             if (picture != null) Image(
                 picture.asImageBitmap(), null, Modifier.fillMaxSize().padding(5.dp).clip(RoundedCornerShape(19.dp)).background(Palette.Rug),

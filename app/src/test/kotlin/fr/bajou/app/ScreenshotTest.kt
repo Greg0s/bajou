@@ -6,11 +6,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RoborazziOptions
@@ -85,13 +87,14 @@ class ScreenshotTest {
         List(5) { photo(it + 200L, "2026-07-02", 900_000, "Pictures/Screenshots/") } +
         List(3) { video(it + 300L, bytes = 480_000_000L * (it + 1)) }
 
-    private fun check(name: String, dark: Boolean = false, fontScale: Float = 1f, content: @Composable () -> Unit) {
+    private fun check(name: String, dark: Boolean = false, fontScale: Float = 1f, before: () -> Unit = {}, content: @Composable () -> Unit) {
         compose.setContent {
             CompositionLocalProvider(LocalMediaImages provides drawnImages, LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                 AppTheme(dark) { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, content = content) }
             }
         }
         compose.waitForIdle()
+        before()
         // Text is smoothed slightly differently from one machine to another.
         val options = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.002f))
         compose.onRoot().captureRoboImage("src/test/screenshots/$name.png", options)
@@ -142,6 +145,11 @@ class ScreenshotTest {
     @Test fun lots() = check("lots") { LotsScreen(overview(library, someDiscarded, ZoneOffset.UTC), {}, {}, {}) }
     @Test fun wall() = check("wall") { WallScreen(WallState(after, library.take(2), library.take(14)), {}, {}) }
     @Test fun sort() = check("sort") { Sort() }
+    /** The next photo is already there while the first one leaves. */
+    @Test fun sortLeaving() = check("sort-leaving", before = {
+        compose.onRoot().performTouchInput { down(center); moveBy(Offset(width * 0.2f, 0f)); moveBy(Offset(width * 0.25f, 0f)) }
+        compose.waitForIdle()
+    }) { Sort(sorting.copy(upcoming = library.subList(3, 5))) }
     @Test fun sortVideoLargeText() = check("sort-video-large-text", fontScale = 2f) { Sort(sorting.copy(item = library.last())) }
     @Test fun sortFinished() = check("sort-finished") { Sort(SortState.Finished(List(20) { it.toLong() }, discarded = 4, canUndo = true, before, after, library.take(1))) }
     @Test fun review() = check("review") {

@@ -1,5 +1,6 @@
 package fr.bajou.core.compress
 
+import fr.bajou.core.media.FilesInUse
 import fr.bajou.core.media.MediaItem
 import java.io.File
 import kotlinx.coroutines.CancellationException
@@ -57,6 +58,7 @@ class CompressionJob(
     private val store: CompressionStore,
     private val workFolder: () -> File,
     private val scope: CoroutineScope,
+    private val inUse: FilesInUse = FilesInUse(),
     /** Called after each replaced file, as Android announces changes late. */
     private val onReplaced: () -> Unit = {},
 ) {
@@ -91,14 +93,7 @@ class CompressionJob(
     private suspend fun compress(item: MediaItem, settings: CompressionSettings, target: File): Boolean {
         progress.update { it?.copy(current = item, currentProgress = 0f) }
         val skipped = try {
-            val lighter = engine.compress(item, settings, target) { done -> progress.update { it?.copy(currentProgress = done) } }
-            // From here on, stopping in the middle would only mean undoing the work.
-            withContext(NonCancellable) {
-                replacer.replace(item, lighter.file)
-                store.markHandled(item.key)
-                progress.update { it?.copy(gained = it.gained + item.sizeBytes - lighter.bytes, compressed = it.compressed + 1) }
-                onReplaced()
-            }
+            inUse.use(item.key) { replace(item, settings, target) } ?: throw SkippedException(SkipReason.Failed, "used by another part of the app")
             null
         } catch (e: CancellationException) {
             target.delete()
@@ -116,6 +111,17 @@ class CompressionJob(
         }
         progress.update { it?.copy(done = it.done + 1, currentProgress = 0f) }
         return true
+    }
+
+    private suspend fun replace(item: MediaItem, settings: CompressionSettings, target: File) {
+        val lighter = engine.compress(item, settings, target) { done -> progress.update { it?.copy(currentProgress = done) } }
+        // From here on, stopping in the middle would only mean undoing the work.
+        withContext(NonCancellable) {
+            replacer.replace(item, lighter.file)
+            store.markHandled(item.key)
+            progress.update { it?.copy(gained = it.gained + item.sizeBytes - lighter.bytes, compressed = it.compressed + 1) }
+            onReplaced()
+        }
     }
 
     /** The others can succeed another day or with another setting. */

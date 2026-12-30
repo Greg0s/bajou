@@ -34,7 +34,6 @@ import fr.bajou.app.ui.NextStep
 import fr.bajou.app.ui.SortScreen
 import fr.bajou.app.ui.SortViewModel
 import fr.bajou.core.media.MediaItem
-import fr.bajou.core.media.StorageSpace
 import fr.bajou.core.testing.FakeDecisionStore
 import fr.bajou.core.testing.FakeMediaLibrary
 import fr.bajou.core.testing.FakeWallStore

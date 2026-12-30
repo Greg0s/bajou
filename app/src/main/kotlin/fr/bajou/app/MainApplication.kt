@@ -4,6 +4,7 @@ import android.app.Application
 import fr.bajou.app.routines.DeviceNotices
 import fr.bajou.app.routines.RoutineScheduler
 import fr.bajou.app.ui.dates.DetailsTools
+import fr.bajou.core.choose.PhotoReader
 import fr.bajou.core.compress.CompressionJob
 import fr.bajou.core.compress.VideoCodec
 import fr.bajou.core.folders.FileMover
@@ -24,6 +25,7 @@ import fr.bajou.data.DeviceDetails
 import fr.bajou.data.DeviceMediaImages
 import fr.bajou.data.DeviceMediaRequests
 import fr.bajou.data.DevicePhoneStorage
+import fr.bajou.data.DevicePhotoReader
 import fr.bajou.data.DeviceWriteAccess
 import fr.bajou.data.FileRoutineStore
 import fr.bajou.data.FileWallStore
@@ -31,6 +33,7 @@ import fr.bajou.data.MediaImages
 import fr.bajou.data.MediaMover
 import fr.bajou.data.MediaRequests
 import fr.bajou.data.MediaStoreLibrary
+import fr.bajou.data.PrintStore
 import fr.bajou.data.RoomDecisionStore
 import fr.bajou.data.RoomFolderStore
 import fr.bajou.data.compress.DeviceCompressionEngine
@@ -64,6 +67,7 @@ class Services(
     val background: CoroutineScope,
     val details: DetailsTools,
     now: () -> Instant = Instant::now,
+    val photoReader: PhotoReader = PhotoReader.None,
 ) {
     val triage = Triage(library, decisions)
     val filing = Filing(library, decisions, folders, triage, mover)
@@ -82,10 +86,12 @@ class MainApplication : Application() {
         val library = MediaStoreLibrary(this, scope)
         val inUse = FilesInUse { DeviceDetails.halfWritten(this) }
         val details = DeviceDetails(this, library, scope, inUse)
+        val images = DeviceMediaImages(this)
         Services(
-            library, RoomDecisionStore(this), FileWallStore(this), DevicePhoneStorage(this), DeviceMediaImages(this), DeviceMediaRequests(this),
+            library, RoomDecisionStore(this), FileWallStore(this), DevicePhoneStorage(this), images, DeviceMediaRequests(this),
             RoomFolderStore(this), MediaMover(this), compression(library, inUse),
             routineStore, DeviceWriteAccess(this), DeviceNotices(this), scope, DetailsTools(details, details), { clock() },
+            DevicePhotoReader(images, PrintStore(this)),
         )
     }
 

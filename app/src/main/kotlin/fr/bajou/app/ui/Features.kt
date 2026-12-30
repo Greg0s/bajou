@@ -12,6 +12,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import fr.bajou.app.Services
+import fr.bajou.app.ui.choose.choose
 import fr.bajou.app.ui.compress.compress
 import fr.bajou.app.ui.dates.dates
 import fr.bajou.app.ui.folders.foldersFeature
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.flowOf
  * Each one is a function in its own package, `fr.bajou.app.ui.<feature>`, and adds a single line here.
  */
 fun features(services: Services): List<Feature> = listOf(
+    choose(services),
     compress(services),
     foldersFeature(services),
     dates(services),

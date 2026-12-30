@@ -55,6 +55,16 @@ class PeopleTest {
         assertEquals(2, people(listOf(everyone.dropLast(1), everyone, everyone.dropLast(1), everyone.dropLast(1), everyone.dropLast(1))).size)
     }
 
+    @Test fun aHiddenFaceIsShownWhereItShouldBe() {
+        val everyone = faces("fam-0")
+        val moved = detector.faces(picture("fam-0").moved(dx = 0.04, zoom = 0.96).pixels())
+        val person = people(listOf(everyone, moved.filterIndexed { i, _ -> i != 1 })).single { it.faces[1] == null }
+        val expected = moved[1].closeUp
+        assertEquals(expected.center.x, person.closeUps[1]!!.center.x, 0.03f)
+        assertEquals(expected.center.y, person.closeUps[1]!!.center.y, 0.03f)
+        assertTrue(person.changes)
+    }
+
     @Test fun noFaceMeansNoPerson() {
         assertEquals(emptyList<Person>(), people(listOf(emptyList(), emptyList())))
         assertEquals(emptyList<Person>(), people(emptyList()))
@@ -64,6 +74,7 @@ class PeopleTest {
         val face = faces("solo-open")
         val person = people(listOf(face, emptyList(), face)).single()
         assertNull(person.faces[1])
+        assertNull("nobody around to guess from", person.closeUps[1])
         assertTrue(person.changes)
     }
 

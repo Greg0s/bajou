@@ -15,6 +15,31 @@ import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import fr.bajou.app.ui.AppTheme
 import fr.bajou.app.ui.FeatureTile
+import fr.bajou.app.ui.EveningTheme
+import fr.bajou.app.ui.compress.ChoiceState
+import fr.bajou.app.ui.compress.CompressScreen
+import fr.bajou.app.ui.compress.EffectScreen
+import fr.bajou.app.ui.compress.EffectState
+import fr.bajou.app.ui.compress.PresetChoice
+import fr.bajou.app.ui.compress.ProScreen
+import fr.bajou.app.ui.compress.ResultScreen
+import fr.bajou.app.ui.compress.Samples
+import fr.bajou.app.ui.compress.WorkingScreen
+import fr.bajou.core.compress.CompressionProgress
+import fr.bajou.core.compress.CompressionSettings
+import fr.bajou.core.compress.ExpectedLoss
+import fr.bajou.core.compress.Metadata
+import fr.bajou.core.compress.PhotoGoal
+import fr.bajou.core.compress.PhotoSettings
+import fr.bajou.core.compress.Preset
+import fr.bajou.core.compress.SkipReason
+import fr.bajou.core.compress.VideoCodec
+import fr.bajou.core.compress.VideoGoal
+import fr.bajou.core.compress.VideoSettings
+import fr.bajou.core.compress.plan
+import fr.bajou.core.media.MediaKind
+import java.time.Duration
+import kotlinx.coroutines.runBlocking
 import fr.bajou.app.ui.HomeScreen
 import fr.bajou.app.ui.LocalMediaImages
 import fr.bajou.app.ui.ReviewScreen
@@ -91,4 +116,39 @@ class ScreenshotTest {
         ReviewScreen(ReviewState(library.take(8).map { ReviewState.Row(it, discard = true) }), {}, {}, {})
     }
     @Test fun reviewDone() = check("review-done") { ReviewScreen(ReviewState(emptyList(), trashed = 7), {}, {}, {}) }
+
+    private val mine = Preset(1, "Archives famille", CompressionSettings(PhotoSettings(maxMegapixels = 12, metadata = Metadata.NoPlace), VideoSettings(VideoGoal.Weight(50_000_000), 1080, codec = VideoCodec.Hevc)))
+    private val films = List(3) { video(it + 300L, bytes = 480_000_000L * (it + 1)).copy(width = 3840, height = 2160, duration = Duration.ofSeconds(60L * (it + 1))) }
+
+    private fun choice(chosen: Preset): ChoiceState {
+        val choices = (Preset.builtIn + mine).map { PresetChoice(it, plan(library.take(24) + films, it.settings, emptySet())) }
+        return ChoiceState(choices, choices.first { it.preset == chosen }, choices.flatMapTo(HashSet()) { it.plan.items }.sumOf { it.sizeBytes })
+    }
+
+    @Composable private fun Compress(chosen: Preset = Preset.Optimal, kept: Long = 0) =
+        EveningTheme { CompressScreen(choice(chosen), kept, hasAv1 = true, {}, {}, {}, {}, {}, {}, {}) }
+    @Composable private fun Pro(settings: CompressionSettings, kind: MediaKind) =
+        EveningTheme { ProScreen(settings, Samples(), hasAv1 = true, {}, {}, {}, {}, startWith = kind) }
+    private val halfway = CompressionProgress(1_014, 11_600_000_000, done = 640, gained = 7_400_000_000, compressed = 600, current = films[0], currentProgress = 0.4f)
+
+    @Test fun compress() = check("compress") { Compress(kept = 2_100_000_000) }
+    @Test fun compressMine() = check("compress-mine") { Compress(mine) }
+    @Test fun compressLargeText() = check("compress-large-text", fontScale = 2f) { Compress() }
+    @Test fun proPhoto() = check("pro-photo") { Pro(CompressionSettings.Optimal, MediaKind.Photo) }
+    @Test fun proPhotoJpeg() = check("pro-photo-jpeg") { Pro(CompressionSettings(PhotoSettings(PhotoGoal.Jpeg(60), 4, keepHdr = false)), MediaKind.Photo) }
+    @Test fun proVideo() = check("pro-video") { Pro(CompressionSettings(video = VideoSettings(VideoGoal.Weight(16_000_000))), MediaKind.Video) }
+    @Test fun proVideoLargeText() = check("pro-video-large-text", fontScale = 1.5f) { Pro(CompressionSettings.Optimal, MediaKind.Video) }
+    @Test fun effect() = check("effect") {
+        val picture = runBlocking { drawnImages.load(library[0], 1200)!! }
+        val ready = EffectState.Result.Ready(picture, picture, 2_100_000, ExpectedLoss.None)
+        EveningTheme { EffectScreen(EffectState(library[0], Preset.builtIn + mine, Preset.Optimal, ready, canChange = true), R.string.effect_keep, {}, {}, {}, {}) }
+    }
+    @Test fun working() = check("working") { EveningTheme { WorkingScreen(halfway, {}, {}) } }
+    @Test fun result() = check("result") {
+        val end = halfway.copy(done = 1_014, running = false, current = null, skipped = mapOf(SkipReason.AlreadyLight to 31, SkipReason.WouldLose to 2))
+        EveningTheme { ResultScreen(end, 11_400_000_000, {}, {}, {}) }
+    }
+    @Test fun resultOutOfSpace() = check("result-out-of-space") {
+        EveningTheme { ResultScreen(halfway.copy(running = false, current = null, outOfSpace = true), 11_400_000_000, {}, {}, {}) }
+    }
 }

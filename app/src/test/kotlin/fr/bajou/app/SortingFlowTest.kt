@@ -81,7 +81,7 @@ class SortingFlowTest {
             }
             override fun edit(items: List<MediaItem>) = error("Sorting never edits a file")
         }
-        val services = Services(library, store, drawnImages, requests)
+        val services = testServices(library, store, requests)
         CompositionLocalProvider(LocalActivityResultRegistryOwner provides system) { AppTheme { Navigation(services, false) {} } }
     }
     private fun tap(text: String) = compose.onNodeWithText(text).performClick()

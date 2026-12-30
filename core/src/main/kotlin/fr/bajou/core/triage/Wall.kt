@@ -39,6 +39,12 @@ class Wall(private val library: MediaLibrary, private val decisions: DecisionSto
         store.save(if (item.key in present) present - item.key else (present + item.key).takeLast(FRAMES))
     }
 
+    /** The same photo under a new key, after a move. */
+    suspend fun follow(old: MediaKey, new: MediaKey) = writes.withLock {
+        val hung = store.hung.first()
+        if (old in hung) store.save(hung.map { if (it == old) new else it })
+    }
+
     companion object {
         const val FRAMES = 3
         private const val MAX_CHOICES = 60

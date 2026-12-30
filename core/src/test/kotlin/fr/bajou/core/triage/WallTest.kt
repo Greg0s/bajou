@@ -32,6 +32,15 @@ class WallTest {
         assertEquals(listOf(2L, 3L, 4L), hung())
     }
 
+    @Test fun `a photo moved under a new key keeps its frame`() = runBlocking {
+        for (photo in photos.take(2)) wall.toggle(photo)
+        val moved = photos[0].copy(id = 40)
+        library.replace(photos[0], moved)
+        wall.follow(photos[0].key, moved.key)
+        wall.follow(photos[4].key, photos[3].key)
+        assertEquals(listOf(40L, 2L), hung())
+    }
+
     @Test fun `only kept photos are offered, the ones just sorted first`() = runBlocking {
         for (item in library.items.value) decisions.decide(item.key, if (item.id == 3L) Verdict.Discard else Verdict.Keep, null)
         wall.toggle(photos[0])

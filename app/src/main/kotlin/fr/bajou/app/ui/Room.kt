@@ -116,8 +116,11 @@ private fun RoomPicture(art: RoomArt, state: RoomState, wall: List<MediaItem>, m
             drawImage(room)
             books.draw(this, drop = art.height * 0.012f)
             frames.forEachIndexed { i, (frame, photo) ->
+                // On their own layer, so that the photo stays inside what is visible of its frame: a curtain can hide a part.
+                drawContext.canvas.nativeCanvas.saveLayer(null, null)
                 drawImage(framePictures[i], Offset(frame.layer.x, frame.layer.y))
                 photo?.let { hang(it, frame.corners) }
+                drawContext.canvas.nativeCanvas.restore()
             }
             boxes.draw(this, drop = art.height * 0.02f)
             floor.draw(this, drop = art.height * 0.02f)
@@ -153,7 +156,7 @@ private fun DrawScope.hang(photo: Bitmap, corners: FloatArray) {
     val source = floatArrayOf(left, top, left + width, top, left + width, top + height, left, top + height)
     val matrix = Matrix().apply { setPolyToPoly(source, 0, corners, 0, 4) }
     val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
-    paint.blendMode = BlendMode.MULTIPLY
+    paint.blendMode = BlendMode.MODULATE
     val canvas = drawContext.canvas.nativeCanvas
     canvas.save()
     canvas.concat(matrix)

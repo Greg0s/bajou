@@ -10,13 +10,13 @@ import fr.bajou.core.JpegContainer
 import fr.bajou.core.Quality
 import fr.bajou.core.compress.Compressed
 import fr.bajou.core.compress.Metadata
+import fr.bajou.core.compress.PhotoEffort
 import fr.bajou.core.compress.PhotoGoal
 import fr.bajou.core.compress.PhotoSettings
 import fr.bajou.core.compress.SkipReason
 import fr.bajou.core.compress.SkippedException
 import fr.bajou.core.compress.limitPhoto
 import fr.bajou.core.compress.worthIt
-import java.io.ByteArrayOutputStream
 import java.io.File
 
 /**
@@ -26,8 +26,8 @@ import java.io.File
  * picture is encoded only once. That keeps it fast.
  */
 internal class PhotoCompressor {
-
     fun compress(original: ByteArray, settings: PhotoSettings, target: File): Compressed {
+        val encoder = if (settings.effort == PhotoEffort.Thorough) Mozjpeg else AndroidJpeg
         val prepared = prepare(original, settings)
         val full = decode(prepared)
         val picture: Bitmap
@@ -45,15 +45,16 @@ internal class PhotoCompressor {
         try {
             // The color profile is copied from the original: pixels must stay in its color space.
             if (picture.colorSpace !in KNOWN_SPACES) skip(SkipReason.UnsupportedFormat, "color space ${picture.colorSpace}")
-            quality = when (val goal = settings.goal) {
-                is PhotoGoal.Quality -> bestQuality(picture, goal.level.fidelity)
-                is PhotoGoal.Jpeg -> goal.value.coerceIn(1, 100)
+            val (used, main) = when (val goal = settings.goal) {
+                is PhotoGoal.Quality -> bestQuality(picture, encoder, encoder.fidelity(goal.level)).let { it to encoder.encode(picture, it) }
+                is PhotoGoal.Jpeg -> goal.value.coerceIn(1, 100).let { it to encoder.encode(picture, it) }
                 is PhotoGoal.Weight -> {
                     if (original.size <= goal.bytes) skip(SkipReason.AlreadyLight, "${original.size} bytes")
-                    qualityForWeight(picture, goal.bytes - (expected.size - JpegContainer.parse(expected).end))
+                    encodeForWeight(picture, encoder, goal.bytes - JpegContainer.bytesBesidesPicture(expected))
                 }
             }
-            result = JpegContainer.replacePrimary(expected, encode(picture, quality), resized = limit != null)
+            quality = used
+            result = JpegContainer.replacePrimary(expected, main, resized = limit != null)
         } finally {
             picture.recycle()
         }
@@ -61,7 +62,7 @@ internal class PhotoCompressor {
 
         target.writeBytes(result)
         check(prepared, expected, target)
-        return Compressed(target, result.size.toLong(), limit?.first ?: full.width, limit?.second ?: full.height, "JPEG $quality")
+        return Compressed(target, result.size.toLong(), limit?.first ?: full.width, limit?.second ?: full.height, "${settings.effort} JPEG $quality")
     }
 
     /** The same photo before and after, both upright and at most [side] pixels long. */
@@ -120,17 +121,37 @@ internal class PhotoCompressor {
 
     private fun resize(b: Bitmap, width: Int, height: Int) = Bitmap.createScaledBitmap(b, width, height, true).also { b.recycle() }
 
-    private fun bestQuality(picture: Bitmap, fidelity: Double): Int {
+    private fun bestQuality(picture: Bitmap, encoder: JpegEncoder, fidelity: Double): Int {
         val sample = sample(picture)
-        return Quality.lowestQuality(40..95, fidelity) { score(sample, it) }.also { sample.bitmap.recycle() }
+        return Quality.lowestQuality(40..95, fidelity) { score(sample, encoder, it) }.also { sample.bitmap.recycle() }
     }
 
-    /** Highest quality whose picture weighs at most [bytes]. */
-    private fun qualityForWeight(picture: Bitmap, bytes: Long): Int {
-        if (encode(picture, 95).size <= bytes) return 95
-        val tooHeavy = Quality.lowestQuality(LOWEST_USEFUL..95, 1.0) { if (encode(picture, it).size > bytes) 1.0 else 0.0 }
-        if (tooHeavy == LOWEST_USEFUL) skip(SkipReason.WeightTooLow, "$bytes bytes for ${picture.width}x${picture.height}")
-        return tooHeavy - 1
+    /**
+     * The picture weighs at most [bytes], and close to it. Small areas tell how the weight follows the quality,
+     * so the whole picture is encoded two or three times instead of seven.
+     */
+    private fun encodeForWeight(picture: Bitmap, encoder: JpegEncoder, bytes: Long): Pair<Int, ByteArray> {
+        val sample = sample(picture).bitmap
+        val sizes = HashMap<Int, Int>()
+        fun size(quality: Int) = sizes.getOrPut(quality) { encoder.encode(sample, quality).size }
+        var best: Pair<Int, ByteArray>? = null
+        val tried = HashSet<Int>()
+        var quality = 75
+        while (true) {
+            tried += quality
+            val whole = encoder.encode(picture, quality)
+            if (whole.size <= bytes && whole.size > (best?.second?.size ?: 0)) best = quality to whole
+            if (best != null && (best.second.size >= bytes * 0.94 || tried.size >= 5)) break
+            val wanted = size(quality) * (bytes * 0.98 / whole.size)
+            val next = if (size(95) <= wanted) 95 else Quality.lowestQuality(LOWEST_USEFUL..95, 1.0) { if (size(it) > wanted) 1.0 else 0.0 } - 1
+            quality = next.coerceAtLeast(LOWEST_USEFUL)
+            if (quality !in tried) continue
+            if (best != null) break
+            if (LOWEST_USEFUL in tried) skip(SkipReason.WeightTooLow, "$bytes bytes for ${picture.width}x${picture.height}")
+            quality = (tried.min() - 2).coerceAtLeast(LOWEST_USEFUL)
+        }
+        sample.recycle()
+        return best!!
     }
 
     private class Sample(val bitmap: Bitmap, val tile: Int, val luma: List<IntArray>)
@@ -155,17 +176,11 @@ internal class PhotoCompressor {
         Quality.luma(px)
     }
 
-    private fun score(sample: Sample, quality: Int): Double {
-        val decoded = decode(encode(sample.bitmap, quality))
+    private fun score(sample: Sample, encoder: JpegEncoder, quality: Int): Double {
+        val decoded = decode(encoder.encode(sample.bitmap, quality))
         val tiles = tiles(decoded, sample.tile)
         decoded.recycle()
         return Quality.perceived(sample.luma, tiles, sample.tile)
-    }
-
-    private fun encode(b: Bitmap, quality: Int): ByteArray {
-        val out = ByteArrayOutputStream(b.width * b.height / 4)
-        check(b.compress(Bitmap.CompressFormat.JPEG, quality, out)) { "JPEG encoder failed" }
-        return out.toByteArray()
     }
 
     private fun skip(reason: SkipReason, detail: String): Nothing = throw SkippedException(reason, detail)

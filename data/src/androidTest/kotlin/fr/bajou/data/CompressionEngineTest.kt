@@ -64,6 +64,15 @@ class CompressionEngineTest {
         assertTrue(JpegContainer.extras(target.readBytes()).motionVideoBytes > 0)
     }
 
+    @Test fun bothEffortsKeepEverything() {
+        for (effort in PhotoEffort.entries) {
+            val done = photo(PhotoSettings(effort = effort))
+            assertTrue(done.detail, done.detail.startsWith(effort.name))
+            assertNotNull(exif().latLong)
+            assertHdr(true)
+        }
+    }
+
     @Test fun photoSmallerWithoutPlaceNorMotion() {
         val source = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         InstrumentationRegistry.getInstrumentation().context.assets.open("photo.jpg").use { BitmapFactory.decodeStream(it, null, source) }

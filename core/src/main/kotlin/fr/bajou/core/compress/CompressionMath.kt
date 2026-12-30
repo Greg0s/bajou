@@ -65,7 +65,7 @@ private fun lossAt(ratio: Double) = when {
     else -> ExpectedLoss.Strong
 }
 
-/** Rough weight of an Optimal JPEG: 0.11 byte per pixel over 10 photos of two cameras and a Pixel 9. */
+/** Rough weight of an Optimal JPEG written by the phone: 0.11 byte per pixel over 10 photos of two cameras and a Pixel 9. */
 private const val BYTES_PER_PIXEL = 0.11
 
 /** Pixel phones mark motion photos in the name. Their hidden video weighs 2 to 3 MB. */
@@ -94,7 +94,7 @@ fun estimate(item: MediaItem, settings: CompressionSettings): Estimate {
 
 private fun estimatePhoto(item: MediaItem, settings: PhotoSettings): Estimate {
     val (width, height) = limitPhoto(item.width, item.height, settings.maxMegapixels) ?: (item.width to item.height)
-    val optimal = width.toDouble() * height * BYTES_PER_PIXEL
+    val optimal = width.toDouble() * height * BYTES_PER_PIXEL * settings.effort.weight
     val motion = if (settings.keepMotion && settings.metadata != Metadata.None) item.motionBytes else 0
     val image = when (val goal = settings.goal) {
         is PhotoGoal.Quality -> optimal * levelWeight(goal.level)

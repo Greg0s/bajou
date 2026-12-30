@@ -71,14 +71,19 @@ object JpegContainer {
         unsupported("truncated file")
     }
 
+    /** APP14 (Adobe) describes the color coding of the former picture. */
+    private fun kept(p: Parsed) = p.segments.filter { (it.isApp && it.marker != 0xEE) || it.marker == 0xFE }
+
+    /** What [replacePrimary] keeps from [original]: metadata, color profile, thumbnail, gain map, motion video. */
+    fun bytesBesidesPicture(original: ByteArray): Int = parse(original).let { p -> kept(p).sumOf { it.end - it.start } + original.size - p.end }
+
     /** [encoded] gives the pixels, [original] everything else. Another size is refused unless [resized]. */
     fun replacePrimary(original: ByteArray, encoded: ByteArray, resized: Boolean = false): ByteArray {
         val o = parse(original)
         val e = parse(encoded)
         if (!resized && (o.width != e.width || o.height != e.height)) unsupported("different dimensions")
 
-        // APP14 (Adobe) describes the color coding of the former picture.
-        val head = o.segments.filter { (it.isApp && it.marker != 0xEE) || it.marker == 0xFE }
+        val head = kept(o)
         val tables = e.segments.filter { !it.isApp && it.marker != 0xFE }
         val tail = original.size - o.end
         val primarySize = 2 + head.sumOf { it.end - it.start } + tables.sumOf { it.end - it.start } +

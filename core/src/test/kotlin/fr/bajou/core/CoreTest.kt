@@ -79,6 +79,15 @@ class CoreTest {
         }
     }
 
+    @Test fun `knows the weight of the photo before writing it`() {
+        val original = phonePhoto(ByteOrder.BIG_ENDIAN)
+        val picture = jpeg(0.5f)
+        val expected = JpegContainer.bytesBesidesPicture(original) + picture.size
+        // The header of the new picture is dropped: a few bytes only.
+        assertTrue(expected - JpegContainer.replacePrimary(original, picture).size in 0..40)
+        assertTrue(JpegContainer.bytesBesidesPicture(original) > gain.size + video.size)
+    }
+
     @Test fun `removes motion without touching HDR`() {
         val original = phonePhoto(ByteOrder.BIG_ENDIAN)
         val still = JpegContainer.removeMotion(original)

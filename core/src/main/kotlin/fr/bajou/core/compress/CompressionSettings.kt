@@ -37,6 +37,18 @@ enum class VideoCodec(val mime: String, val bitrate: Double) {
     Av1("video/av01", 0.75), Hevc("video/hevc", 1.0), H264("video/avc", 1.5)
 }
 
+/**
+ * How long the phone works on a photo, for the same quality in the end. Measured on a Pixel 9, on ten photos.
+ * [weight] multiplies the weight of the picture written by the phone's own encoder.
+ */
+enum class PhotoEffort(val weight: Double) {
+    /** The phone's own encoder: 0.4 s per photo. */
+    Fast(1.0),
+
+    /** mozjpeg: 1 s per photo. */
+    Thorough(0.87),
+}
+
 /** Null limits keep the size of the original. A limit never enlarges anything. */
 data class PhotoSettings(
     val goal: PhotoGoal = PhotoGoal.Quality(QualityLevel.Optimal),
@@ -44,6 +56,8 @@ data class PhotoSettings(
     val keepHdr: Boolean = true,
     val keepMotion: Boolean = true,
     val metadata: Metadata = Metadata.Keep,
+    /** The same for every preset: the person chooses it once, in [CompressionStore]. */
+    val effort: PhotoEffort = PhotoEffort.Thorough,
 )
 
 data class VideoSettings(
@@ -57,6 +71,8 @@ data class VideoSettings(
 )
 
 data class CompressionSettings(val photo: PhotoSettings = PhotoSettings(), val video: VideoSettings = VideoSettings()) {
+    fun with(effort: PhotoEffort) = copy(photo = photo.copy(effort = effort))
+
     companion object {
         val Optimal = CompressionSettings()
         val Light = CompressionSettings(

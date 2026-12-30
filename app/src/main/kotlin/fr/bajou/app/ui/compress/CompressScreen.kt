@@ -66,6 +66,7 @@ import fr.bajou.app.ui.plural
 import fr.bajou.app.ui.rememberOpening
 import fr.bajou.app.ui.rises
 import fr.bajou.app.ui.springy
+import fr.bajou.core.compress.PhotoEffort
 import fr.bajou.core.compress.Preset
 
 /** A pane over the blurred room. What is behind it is out of focus already, so a tint is enough. */
@@ -87,8 +88,8 @@ internal fun EveningScreen(
 
 @Composable
 fun CompressScreen(
-    state: ChoiceState?, keptBytes: Long, hasAv1: Boolean, onChoose: (Preset) -> Unit, onDelete: (Preset) -> Unit,
-    onFree: () -> Unit, onBack: () -> Unit, onEffect: () -> Unit, onPro: () -> Unit, onStart: () -> Unit, onPick: () -> Unit, onPickAll: () -> Unit,
+    state: ChoiceState?, keptBytes: Long, hasAv1: Boolean, onChoose: (Preset) -> Unit, onEffort: (PhotoEffort) -> Unit, onDelete: (Preset) -> Unit,
+    onFree: () -> Unit,    onBack: () -> Unit, onEffect: () -> Unit, onPro: () -> Unit, onStart: () -> Unit, onPick: () -> Unit, onPickAll: () -> Unit,
 ) {
     if (state == null) return BlurredRoom { Loading() }
     val gain = state.chosen.plan.gain
@@ -116,7 +117,8 @@ fun CompressScreen(
                     onChoose = { onChoose(choice.preset) }, onDelete = { onDelete(choice.preset) },
                 ) }
             }
-            Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(8.dp)) {
+            Effort(state.chosen.preset.settings.photo.effort, onEffort)
+            Row(Modifier.padding(top = 14.dp), Arrangement.spacedBy(8.dp)) {
                 SmallAction(R.drawable.ic_eye, R.string.see_effect, onEffect)
                 SmallAction(R.drawable.ic_sliders, R.string.pro_mode, onPro)
             }
@@ -145,6 +147,19 @@ private fun WhichFiles(state: ChoiceState, onPick: () -> Unit, onPickAll: () -> 
     if (state.offered.isNotEmpty()) Surface(onPick, Modifier.springy(), color = Glass.Evening.tile, contentColor = Palette.Lamp, shape = CircleShape) {
         Text(stringResource(if (state.picked) R.string.pick_change else R.string.pick_open), Modifier.padding(18.dp, 14.dp), style = MaterialTheme.typography.titleSmall)
     }
+}
+
+/** The gain and the cost are both said: neither answer is a trap. */
+@Composable
+private fun Effort(chosen: PhotoEffort, onChoose: (PhotoEffort) -> Unit) = Column(Modifier.padding(top = 4.dp)) {
+    Segments(
+        stringResource(R.string.effort), PhotoEffort.entries.map { it to stringResource(if (it == PhotoEffort.Fast) R.string.effort_fast else R.string.effort_thorough) },
+        chosen, stringResource(R.string.effort_hint), onChoose = onChoose,
+    )
+    Text(
+        stringResource(if (chosen == PhotoEffort.Fast) R.string.effort_fast_why else R.string.effort_thorough_why), Modifier.padding(8.dp, 8.dp, 8.dp, 0.dp),
+        color = Glass.Evening.softText, style = MaterialTheme.typography.bodyMedium,
+    )
 }
 
 @Composable

@@ -1,6 +1,7 @@
 package fr.bajou.data.compress
 
 import android.content.Context
+import androidx.room3.AutoMigration
 import androidx.room3.Dao
 import androidx.room3.Database
 import androidx.room3.Embedded
@@ -15,6 +16,7 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import fr.bajou.core.compress.CompressionSettings
 import fr.bajou.core.compress.CompressionStore
 import fr.bajou.core.compress.Metadata
+import fr.bajou.core.compress.PhotoEffort
 import fr.bajou.core.compress.PhotoGoal
 import fr.bajou.core.compress.PhotoSettings
 import fr.bajou.core.compress.Preset
@@ -47,6 +49,10 @@ internal data class PresetRow(@PrimaryKey(autoGenerate = true) val id: Long, val
 @Entity(tableName = "choice")
 internal data class ChoiceRow(@PrimaryKey val only: Int, val presetId: Long)
 
+/** A single row. */
+@Entity(tableName = "effort")
+internal data class EffortRow(@PrimaryKey val only: Int, val effort: String)
+
 private fun CompressionSettings.columns() = SettingsColumns(
     (photo.goal as? PhotoGoal.Quality)?.level?.name, (photo.goal as? PhotoGoal.Weight)?.bytes, (photo.goal as? PhotoGoal.Jpeg)?.value,
     photo.maxMegapixels, photo.keepHdr, photo.keepMotion, photo.metadata.name,
@@ -74,9 +80,14 @@ internal interface CompressionDao {
     @Query("DELETE FROM preset WHERE id = :id") suspend fun deletePreset(id: Long)
     @Query("SELECT presetId FROM choice") fun choice(): Flow<List<Long>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun choose(row: ChoiceRow)
+    @Query("SELECT effort FROM effort") fun effort(): Flow<List<String>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun setEffort(row: EffortRow)
 }
 
-@Database(entities = [HandledRow::class, PresetRow::class, ChoiceRow::class], version = 1)
+@Database(
+    entities = [HandledRow::class, PresetRow::class, ChoiceRow::class, EffortRow::class], version = 2,
+    autoMigrations = [AutoMigration(1, 2)],
+)
 internal abstract class CompressionDatabase : RoomDatabase() {
     abstract fun compression(): CompressionDao
 }
@@ -92,12 +103,17 @@ class RoomCompressionStore(context: Context, name: String? = "compression.db") :
     override val handled = dao.handled().map { rows -> rows.mapTo(HashSet()) { MediaKey(it.mediaId, it.name, Instant.ofEpochMilli(it.addedAtMillis)) } }
     override suspend fun markHandled(key: MediaKey) = dao.markHandled(HandledRow(key.id, key.name, key.addedAt.toEpochMilli()))
 
-    override val presets = dao.presets().map { rows -> rows.map { Preset(it.id, it.name, it.settings.settings()) } }
+    override val effort = dao.effort().map { rows -> rows.firstOrNull()?.let(PhotoEffort::valueOf) ?: PhotoEffort.Thorough }
+    override suspend fun setEffort(effort: PhotoEffort) = dao.setEffort(EffortRow(0, effort.name))
+
+    override val presets = combine(dao.presets(), effort) { rows, effort ->
+        (Preset.builtIn + rows.map { Preset(it.id, it.name, it.settings.settings()) }).map { it.with(effort) }
+    }
     override suspend fun savePreset(name: String, settings: CompressionSettings) = dao.save(PresetRow(0, name, settings.columns()))
     override suspend fun deletePreset(id: Long) = dao.deletePreset(id)
 
-    override val chosen = combine(presets, dao.choice()) { mine, choice ->
-        (Preset.builtIn + mine).firstOrNull { it.id == choice.firstOrNull() } ?: Preset.Optimal
+    override val chosen = combine(presets, dao.choice()) { all, choice ->
+        all.firstOrNull { it.id == choice.firstOrNull() } ?: all.first()
     }
     override suspend fun choose(id: Long) = dao.choose(ChoiceRow(0, id))
 

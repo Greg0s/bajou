@@ -5,6 +5,8 @@ import kotlinx.coroutines.flow.Flow
 
 /** A setting the person can pick. The built-in ones have no name here: the interface names them. */
 data class Preset(val id: Long, val name: String?, val settings: CompressionSettings) {
+    fun with(effort: PhotoEffort) = copy(settings = settings.with(effort))
+
     companion object {
         val Optimal = Preset(-1, null, CompressionSettings.Optimal)
         val Light = Preset(-2, null, CompressionSettings.Light)
@@ -18,7 +20,11 @@ interface CompressionStore {
     val handled: Flow<Set<MediaKey>>
     suspend fun markHandled(key: MediaKey)
 
-    /** The person's own settings, oldest first. */
+    /** Applies to every preset. It has no effect on videos. */
+    val effort: Flow<PhotoEffort>
+    suspend fun setEffort(effort: PhotoEffort)
+
+    /** The built-in ones, then the person's own, oldest first. All carry the chosen [effort]. */
     val presets: Flow<List<Preset>>
 
     /** Returns the id of the new preset. */
@@ -27,6 +33,7 @@ interface CompressionStore {
     /** Falls back to Optimal when the deleted preset was the chosen one. */
     suspend fun deletePreset(id: Long)
 
+    /** One of [presets]. */
     val chosen: Flow<Preset>
     suspend fun choose(id: Long)
 }

@@ -229,7 +229,7 @@ class ScreenshotTest {
     }
 
     @Composable private fun Compress(chosen: Preset = Preset.Optimal, kept: Long = 0, picked: Boolean = false) =
-        EveningTheme { CompressScreen(choice(chosen, picked), kept, hasAv1 = true, {}, {}, {}, {}, {}, {}, {}, {}, {}) }
+        EveningTheme { CompressScreen(choice(chosen, picked), kept, hasAv1 = true, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}) }
     @Composable private fun Pro(settings: CompressionSettings, kind: MediaKind) =
         EveningTheme { ProScreen(settings, Samples(), hasAv1 = true, {}, {}, {}, {}, startWith = kind) }
     private val halfway = CompressionProgress(1_014, 11_600_000_000, done = 640, gained = 7_400_000_000, compressed = 600, current = films[0], currentProgress = 0.4f)

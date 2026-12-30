@@ -27,6 +27,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.bajou.app.ui.AppTheme
 import fr.bajou.app.ui.Navigation
 import fr.bajou.core.compress.Metadata
+import fr.bajou.core.compress.PhotoEffort
 import fr.bajou.core.compress.PhotoGoal
 import fr.bajou.core.compress.SkipReason
 import fr.bajou.core.media.MediaItem
@@ -37,6 +38,8 @@ import fr.bajou.core.testing.FakeMediaLibrary
 import fr.bajou.core.testing.FakeOriginalReplacer
 import fr.bajou.core.testing.photo
 import fr.bajou.data.MediaRequests
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -138,13 +141,24 @@ class CompressFlowTest {
         compose.onNode(hasSetTextAction()).performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString("Archives")) }
         tap("Enregistrer")
         waitFor("Archives")
-        val saved = store.presets.value.single()
+        val saved = runBlocking { store.presets.first() }.last()
         assertEquals("Archives", saved.name)
         assertEquals(PhotoGoal.Weight(500_000) to Metadata.NoPlace, saved.settings.photo.run { goal to metadata })
         waitFor("500\u00A0ko au maximum", part = true)
         compose.onNodeWithText("Supprimer ce réglage").performScrollTo().performClick()
         tap("Supprimer")
-        compose.waitUntil(PATIENCE) { store.presets.value.isEmpty() }
+        compose.waitUntil(PATIENCE) { runBlocking { store.presets.first() }.size == 2 }
+    }
+
+    @Test fun theChosenEffortIsUsed() {
+        start(1)
+        choose("Rapidité : Soigné")
+        compose.onNodeWithContentDescription("Rapidité : Soigné").assertIsSelected()
+        choose("Rapidité : Rapide")
+        compose.waitUntil(PATIENCE) { store.effort.value == PhotoEffort.Fast }
+        tap("Alléger, gagner", part = true)
+        compose.waitUntil(PATIENCE) { engine.asked.isNotEmpty() }
+        assertEquals(PhotoEffort.Fast, engine.asked.single().second.photo.effort)
     }
 
     @Test fun onlyThePickedFilesAreCompressed() {

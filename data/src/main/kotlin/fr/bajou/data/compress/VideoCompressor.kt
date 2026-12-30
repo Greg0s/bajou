@@ -80,19 +80,27 @@ internal class VideoCompressor(private val context: Context) {
 
         var request = Request(bitrate, codec, settings.maxShortSide?.takeIf { width != before.width }, maxFps, sound, before.place)
         var export = export(source, target, request, progress)
-        if (goal is VideoGoal.Weight && target.length() > goal.bytes) {
-            // Encoders overshoot on busy scenes. One correction is enough in practice.
-            val corrected = (bitrate * 0.95 * goal.bytes / target.length()).toInt()
-            request = Request(corrected, codec, request.shortSide, maxFps, sound, before.place)
-            export = export(source, target, request, progress)
-            if (target.length() > goal.bytes * 1.03) skip(SkipReason.WeightTooLow, "${target.length()} bytes instead of ${goal.bytes}")
+        if (goal is VideoGoal.Weight) {
+            // Encoders overshoot, more so on short or busy scenes. Two sizes tell how this one reacts to the bitrate.
+            var last = 0L to 0L
+            repeat(3) {
+                val size = target.length()
+                if (size <= goal.bytes) return@repeat
+                val slope = (size - last.second).toDouble() / (request.bitrate - last.first)
+                val corrected = request.bitrate - (size - goal.bytes * 0.97) / slope.coerceAtLeast(seconds / 80)
+                last = request.bitrate.toLong() to size
+                if (corrected < bitrate * 0.1) skip(SkipReason.WeightTooLow, "$size bytes instead of ${goal.bytes}")
+                request = Request(corrected.toInt(), codec, request.shortSide, maxFps, sound, before.place)
+                export = export(source, target, request, progress)
+            }
+            if (target.length() > goal.bytes) skip(SkipReason.WeightTooLow, "${target.length()} bytes instead of ${goal.bytes}")
         }
-        if (!worthIt(bytes, target.length())) skip(SkipReason.AlreadyLight, "$bytes to ${target.length()} bytes")
 
         return withContext(Dispatchers.IO) {
             val written = Uri.fromFile(target)
             val after = info(written)
             difference(before, after, width, height, maxFps, sound)?.let { skip(SkipReason.WouldLose, it) }
+            if (!worthIt(bytes, target.length())) skip(SkipReason.AlreadyLight, "$bytes to ${target.length()} bytes")
             val alike = likeness(source, written, before.durationMs)
             if (alike < 0.5) skip(SkipReason.WouldLose, "picture, likeness $alike")
             Compressed(

@@ -116,7 +116,7 @@ class CompressionEngineTest {
         val item = addMedia("video.mp4", MediaKind.Video)
         val wanted = item.sizeBytes / 2
         val result = compress(item, CompressionSettings(video = VideoSettings(VideoGoal.Weight(wanted), codec = VideoCodec.Hevc, sound = Sound.Lighter)))
-        assertTrue("${result.bytes} for $wanted", result.bytes <= wanted * 1.03)
+        assertTrue("${result.bytes} for $wanted", result.bytes <= wanted)
     }
 
     /** The emulator's encoder cannot do a height of 362: a silent change of size must be refused. */

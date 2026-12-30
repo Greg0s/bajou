@@ -42,11 +42,11 @@ internal class RoomLife {
         private set
 
     private var clock = 0f
-    private var quietSince = 0f
+    private var quiet = 0f
     private val woken = Channel<Unit>(Channel.CONFLATED)
 
     /** A phone left on a table must not draw the same room until its screen turns off. */
-    val asleep get() = clock - quietSince > QUIET_SECONDS
+    val asleep get() = quiet > QUIET_SECONDS
 
     fun poke() {
         if (time > 0f) { pokedAt = time; lastTouch = clock }
@@ -66,7 +66,7 @@ internal class RoomLife {
 
     /** Any touch on the screen. */
     fun wake() {
-        quietSince = clock
+        quiet = 0f
         woken.trySend(Unit)
     }
 
@@ -76,11 +76,20 @@ internal class RoomLife {
 
     /** Called for each frame. What moves on its own is slow, and drawing it 30 times per second spares the battery. An answer to a touch gets every frame. */
     fun advance(seconds: Float) {
-        clock += seconds
+        // Things move at most this far in one frame. After a pause, the room goes on from where it was.
+        val step = seconds.coerceIn(0f, 0.1f)
+        clock += step
+        // Resting counts real seconds, or a phone that draws slowly would go on for longer.
+        quiet += if (seconds > PAUSE_SECONDS) step else seconds
         if (clock - time >= 0.030f || clock - lastTouch < TOUCHED_SECONDS) time = clock
     }
 
-    internal companion object { const val QUIET_SECONDS = 30f }
+    internal companion object {
+        const val QUIET_SECONDS = 30f
+
+        /** No frame is this long: the app was in the background. */
+        const val PAUSE_SECONDS = 2f
+    }
 }
 
 @Composable
@@ -94,8 +103,7 @@ internal fun rememberRoomLife(): RoomLife {
         while (true) {
             if (life.asleep) { life.sleep(); before = 0L }
             withInfiniteAnimationFrameNanos { now ->
-                // After a pause, the room goes on from where it was.
-                if (before != 0L) life.advance(((now - before) / 1e9f).coerceIn(0f, 0.1f))
+                if (before != 0L) life.advance((now - before) / 1e9f)
                 before = now
             }
         }

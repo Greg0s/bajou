@@ -57,6 +57,20 @@ class RoomLifeTest {
         assertFalse(life.asleep)
     }
 
+    @Test fun aSlowPhoneRestsAfterTheSameTime() {
+        val life = RoomLife()
+        repeat(5 * 31) { life.advance(1 / 5f) }
+        assertTrue("five frames per second", life.asleep)
+    }
+
+    @Test fun comingBackAfterAPauseDoesNotFindAFrozenRoom() {
+        val life = RoomLife()
+        life.advance(1 / 60f)
+        life.advance(3_600f)
+        assertFalse(life.asleep)
+        assertTrue("it goes on from where it was", life.time < 1f)
+    }
+
     @Test fun aTouchedThingMovesThenComesBackToRest() {
         val life = RoomLife()
         life.advance(0.05f)

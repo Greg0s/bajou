@@ -49,7 +49,12 @@ import kotlin.math.sin
 internal class Layer(@DrawableRes val picture: Int, val x: Float, val y: Float)
 
 /** [corners] of the photo inside the frame, clockwise from the top left. */
-internal class FrameLayer(val layer: Layer, val corners: FloatArray)
+internal class FrameLayer(val layer: Layer, val corners: FloatArray) {
+    val photo = Rect(corners[0], corners[1], corners[2], corners[5])
+
+    /** Where a finger finds it. Any wider, it would overlap the next one. */
+    val reach = photo.inflate(20f)
+}
 
 /** How near each point of Bajou is, at the corners of a grid. Measured on the 3D model, so that its head turns as it would for real. */
 internal class Relief(val columns: Int, val rows: Int, text: String) {
@@ -127,15 +132,35 @@ internal class RoomView {
     fun panelTop(height: Float) = if (panelTop.isNaN()) height * 0.6f else panelTop
 }
 
+/** The person can change the frames: [empty] shows one more, free, and [marked] is the one being changed. [onTouch] gets null for anything else in the room. */
+class FrameChange(val empty: Boolean, val marked: Int?, val onTouch: (Int?) -> Unit)
+
+/** Where [frame] is on a screen of [width] by [height]. */
+internal fun RoomArt.frameOnScreen(frame: Int, width: Float, height: Float, view: RoomView): Rect {
+    val framing = frame(this, width, height, view.panelTop(height))
+    val reach = frames[frame].reach
+    val left = max(reach.left, curtainOver(frames[frame].layer)?.right ?: 0f)
+    return Rect(left * framing.scale + framing.x, reach.top * framing.scale + framing.y, reach.right * framing.scale + framing.x, reach.bottom * framing.scale + framing.y)
+}
+
 /** Everything in the room. Without [life], a still picture. */
 @Composable
-internal fun RoomScene(art: RoomArt, state: RoomState, wall: List<MediaItem>, view: RoomView, life: RoomLife?, opening: () -> Float, modifier: Modifier) {
+internal fun RoomScene(art: RoomArt, state: RoomState, wall: List<MediaItem>, frames: FrameChange?, view: RoomView, life: RoomLife?, opening: () -> Float, modifier: Modifier) {
     val resources = LocalResources.current
     val painter = remember(art, resources) { RoomPainter(art, resources) }
     val books = appearing(art.books, state.books)
     val boxes = appearing(art.boxes, state.boxes)
     val floor = appearing(art.photos, state.arrivals)
-    val hung = wall.take(art.frames.size).mapIndexed { i, item -> key(i) { Hung(art.frames[i], rememberPicture(item, 512), arrival(item)) } }
+    val hung = art.frames.mapIndexedNotNull { i, frame ->
+        key(i) {
+            val item = wall.getOrNull(i)
+            val shown = arrival(item)
+            val marked = animateFloatAsState(if (frames?.marked == i) 1f else 0f, Motion.out(), label = "marked")
+            if (item != null) Hung(frame, rememberPicture(item, 512), marked = marked::value, shown = shown)
+            else if (i == wall.size && frames?.empty == true) Hung(frame, null, empty = true, marked = marked::value, shown = shown)
+            else null
+        }
+    }
     val bajou = art.bajou(state.cheeks)
     Canvas(modifier) {
         val panelTop = view.panelTop(size.height)
@@ -154,15 +179,15 @@ internal fun RoomScene(art: RoomArt, state: RoomState, wall: List<MediaItem>, vi
     }
 }
 
-/** A photo in its frame. [shown] goes from 0 to 1 as it is hung. */
-internal class Hung(val frame: FrameLayer, val photo: Bitmap?, val shown: () -> Float)
+/** A photo in its frame, or an [empty] one that waits for a photo. [shown] goes from 0 to 1 as it is hung, [marked] as it is picked out. */
+internal class Hung(val frame: FrameLayer, val photo: Bitmap?, val empty: Boolean = false, val marked: () -> Float = { 0f }, val shown: () -> Float)
 
 /** Photos already there when the room opens do not move. */
 @Composable
-private fun arrival(item: MediaItem): () -> Float {
-    val first = remember { item.key }
-    val shown = remember(item.key) { Animatable(if (item.key == first) 1f else 0f) }
-    LaunchedEffect(item.key) { shown.animateTo(1f, spring(0.85f, Spring.StiffnessLow)) }
+private fun arrival(item: MediaItem?): () -> Float {
+    val first = remember { item?.key }
+    val shown = remember(item?.key) { Animatable(if (item?.key == first) 1f else 0f) }
+    LaunchedEffect(item?.key) { shown.animateTo(1f, spring(0.85f, Spring.StiffnessLow)) }
     return { shown.value }
 }
 
@@ -188,6 +213,8 @@ internal class RoomPainter(private val art: RoomArt, private val resources: Reso
     private val floorFrom = android.graphics.Rect(0, (art.height - 600).toInt(), art.width.toInt(), art.height.toInt())
     private val floorTo = android.graphics.RectF(0f, art.height - 600, art.width, art.height + MORE_FLOOR)
     private val photoPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply { blendMode = BlendMode.MODULATE }
+
+    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 6f; strokeCap = Paint.Cap.ROUND }
 
     private fun picture(id: Int) = RoomPictures.get(resources, id)
 
@@ -309,9 +336,25 @@ internal class RoomPainter(private val art: RoomArt, private val resources: Reso
         // It swings from its nail.
         canvas.rotate(turn, (hung.frame.corners[0] + hung.frame.corners[2]) / 2, hung.frame.corners[1] - 18)
         layer(canvas, hung.frame.layer)
+        mark(canvas, hung)
         hung.photo?.let { photo(canvas, it, hung.frame.corners) }
         canvas.restore()
         canvas.restore()
+    }
+
+    /** A plus on the paper of an empty frame, and a light line around the one that was touched. */
+    private fun mark(canvas: Canvas, hung: Hung) {
+        val photo = hung.frame.photo
+        if (hung.empty) {
+            line.color = Palette.InkSoft.toArgb()
+            canvas.drawLine(photo.center.x - 17, photo.center.y, photo.center.x + 17, photo.center.y, line)
+            canvas.drawLine(photo.center.x, photo.center.y - 17, photo.center.x, photo.center.y + 17, line)
+        }
+        val marked = hung.marked()
+        if (marked <= 0f) return
+        line.color = Palette.Lamp.copy(alpha = marked).toArgb()
+        val around = photo.inflate(22f)
+        canvas.drawRoundRect(around.left, around.top, around.right, around.bottom, 14f, 14f, line)
     }
 
     private fun photo(canvas: Canvas, photo: Bitmap, corners: FloatArray) {

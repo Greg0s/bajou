@@ -175,15 +175,15 @@ class SortViewModel(private val triage: Triage, wall: Wall, lot: LotId) : ViewMo
 @Composable
 fun SortScreen(
     lot: LotId, state: SortState, onDecide: (MediaItem, Verdict) -> Unit, onUndo: () -> Unit, onBack: () -> Unit, onReview: () -> Unit,
-    onWall: (keptIds: List<Long>) -> Unit, whileSorting: List<SortingExtra> = emptyList(), next: List<NextStep> = emptyList(),
+    whileSorting: List<SortingExtra> = emptyList(), next: List<NextStep> = emptyList(),
 ) = EveningTheme {
-    Scenes(state, key = { it is SortState.Finished }) { Step(lot, it, onDecide, onUndo, onBack, onReview, onWall, whileSorting, next) }
+    Scenes(state, key = { it is SortState.Finished }) { Step(lot, it, onDecide, onUndo, onBack, onReview, whileSorting, next) }
 }
 
 @Composable
 private fun Step(
     lot: LotId, state: SortState, onDecide: (MediaItem, Verdict) -> Unit, onUndo: () -> Unit, onBack: () -> Unit, onReview: () -> Unit,
-    onWall: (keptIds: List<Long>) -> Unit, whileSorting: List<SortingExtra>, next: List<NextStep>,
+    whileSorting: List<SortingExtra>, next: List<NextStep>,
 ) {
     if (state is SortState.Finished) {
         var changed by rememberSaveable { mutableStateOf(false) }
@@ -198,7 +198,7 @@ private fun Step(
                         Text(stringResource(R.string.sort_undo_last))
                     }
                 }
-                Finished(lot, state, haze, onBack, onReview, onWall, next)
+                Finished(lot, state, haze, onBack, onReview, next)
             }
         }
     } else BlurredRoom {
@@ -464,7 +464,7 @@ private fun PlayButton(item: MediaItem, modifier: Modifier) {
 
 @Composable
 private fun Finished(
-    lot: LotId, state: SortState.Finished, haze: HazeState, onBack: () -> Unit, onReview: () -> Unit, onWall: (List<Long>) -> Unit, next: List<NextStep>,
+    lot: LotId, state: SortState.Finished, haze: HazeState, onBack: () -> Unit, onReview: () -> Unit, next: List<NextStep>,
 ) = Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState(), reverseScrolling = true).padding(12.dp), Arrangement.Bottom) {
     Column(Modifier.fillMaxWidth().roomPanel(Glass.Evening, haze).padding(20.dp)) {
         Text(
@@ -483,10 +483,7 @@ private fun Finished(
         Spacer(Modifier.height(20.dp))
         // One filled button, then what else can be done as tiles, and the way out last, on its own.
         if (state.discarded > 0) MainButton(stringResource(R.string.sort_review), onClick = onReview)
-        if (state.kept > 0) {
-            val hang = NextStep(R.string.wall_hang, R.drawable.ic_photo, onWall)
-            StepTiles(next + hang, Modifier.padding(top = if (state.discarded > 0) 12.dp else 0.dp)) { it.open(state.keptIds) }
-        }
+        if (state.kept > 0 && next.isNotEmpty()) StepTiles(next, Modifier.padding(top = if (state.discarded > 0) 12.dp else 0.dp)) { it.open(state.keptIds) }
         if (state.discarded > 0) QuietButton(stringResource(R.string.done), Modifier.padding(top = 8.dp), onClick = onBack)
         else MainButton(stringResource(R.string.done), Modifier.padding(top = 12.dp), onClick = onBack)
     }

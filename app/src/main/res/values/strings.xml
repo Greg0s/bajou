@@ -97,10 +97,11 @@
     </plurals>
     <string name="review_trashed_size">%1$s à la corbeille</string>
 
-    <string name="wall_open">Photos du mur</string>
-    <string name="wall_hang">Accrocher une photo au mur</string>
-    <string name="wall_title">Ton mur</string>
-    <string name="wall_choose">Choisis des photos pour ton mur</string>
-    <string name="wall_help">Trois cadres au plus. Une photo de plus remplace la plus ancienne.</string>
-    <string name="wall_empty">Garde d’abord quelques photos en triant.</string>
+    <string name="frame_change">Changer</string>
+    <string name="frame_change_title">Changer cette photo</string>
+    <string name="frame_hang_title">Accrocher une photo</string>
+    <string name="frame_take_down">Décrocher</string>
+    <string name="frame_empty">Cadre vide</string>
+    <string name="frame_holds">%1$s, au mur</string>
+    <string name="close">Fermer</string>
 </resources>

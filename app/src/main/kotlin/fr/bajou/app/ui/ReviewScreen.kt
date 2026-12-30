@@ -56,7 +56,7 @@ import kotlinx.coroutines.launch
 /** [rows] keeps the files the person takes back, so that a wrong tap can be undone. */
 data class ReviewState(
     val rows: List<Row>, val trashed: Int, val trashedBytes: Long,
-    val room: RoomState, val wall: List<MediaItem> = emptyList(), val canHang: Boolean = false,
+    val room: RoomState, val wall: List<MediaItem> = emptyList(),
 ) {
     data class Row(val item: MediaItem, val discard: Boolean)
 
@@ -72,9 +72,9 @@ class ReviewViewModel(private val triage: Triage, wall: Wall) : ViewModel() {
     private var requested = emptyList<MediaItem>()
 
     /** Null until the library has been read. A file that left has no verdict any more, and disappears. */
-    val state = combine(triage.overview, shown, trashed, wall.photos, wall.choices(emptySet())) { overview, shown, trashed, photos, choices ->
+    val state = combine(triage.overview, shown, trashed, wall.photos) { overview, shown, trashed, photos ->
         val rows = shown?.mapNotNull { item -> overview.verdicts[item.key]?.let { ReviewState.Row(item, it == Verdict.Discard) } }
-        rows?.let { ReviewState(it, trashed.size, trashed.sumOf(MediaItem::sizeBytes), overview.room, photos, choices.isNotEmpty()) }
+        rows?.let { ReviewState(it, trashed.size, trashed.sumOf(MediaItem::sizeBytes), overview.room, photos) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     init {
@@ -99,8 +99,8 @@ class ReviewViewModel(private val triage: Triage, wall: Wall) : ViewModel() {
 }
 
 @Composable
-fun ReviewScreen(state: ReviewState?, onToggle: (ReviewState.Row) -> Unit, onBack: () -> Unit, onConfirm: () -> Unit, onWall: () -> Unit) =
-    Scenes(state, key = { it?.done == true }) { if (it != null && it.done) Done(it, onBack, onWall) else Checking(it, onToggle, onBack, onConfirm) }
+fun ReviewScreen(state: ReviewState?, onToggle: (ReviewState.Row) -> Unit, onBack: () -> Unit, onConfirm: () -> Unit) =
+    Scenes(state, key = { it?.done == true }) { if (it != null && it.done) Done(it, onBack) else Checking(it, onToggle, onBack, onConfirm) }
 
 @Composable
 private fun Checking(state: ReviewState?, onToggle: (ReviewState.Row) -> Unit, onBack: () -> Unit, onConfirm: () -> Unit) {
@@ -145,7 +145,7 @@ private fun Tile(row: ReviewState.Row, modifier: Modifier, onToggle: () -> Unit)
 
 /** What was thrown away has left the room. The place itself comes back once the trash is emptied, and the text says so. */
 @Composable
-private fun Done(state: ReviewState, onBack: () -> Unit, onWall: () -> Unit) = EveningTheme {
+private fun Done(state: ReviewState, onBack: () -> Unit) = EveningTheme {
     RoomBackground(state.room, state.wall) { haze ->
         Celebrate(state.trashed > 0)
         Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState(), reverseScrolling = true).padding(12.dp), Arrangement.Bottom) {
@@ -163,7 +163,6 @@ private fun Done(state: ReviewState, onBack: () -> Unit, onWall: () -> Unit) = E
                 )
                 Spacer(Modifier.height(24.dp))
                 MainButton(stringResource(R.string.done), onClick = onBack)
-                if (state.canHang) QuietButton(stringResource(R.string.wall_hang), onClick = onWall)
             }
         }
     }

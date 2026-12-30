@@ -15,9 +15,13 @@ import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.res.imageResource
+import fr.bajou.app.R
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.min
@@ -30,8 +34,8 @@ private val cool = listOf(Color(0xFFB9A8E8), Palette.Rug, Color(0xFF8C93E0))
 
 /** Rare on purpose: the app is there to calm down. An ordinary button, a tick or a sorted photo throws nothing. */
 enum class Burst(internal val pieces: Int, internal val seconds: Float, internal val colors: List<Color>) {
-    /** When Bajou is petted. */
-    Hearts(3, 1.4f, listOf(Color(0xFFFF8FA3), Color(0xFFFFB3A7), Palette.Paper)),
+    /** When Bajou is petted. They are pictures, in the same soft matter as the room: see [hearts]. */
+    Hearts(3, 2.4f, listOf(Color.Unspecified)),
 
     /** Only for a big success, see [Celebrate]. */
     Party(32, 4.5f, warm + cool),
@@ -59,10 +63,19 @@ internal fun spark(burst: Burst, seed: Int, i: Int, time: Float, width: Float): 
         val appears = (fallen / 0.4f).coerceIn(0f, 1f)
         return Spark(x, y, 6 + 4 * dice.nextFloat(), spin + 50 * fallen, cos(fallen * (1.4f + 1.2f * dice.nextFloat()) + spin), 0.9f * min(appears, fade), color, Shape.Paper)
     }
-    val out = Motion.Out.transform(progress)
-    val x = (i - (burst.pieces - 1) / 2f) * 22 + 6 * sin(time * 4 + spin)
-    val size = (9 + 4 * dice.nextFloat()) * min(1f, progress * 8)
-    return Spark(x, -60 * (0.7f + 0.3f * dice.nextFloat()) * out, size, 12 * sin(time * 3 + spin), 1f, fade, color, Shape.Heart)
+    // A large heart, then two small ones on its sides. Each swells, floats up like a bubble, turns a little and melts away.
+    val late = 0.16f * i
+    val age = (time - late).coerceAtLeast(0f)
+    val life = (age / (burst.seconds - late)).coerceIn(0f, 1f)
+    val side = if (i == 0) 0f else if ((i + seed) % 2 == 0) 1f else -1f
+    val swelling = landing((age / 0.5f).coerceIn(0f, 1f))
+    val leaving = ((life - 0.6f) / 0.4f).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
+    val size = (if (i == 0) 15f else 8.5f + 2 * dice.nextFloat()) * (0.3f + 0.7f * swelling) * (1 - 0.15f * leaving)
+    val rise = (if (i == 0) 92 else 62 + 8 * i) * (1 - (1 - life) * (1 - life))
+    val sway = sin(age * 2.1f + spin)
+    val x = side * (17 + 13 * life) + 7 * life * sway
+    val appears = (age / 0.2f).coerceIn(0f, 1f)
+    return Spark(x, -8 - rise, size, side * 10 + 7 * sway, cos(0.5f * sin(age * 1.7f + spin)), appears * (1 - leaving), color, Shape.Heart)
 }
 
 /** Lets any part of a page throw sparks over everything, without being cut by its own edges. Without a [SparkLayer], nothing happens. */
@@ -93,15 +106,20 @@ internal fun SparkLayer(sparks: Sparks, modifier: Modifier) {
             sparks.now = now
         }
     }
+    val hearts = hearts()
     if (flying) Canvas(modifier) {
         for (live in sparks.live) {
             val time = if (live.since == 0L) 0f else ((sparks.now - live.since) / 1e9f).coerceAtLeast(0f)
-            for (i in 0 until live.burst.pieces) draw(live.at, spark(live.burst, live.seed, i, time, size.width / density))
+            for (i in 0 until live.burst.pieces) draw(live.at, spark(live.burst, live.seed, i, time, size.width / density), hearts[i % hearts.size])
         }
     }
 }
 
-private fun DrawScope.draw(at: Offset, spark: Spark) {
+/** Coral and blush. Written by `heartP.py`, kept with the sources of the room. */
+@Composable
+private fun hearts() = listOf(ImageBitmap.imageResource(R.drawable.heart_coral), ImageBitmap.imageResource(R.drawable.heart_blush))
+
+private fun DrawScope.draw(at: Offset, spark: Spark, heart: ImageBitmap) {
     if (abs(spark.flat) < 0.02f) return
     val dp = density
     withTransform({
@@ -109,15 +127,13 @@ private fun DrawScope.draw(at: Offset, spark: Spark) {
         rotate(spark.angle, Offset.Zero)
         scale(spark.size * dp * spark.flat, spark.size * dp, Offset.Zero)
     }) {
-        drawPath(when (spark.shape) { Shape.Heart -> heart; Shape.Paper -> paper }, spark.color, spark.alpha)
+        when (spark.shape) {
+            Shape.Heart -> scale(HEART / heart.width, HEART / heart.height, Offset.Zero) { drawImage(heart, Offset(-heart.width / 2f, -heart.height / 2f), spark.alpha) }
+            Shape.Paper -> drawPath(paper, spark.color, spark.alpha)
+        }
     }
 }
 
-// Both about two units wide, around zero.
+// Both are drawn about two units wide, around zero. A heart's picture is wider: it has some room around the heart.
+private const val HEART = 2.5f
 private val paper = Path().apply { addRoundRect(RoundRect(-0.55f, -0.8f, 0.55f, 0.8f, 0.2f, 0.2f)) }
-private val heart = Path().apply {
-    moveTo(0f, 0.9f)
-    cubicTo(-1.5f, -0.2f, -0.8f, -1.2f, 0f, -0.45f)
-    cubicTo(0.8f, -1.2f, 1.5f, -0.2f, 0f, 0.9f)
-    close()
-}

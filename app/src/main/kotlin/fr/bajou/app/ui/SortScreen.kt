@@ -19,7 +19,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,7 +43,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -169,10 +167,19 @@ fun SortScreen(
     lot: LotId, state: SortState, onDecide: (MediaItem, Verdict) -> Unit, onUndo: () -> Unit, onBack: () -> Unit, onReview: () -> Unit,
     onWall: (keptIds: List<Long>) -> Unit, whileSorting: List<SortingExtra> = emptyList(), next: List<NextStep> = emptyList(),
 ) = EveningTheme {
+    Scenes(state, key = { it is SortState.Finished }) { Step(lot, it, onDecide, onUndo, onBack, onReview, onWall, whileSorting, next) }
+}
+
+@Composable
+private fun Step(
+    lot: LotId, state: SortState, onDecide: (MediaItem, Verdict) -> Unit, onUndo: () -> Unit, onBack: () -> Unit, onReview: () -> Unit,
+    onWall: (keptIds: List<Long>) -> Unit, whileSorting: List<SortingExtra>, next: List<NextStep>,
+) {
     if (state is SortState.Finished) {
         var changed by rememberSaveable { mutableStateOf(false) }
         LaunchedEffect(Unit) { changed = true }
         RoomBackground(if (changed) state.after else state.before, state.wall) { haze ->
+            Celebrate(state.kept + state.discarded > 0)
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                 Header(lot, onBack)
                 Finished(lot, state, haze, onUndo, onBack, onReview, onWall, next)
@@ -197,44 +204,53 @@ private fun Sorting(state: SortState.Sorting, onDecide: (MediaItem, Verdict) -> 
     val item = state.item
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
+    val sparks = LocalSparks.current
+    val keep = remember { SparkPoint() }
+    val discard = remember { SparkPoint() }
+    // Only grows, so that undoing does not celebrate.
+    var decided by remember { mutableIntStateOf(0) }
+    var kept by remember { mutableIntStateOf(0) }
     val card = remember(item.key) {
         SwipeState(scope) {
+            decided++
+            if (it == Verdict.Keep) kept++
+            sparks.burst(if (it == Verdict.Keep) Burst.Keep else Burst.Discard, if (it == Verdict.Keep) keep else discard)
             haptics.performHapticFeedback(if (it == Verdict.Keep) HapticFeedbackType.Confirm else HapticFeedbackType.Reject)
             onDecide(item, it)
         }
     }
     state.next?.let { rememberPicture(it, CARD_SIDE) }
-    Progress(state)
+    Progress(state, decided)
     Box(Modifier.weight(1f).fillMaxWidth().padding(24.dp, 20.dp)) {
         key(item.key) { SwipeCard(item, last = state.position == state.total, card, Modifier.fillMaxSize()) }
     }
     for (extra in extras) extra(item) { card.leave(Verdict.Keep) }
     Row(Modifier.fillMaxWidth().padding(16.dp, 4.dp, 16.dp, 12.dp), Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
-        RoundButton(R.drawable.ic_close, R.string.discard, 72.dp, Palette.Rug, Palette.Ink) { card.leave(Verdict.Discard) }
-        RoundButton(R.drawable.ic_undo, R.string.undo, 52.dp, Glass.Evening.pane, Color.White, state.canUndo, onUndo)
-        RoundButton(R.drawable.ic_check, R.string.keep, 72.dp, Palette.Honey, Palette.Ink) { card.leave(Verdict.Keep) }
+        RoundButton(R.drawable.ic_close, R.string.discard, 72.dp, Palette.Rug, Palette.Ink, discard, decided - kept) { card.leave(Verdict.Discard) }
+        RoundButton(R.drawable.ic_undo, R.string.undo, 52.dp, Glass.Evening.pane, Color.White, enabled = state.canUndo, onClick = onUndo)
+        RoundButton(R.drawable.ic_check, R.string.keep, 72.dp, Palette.Honey, Palette.Ink, keep, kept) { card.leave(Verdict.Keep) }
     }
 }
 
 /** The word stays under the icon: nobody should have to guess what a cross does to a photo. */
 @Composable
 private fun RoundButton(
-    @DrawableRes icon: Int, @StringRes label: Int, size: Dp, color: Color, tint: Color, enabled: Boolean = true, onClick: () -> Unit,
+    @DrawableRes icon: Int, @StringRes label: Int, size: Dp, color: Color, tint: Color, point: SparkPoint? = null, joy: Int = 0, enabled: Boolean = true,
+    onClick: () -> Unit,
 ) {
-    val touch = remember { MutableInteractionSource() }
     Column(
-        Modifier.widthIn(min = 84.dp).clip(RoundedCornerShape(20.dp)).clickable(touch, ripple(), enabled, role = Role.Button, onClick = onClick)
+        Modifier.widthIn(min = 84.dp).hops(joy).springy(enabled, 0.88f).clip(RoundedCornerShape(20.dp)).clickable(enabled, role = Role.Button, onClick = onClick)
             .padding(4.dp).alpha(if (enabled) 1f else 0.45f),
         Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.size(size).givesWay(touch, 0.92f).background(color, CircleShape), Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(28.dp), tint = tint) }
+        Box(Modifier.size(size).then(if (point != null) Modifier.sparksFrom(point) else Modifier).background(color, CircleShape), Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(28.dp), tint = tint) }
         Text(stringResource(label), style = MaterialTheme.typography.labelMedium)
     }
 }
 
 /** Keeping and discarding empty the hamster's cheeks just the same: the app never pushes to discard. */
 @Composable
-private fun Progress(state: SortState.Sorting) {
+private fun Progress(state: SortState.Sorting, decided: Int) {
     val done = (state.position - 1f) / state.total
     val shown by animateFloatAsState(done, tween(250), label = "progress")
     Row(
@@ -246,9 +262,9 @@ private fun Progress(state: SortState.Sorting) {
             done < 0.8f -> R.drawable.hamster_half
             else -> R.drawable.hamster_slim
         }
-        Crossfade(bajou, animationSpec = tween(250), label = "cheeks") { Image(painterResource(it), null, Modifier.size(56.dp)) }
+        Crossfade(bajou, animationSpec = tween(250), label = "cheeks") { Image(painterResource(it), null, Modifier.size(56.dp).hops(decided)) }
         Column(Modifier.weight(1f), Arrangement.spacedBy(8.dp)) {
-            Text(plural(R.plurals.sort_left, state.total - state.position + 1), color = Palette.Ink, style = MaterialTheme.typography.titleMedium)
+            RollingText(plural(R.plurals.sort_left, state.total - state.position + 1), MaterialTheme.typography.titleMedium, color = Palette.Ink)
             ProgressBar(shown, Glass.Day, Modifier.fillMaxWidth())
         }
     }

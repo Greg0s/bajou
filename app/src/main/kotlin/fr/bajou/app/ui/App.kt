@@ -82,7 +82,8 @@ fun Navigation(services: Services, partialAccess: Boolean, onChangeAccess: () ->
     val rooms = remember { mutableIntStateOf(0) }
     SystemBarIcons(light = isSystemInDarkTheme() || rooms.intValue > 0)
     UnlockForNights(services)
-    CompositionLocalProvider(LocalMediaImages provides services.images, LocalRoomsOnScreen provides rooms) {
+    val sparks = remember { Sparks() }
+    CompositionLocalProvider(LocalMediaImages provides services.images, LocalRoomsOnScreen provides rooms, LocalSparks provides sparks) {
         NavDisplay(
             backStack = stack,
             // Seen through a page that is being covered.
@@ -140,6 +141,7 @@ fun Navigation(services: Services, partialAccess: Boolean, onChangeAccess: () ->
                 for (feature in features) feature.screens(this, navigator)
             },
         )
+        SparkLayer(sparks, Modifier.fillMaxSize())
     }
 }
 

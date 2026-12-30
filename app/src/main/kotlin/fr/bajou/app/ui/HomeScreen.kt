@@ -2,13 +2,8 @@ package fr.bajou.app.ui
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -82,7 +77,7 @@ fun HomeScreen(
     onSort: (LotId) -> Unit, onLots: () -> Unit, onReview: () -> Unit, onWall: () -> Unit, onChangeAccess: () -> Unit,
 ) {
     // The room comes into focus once the photos are known.
-    AnimatedContent(state, transitionSpec = { fadeIn(tween(500)) togetherWith fadeOut(tween(500)) }, contentKey = { it == null }, label = "home") {
+    Scenes(state, key = { it == null }) {
         if (it == null) BlurredRoom { Loading() } else Home(it, partialAccess, features, onSort, onLots, onReview, onWall, onChangeAccess)
     }
 }
@@ -109,7 +104,7 @@ private fun Home(
                             Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.displaySmall,
                         )
                         if (state.wall.isNotEmpty() || overview.verdicts.values.any { it == Verdict.Keep }) FilledIconButton(
-                            onWall, Modifier.size(48.dp),
+                            onWall, Modifier.size(48.dp).springy(to = 0.88f),
                             colors = IconButtonDefaults.filledIconButtonColors(containerColor = Glass.Evening.pane, contentColor = Color.White),
                         ) { Icon(painterResource(R.drawable.ic_photo), stringResource(R.string.wall_open)) }
                     }
@@ -204,7 +199,7 @@ fun ProgressBar(progress: Float, glass: Glass, modifier: Modifier = Modifier) {
 private fun PartialAccess(onChange: () -> Unit) = Column(Modifier.padding(horizontal = 8.dp)) {
     Text(stringResource(R.string.home_partial), style = MaterialTheme.typography.bodyMedium)
     TextButton(
-        onChange, Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(0.dp),
+        onChange, Modifier.heightIn(min = 48.dp).springy(), contentPadding = PaddingValues(0.dp),
         colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
     ) { Text(stringResource(R.string.home_partial_action)) }
 }
@@ -225,6 +220,6 @@ private fun Actions(overview: Overview, onSort: (LotId) -> Unit, onReview: () ->
     // One filled button per screen: checking becomes the main action once everything is sorted.
     if (next == null) MainButton(review, onClick = onReview)
     else TextButton(
-        onReview, Modifier.fillMaxWidth().heightIn(min = 48.dp), colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
+        onReview, Modifier.fillMaxWidth().heightIn(min = 48.dp).springy(), colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
     ) { Text(review) }
 }

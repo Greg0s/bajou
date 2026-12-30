@@ -1,15 +1,19 @@
 package fr.bajou.app
 
 import fr.bajou.app.ui.Face
-import fr.bajou.app.ui.Hold
 import fr.bajou.app.ui.POKED_SECONDS
 import fr.bajou.app.ui.RoomLife
+import fr.bajou.app.ui.Spot
+import fr.bajou.app.ui.TOUCHED_SECONDS
 import fr.bajou.app.ui.dayRoom
 import fr.bajou.app.ui.eveningRoom
 import fr.bajou.app.ui.frame
+import fr.bajou.app.ui.jump
 import fr.bajou.app.ui.landing
 import fr.bajou.app.ui.pose
 import fr.bajou.app.ui.stillPose
+import fr.bajou.app.ui.sway
+import fr.bajou.app.ui.wave
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -44,24 +48,29 @@ class RoomLifeTest {
         assertEquals(Float.NEGATIVE_INFINITY, life.pokedAt)
     }
 
-    @Test fun anyWayOfHoldingThePhoneBecomesTheStraightOne() {
-        val hold = Hold()
-        hold.read(0f, 9.8f)
-        hold.read(2f, 6f)
-        repeat(30) { hold.advance(1 / 60f) }
-        assertTrue("tilts at once: ${hold.x}", hold.x > 0.35f && hold.y < -0.6f)
-        repeat(60 * 20) { hold.advance(1 / 60f) }
-        assertEquals(0f, hold.x, 0.01f)
-        assertEquals(0f, hold.y, 0.01f)
+    @Test fun aPhoneLeftAloneStopsDrawingUntilItIsTouched() {
+        val life = RoomLife()
+        repeat(60 * 31) { life.advance(1 / 60f) }
+        assertTrue(life.asleep)
+        life.wake()
+        assertFalse(life.asleep)
     }
 
-    @Test fun aPhoneLeftOnATableStopsDrawing() {
+    @Test fun aTouchedThingMovesThenComesBackToRest() {
         val life = RoomLife()
-        life.held(0f, 9.8f)
-        repeat(60 * 31) { life.held(0.02f * (it % 2), 9.8f); life.advance(1 / 60f) }
-        assertTrue(life.asleep)
-        life.held(1.5f, 9f)
-        assertFalse(life.asleep)
+        life.advance(0.05f)
+        assertTrue("nothing was touched", life.since(Spot.Lamp) < 0)
+        life.touch(Spot.Lamp, 1_177f)
+        repeat(30) { life.advance(1 / 60f) }
+        assertEquals("an answer gets every frame", 0.5f, life.since(Spot.Lamp), 0.001f)
+        assertTrue(life.since(Spot.Plant) < 0)
+        repeat(60 * 2) { life.advance(1 / 60f) }
+        assertTrue(life.since(Spot.Lamp) < 0)
+        for (at in listOf(-1f, 0f, TOUCHED_SECONDS + 0.1f)) {
+            assertEquals(0f, sway(at, 10f, 2f), 0f)
+            assertEquals(0f, jump(at), 0f)
+        }
+        assertTrue("the wave reaches the next book later", wave(0.1f, 0) > wave(0.1f, 2))
     }
 
     @Test fun theWholeRoomShowsFromWallToWall() {

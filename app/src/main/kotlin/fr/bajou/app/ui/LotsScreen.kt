@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,8 +30,9 @@ fun LotsScreen(overview: Overview?, onSort: (LotId) -> Unit, onReview: () -> Uni
             ScreenHeader(stringResource(R.string.lots_title), onBack)
             if (overview == null) Loading()
             else {
+                val opening = rememberOpening()
                 LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(16.dp, 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(overview.lots, key = { it.id.code }) { LotRow(it, Modifier.animateItem()) { onSort(it.id) } }
+                    itemsIndexed(overview.lots, key = { _, lot -> lot.id.code }) { i, lot -> LotRow(lot, Modifier.animateItem().rises(opening, i.coerceAtMost(6))) { onSort(lot.id) } }
                     item {
                         Column(Modifier.padding(8.dp, 12.dp)) {
                             if (overview.lots.isEmpty()) Text(stringResource(R.string.home_all_sorted), style = MaterialTheme.typography.bodyLarge)

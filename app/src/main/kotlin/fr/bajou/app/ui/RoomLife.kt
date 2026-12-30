@@ -1,10 +1,6 @@
 package fr.bajou.app.ui
 
 import android.content.Context
-import android.hardware.Sensor
-import android.hardware.SensorEvent
-import android.hardware.SensorEventListener
-import android.hardware.SensorManager
 import android.os.PowerManager
 import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.runtime.Composable
@@ -16,9 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.sin
@@ -26,7 +20,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 
 /**
- * What moves on its own in the room: a clock, and how the phone is held. Only drawing reads it, so nothing is composed again.
+ * What moves on its own in the room: a clock. Only drawing reads it, so nothing is composed again.
  * It stays at zero when the person turned animations off or saves the battery, and in tests: the room is then a still picture.
  */
 @Stable
@@ -35,17 +29,18 @@ internal class RoomLife {
     var time by mutableFloatStateOf(0f)
         private set
 
-    /** From -1 to 1. */
-    var tiltX by mutableFloatStateOf(0f)
-        private set
-    var tiltY by mutableFloatStateOf(0f)
-        private set
-
     /** When Bajou was last touched. */
     var pokedAt by mutableFloatStateOf(Float.NEGATIVE_INFINITY)
         private set
 
-    private val hold = Hold()
+    /** What was touched, and when. */
+    private val touches = HashMap<Any, Float>()
+    private var lastTouch = Float.NEGATIVE_INFINITY
+
+    /** Where the last touch was, across the room. */
+    var touchX = 0f
+        private set
+
     private var clock = 0f
     private var quietSince = 0f
     private val woken = Channel<Unit>(Channel.CONFLATED)
@@ -54,13 +49,23 @@ internal class RoomLife {
     val asleep get() = clock - quietSince > QUIET_SECONDS
 
     fun poke() {
-        if (time > 0f) pokedAt = time
+        if (time > 0f) { pokedAt = time; lastTouch = clock }
         wake()
     }
 
-    fun held(x: Float, y: Float) { if (hold.read(x, y)) wake() }
+    fun touch(target: Any, x: Float) {
+        wake()
+        if (time <= 0f) return
+        touches[target] = clock
+        lastTouch = clock
+        touchX = x
+    }
 
-    private fun wake() {
+    /** Seconds since [target] was touched, or a negative number. */
+    fun since(target: Any): Float = touches[target]?.let { time - it }?.takeIf { it <= TOUCHED_SECONDS } ?: -1f
+
+    /** Any touch on the screen. */
+    fun wake() {
         quietSince = clock
         woken.trySend(Unit)
     }
@@ -69,72 +74,19 @@ internal class RoomLife {
         while (asleep) woken.receive()
     }
 
-    /** Called for each frame. Slow movements are drawn 30 times per second, which spares the battery; the relief follows the hand at full speed. */
+    /** Called for each frame. What moves on its own is slow, and drawing it 30 times per second spares the battery. An answer to a touch gets every frame. */
     fun advance(seconds: Float) {
         clock += seconds
-        hold.advance(seconds)
-        // Without any movement of the hand, a slow sway keeps showing that the room has depth.
-        val x = (hold.x + 0.22f * sin(clock * 0.45f)).coerceIn(-1f, 1f)
-        val y = (hold.y + 0.15f * sin(clock * 0.31f + 1)).coerceIn(-1f, 1f)
-        if (clock - time < 0.030f && abs(x - tiltX) + abs(y - tiltY) < 0.004f) return
-        time = clock
-        tiltX = x
-        tiltY = y
+        if (clock - time >= 0.030f || clock - lastTouch < TOUCHED_SECONDS) time = clock
     }
 
     internal companion object { const val QUIET_SECONDS = 30f }
-}
-
-/** Turns gravity into a tilt. However the phone is held, that position soon becomes the straight one. */
-internal class Hold {
-    var x = 0f
-        private set
-    var y = 0f
-        private set
-    private var now: Pair<Float, Float>? = null
-    private var restX = 0f
-    private var restY = 0f
-
-    private var lastX = 0f
-    private var lastY = 0f
-
-    /** [gravityX] and [gravityY] in m/s², as Android gives them. Returns whether the phone really moved: a still one trembles a little. */
-    fun read(gravityX: Float, gravityY: Float): Boolean {
-        if (now == null) { restX = gravityX; restY = gravityY }
-        now = gravityX to gravityY
-        if (abs(gravityX - lastX) + abs(gravityY - lastY) < 0.25f) return false
-        lastX = gravityX
-        lastY = gravityY
-        return true
-    }
-
-    fun advance(seconds: Float) {
-        val (gx, gy) = now ?: return
-        val slow = 1 - exp(-seconds / 2.5f)
-        restX += (gx - restX) * slow
-        restY += (gy - restY) * slow
-        val quick = 1 - exp(-seconds / 0.12f)
-        x += (((gx - restX) / FULL_TILT).coerceIn(-1f, 1f) - x) * quick
-        y += (((gy - restY) / FULL_TILT).coerceIn(-1f, 1f) - y) * quick
-    }
-
-    private companion object { const val FULL_TILT = 3f }
 }
 
 @Composable
 internal fun rememberRoomLife(): RoomLife {
     val life = remember { RoomLife() }
     val context = LocalContext.current
-    LifecycleResumeEffect(life) {
-        val sensors = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-        val gravity = sensors.getDefaultSensor(Sensor.TYPE_GRAVITY)
-        val listener = object : SensorEventListener {
-            override fun onSensorChanged(event: SensorEvent) = life.held(event.values[0], event.values[1])
-            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
-        }
-        if (gravity != null) sensors.registerListener(listener, gravity, SensorManager.SENSOR_DELAY_GAME)
-        onPauseOrDispose { sensors.unregisterListener(listener) }
-    }
     LaunchedEffect(life) {
         val power = context.getSystemService(Context.POWER_SERVICE) as PowerManager
         if (power.isPowerSaveMode || currentCoroutineContext()[MotionDurationScale]?.scaleFactor == 0f) return@LaunchedEffect

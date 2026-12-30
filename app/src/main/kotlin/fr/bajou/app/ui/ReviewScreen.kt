@@ -99,8 +99,11 @@ class ReviewViewModel(private val triage: Triage, wall: Wall) : ViewModel() {
 }
 
 @Composable
-fun ReviewScreen(state: ReviewState?, onToggle: (ReviewState.Row) -> Unit, onBack: () -> Unit, onConfirm: () -> Unit, onWall: () -> Unit) {
-    if (state != null && state.done) return Done(state, onBack, onWall)
+fun ReviewScreen(state: ReviewState?, onToggle: (ReviewState.Row) -> Unit, onBack: () -> Unit, onConfirm: () -> Unit, onWall: () -> Unit) =
+    Scenes(state, key = { it?.done == true }) { if (it != null && it.done) Done(it, onBack, onWall) else Checking(it, onToggle, onBack, onConfirm) }
+
+@Composable
+private fun Checking(state: ReviewState?, onToggle: (ReviewState.Row) -> Unit, onBack: () -> Unit, onConfirm: () -> Unit) {
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         ScreenHeader(stringResource(R.string.review_title), onBack)
         when {
@@ -126,7 +129,7 @@ private fun Tile(row: ReviewState.Row, modifier: Modifier, onToggle: () -> Unit)
     val strength by animateFloatAsState(if (row.discard) 1f else 0.4f, Motion.out(), label = "verdict")
     val label = stringResource(if (row.discard) R.string.discard else R.string.keep)
     Box(
-        modifier.aspectRatio(1f).clip(RoundedCornerShape(12.dp))
+        modifier.aspectRatio(1f).springy(to = 0.92f).clip(RoundedCornerShape(12.dp))
             .toggleable(row.discard, role = Role.Checkbox) { onToggle() }.semantics { stateDescription = label },
     ) {
         MediaPicture(
@@ -144,6 +147,7 @@ private fun Tile(row: ReviewState.Row, modifier: Modifier, onToggle: () -> Unit)
 @Composable
 private fun Done(state: ReviewState, onBack: () -> Unit, onWall: () -> Unit) = EveningTheme {
     RoomBackground(state.room, state.wall) { haze ->
+        Celebrate(state.trashed > 0)
         Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState(), reverseScrolling = true).padding(12.dp), Arrangement.Bottom) {
             Column(Modifier.fillMaxWidth().roomPanel(Glass.Evening, haze).padding(20.dp)) {
                 if (state.trashed > 0) {

@@ -44,6 +44,7 @@ import fr.bajou.app.R
 import fr.bajou.app.ui.Glass
 import fr.bajou.app.ui.formatCount
 import fr.bajou.app.ui.plural
+import fr.bajou.app.ui.springy
 import fr.bajou.core.folders.Filing
 import fr.bajou.core.folders.Folder
 import fr.bajou.core.folders.folderName
@@ -154,7 +155,7 @@ fun FolderChips(folders: List<Folder>, onChoose: (String) -> Unit, onCreate: (St
 
 @Composable
 private fun Chip(label: String, description: String?, onClick: () -> Unit) =
-    Surface(onClick, color = Glass.Day.pane, contentColor = Glass.Day.text, shape = CircleShape) {
+    Surface(onClick, Modifier.springy(), color = Glass.Day.pane, contentColor = Glass.Day.text, shape = CircleShape) {
         Row(Modifier.heightIn(min = 48.dp).padding(12.dp, 0.dp, 16.dp, 0.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Icon(painterResource(R.drawable.ic_folder), null, Modifier.size(22.dp))
             Text(

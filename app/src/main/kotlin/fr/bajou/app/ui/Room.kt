@@ -22,11 +22,13 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -62,8 +64,8 @@ private fun CountRoom() {
 private val LocalRoomView = staticCompositionLocalOf { RoomView() }
 
 /**
- * The room fills the screen and shows [state], whole, above the panel marked with [roomPanel]. It lives: it has depth when the phone
- * tilts, Bajou breathes, blinks and answers a touch. A change is animated piece by piece: a book lands on the shelf, a box goes.
+ * The room fills the screen and shows [state], whole, above the panel marked with [roomPanel]. It lives: Bajou
+ * breathes, blinks, and everything answers a touch. A change is animated piece by piece: a book lands on the shelf, a box goes.
  * It repeats what the text says, so screen readers skip it.
  */
 @Composable
@@ -81,29 +83,34 @@ fun RoomBackground(state: RoomState, wall: List<MediaItem>, opening: () -> Float
         if (showsDay) RoomScene(dayRoom, state, wall, view, life, opening, Modifier.fillMaxSize())
         if (showsEvening) RoomScene(eveningRoom, state, wall, view, life, opening, Modifier.fillMaxSize().graphicsLayer { alpha = light.value })
     }
-    Box(Modifier.fillMaxSize().background(Palette.Wall).pokesBajou(if (state.lit) eveningRoom else dayRoom, state, view, life)) {
+    Box(Modifier.fillMaxSize().background(Palette.Wall).answersTouch(if (state.lit) eveningRoom else dayRoom, state, wall.size, view, life)) {
         CountRoom()
         // The glass blurs a still copy, hidden by the living room: blurring again for each frame would drain the battery.
         Box(Modifier.fillMaxSize().hazeSource(haze)) { Scene(null) }
         Scene(life)
         // Keeps the title readable, whatever part of the wall is behind it.
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x8C231C47), 0.2f to Color.Transparent)))
-        CompositionLocalProvider(LocalContentColor provides Color.White, LocalRoomView provides view) { content(haze) }
+        CompositionLocalProvider(LocalContentColor provides Color.White, LocalRoomView provides view, LocalPoke provides life::poke) { content(haze) }
     }
 }
 
-/** A finger on Bajou, where no button is. */
+/** Everything in the room answers a finger, where no button is. */
 @Composable
-private fun Modifier.pokesBajou(art: RoomArt, state: RoomState, view: RoomView, life: RoomLife): Modifier {
+private fun Modifier.answersTouch(art: RoomArt, state: RoomState, photos: Int, view: RoomView, life: RoomLife): Modifier {
     val resources = LocalResources.current
     val haptics = LocalHapticFeedback.current
-    return pointerInput(art, state.cheeks) {
+    val sparks = LocalSparks.current
+    return pointerInput(life) {
+        awaitPointerEventScope { while (true) { awaitPointerEvent(PointerEventPass.Initial); life.wake() } }
+    }.pointerInput(art, state, photos) {
         detectTapGestures { finger ->
-            val height = size.height.toFloat()
-            val bajou = art.bajou(state.cheeks)
-            val bounds = bajou.bounds(frame(art, size.width.toFloat(), height, view.panelTop(height)), RoomPictures.get(resources, bajou.rest))
-            if (finger !in bounds) return@detectTapGestures
-            life.poke()
+            val panelTop = view.panelTop(size.height.toFloat())
+            if (finger.y >= panelTop) return@detectTapGestures
+            val framing = frame(art, size.width.toFloat(), size.height.toFloat(), panelTop)
+            val at = Offset((finger.x - framing.x) / framing.scale, (finger.y - framing.y) / framing.scale)
+            val target = art.touched(at, state, photos) { RoomPictures.get(resources, it) } ?: return@detectTapGestures
+            if (target is BajouArt) life.poke() else life.touch(target, at.x)
+            sparks.burst(if (target is BajouArt) Burst.Hearts else Burst.Touch, finger)
             haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
         }
     }

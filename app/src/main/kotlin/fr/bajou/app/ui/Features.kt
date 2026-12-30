@@ -13,6 +13,9 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import fr.bajou.app.Services
 import fr.bajou.app.ui.choose.choose
+import fr.bajou.app.ui.compress.compress
+import fr.bajou.app.ui.folders.foldersFeature
+import fr.bajou.app.ui.routines.routines
 import fr.bajou.core.media.MediaItem
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -23,6 +26,9 @@ import kotlinx.coroutines.flow.flowOf
  */
 fun features(services: Services): List<Feature> = listOf(
     choose(services),
+    compress(services),
+    foldersFeature(services),
+    routines(services),
 )
 
 /** A tile on the home screen and the screens behind it. */

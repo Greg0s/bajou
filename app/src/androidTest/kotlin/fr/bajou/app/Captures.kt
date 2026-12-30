@@ -7,8 +7,7 @@ import org.junit.rules.ExternalResource
 
 /**
  * Keeps screenshots, with a small copy that CI prints in the job log.
- * Android must not list them as new photos to sort: they are written once the test is over, in a folder it is told to skip
- * so that the next test does not find them either.
+ * Android would list them as new photos to sort: they are written once the test is over, in a folder that it must ignore.
  */
 class Captures : ExternalResource() {
     private val shots = LinkedHashMap<String, Bitmap>()
@@ -16,6 +15,9 @@ class Captures : ExternalResource() {
     fun take(name: String) {
         InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()?.let { shots[name] = it.copy(Bitmap.Config.ARGB_8888, false) }
     }
+
+    /** Shows what was on screen when [step] failed. */
+    fun <T> ifItFails(name: String, step: () -> T): T = try { step() } catch (e: Throwable) { take("$name-failed"); throw e }
 
     override fun after() {
         val folder = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File) ?: return

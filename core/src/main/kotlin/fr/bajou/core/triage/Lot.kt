@@ -12,11 +12,17 @@ sealed interface LotId {
     data object Screenshots : LotId { override val code = "screenshots" }
     data class Month(val month: YearMonth) : LotId { override val code get() = month.toString() }
 
+    /** Unsorted files of one folder. They are also in the other lots, so the overview never lists this one. */
+    data class Folder(val path: String) : LotId { override val code get() = FOLDER + path }
+
     companion object {
+        private const val FOLDER = "folder:"
+
         fun parse(code: String): LotId? = when (code) {
             HeavyVideos.code -> HeavyVideos
             Screenshots.code -> Screenshots
-            else -> try { Month(YearMonth.parse(code)) } catch (_: DateTimeParseException) { null }
+            else -> if (code.startsWith(FOLDER)) Folder(code.removePrefix(FOLDER))
+            else try { Month(YearMonth.parse(code)) } catch (_: DateTimeParseException) { null }
         }
     }
 }

@@ -33,6 +33,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import fr.bajou.app.Services
+import fr.bajou.app.ui.routines.UnlockForNights
 import fr.bajou.core.triage.LotId
 import fr.bajou.data.MediaAccess
 import kotlinx.serialization.Serializable
@@ -77,6 +78,7 @@ fun Navigation(services: Services, partialAccess: Boolean, onChangeAccess: () ->
     val features = remember(services) { features(services) }
     val rooms = remember { mutableIntStateOf(0) }
     SystemBarIcons(light = isSystemInDarkTheme() || rooms.intValue > 0)
+    UnlockForNights(services)
     CompositionLocalProvider(LocalMediaImages provides services.images, LocalRoomsOnScreen provides rooms) {
         NavDisplay(
             backStack = stack,

@@ -11,16 +11,15 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.bajou.app.ui.AppTheme
 import fr.bajou.app.ui.Navigation
 import fr.bajou.core.media.MediaItem
-import fr.bajou.core.media.StorageSpace
 import fr.bajou.core.testing.FakeDecisionStore
 import fr.bajou.core.testing.FakeMediaLibrary
-import fr.bajou.core.testing.FakeWallStore
 import fr.bajou.core.testing.Pictures
 import fr.bajou.core.testing.photo
 import fr.bajou.core.triage.Verdict
@@ -54,7 +53,7 @@ class ChooseFlowTest {
             override fun edit(items: List<MediaItem>) = error("Choosing never edits a file")
         }
         val reader = DevicePhotoReader(images, PrintStore(ApplicationProvider.getApplicationContext<Context>(), name = null))
-        val services = Services(library, store, FakeWallStore(), { StorageSpace(104_000_000_000, 128_000_000_000) }, images, requests, reader)
+        val services = testServices(library, store, requests, images = images, photoReader = reader)
         compose.setContent { AppTheme { Navigation(services, false) {} } }
     }
 
@@ -66,7 +65,7 @@ class ChooseFlowTest {
     @Test fun keepsSeveralUndoesAndReviews() {
         start()
         waitFor("2 séries semblables")
-        tap("Choisir")
+        compose.onNodeWithText("Choisir").performScrollTo().performClick()
         waitFor("Le même visage sur 5 photos")
         compose.onNodeWithText("1 / 2").assertExists()
         compose.onNodeWithText("Touche les photos à garder").assertIsNotEnabled()
@@ -101,7 +100,7 @@ class ChooseFlowTest {
     @Test fun laterDecidesNothing() {
         start()
         waitFor("2 séries semblables")
-        tap("Choisir")
+        compose.onNodeWithText("Choisir").performScrollTo().performClick()
         waitFor("Le même visage"); tap("Plus tard")
         waitFor("Une ligne par personne"); tap("Plus tard")
         waitFor("2 séries t’attendent")
@@ -111,7 +110,7 @@ class ChooseFlowTest {
     @Test fun holdingShowsTheWholePhotoWithoutChoosingIt() {
         start()
         waitFor("2 séries semblables")
-        tap("Choisir")
+        compose.onNodeWithText("Choisir").performScrollTo().performClick()
         waitFor("Le même visage")
         choice(2).performTouchInput { longClick() }
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Photo 2")).fetchSemanticsNodes().isNotEmpty() }

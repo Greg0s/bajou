@@ -3,6 +3,7 @@ package fr.bajou.core.choose
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKey
 import fr.bajou.core.media.MediaKind
+import fr.bajou.core.triage.isScreenshot
 import java.time.Duration
 
 /** Near-identical photos, oldest first. At least two. */
@@ -17,6 +18,7 @@ private val BURST: Duration = Duration.ofSeconds(5)
 
 /** Photos taken close enough in time to be worth comparing, latest group first. Everything else is never even read. */
 internal fun sittings(items: List<MediaItem>): List<List<MediaItem>> {
+    // Screens of one app all look alike, and have their own lot.
     val photos = items.filter { it.kind == MediaKind.Photo && !it.isScreenshot }.sortedWith(compareBy(MediaItem::takenAt, MediaItem::id))
     val groups = mutableListOf<MutableList<MediaItem>>()
     for (photo in photos) {
@@ -63,6 +65,3 @@ private fun match(photo: MediaItem, print: Thumbprint, other: MediaItem, otherPr
     val likeness = print.likeness(otherPrint)
     return if (likeness >= if (gap <= BURST) 0.65f else 0.75f) likeness else 0f
 }
-
-/** Screens of one app all look alike, and have their own lot. */
-private val MediaItem.isScreenshot get() = folder.split('/').any { it.equals("Screenshots", ignoreCase = true) }

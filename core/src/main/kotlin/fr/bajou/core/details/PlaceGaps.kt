@@ -2,6 +2,7 @@ package fr.bajou.core.details
 
 import fr.bajou.core.map.GeoPoint
 import fr.bajou.core.media.MediaItem
+import fr.bajou.core.triage.isScreenshot
 import java.time.Duration
 import java.time.Instant
 import java.time.OffsetDateTime
@@ -63,7 +64,7 @@ fun placeGaps(items: List<MediaItem>, index: PlaceIndex): List<PlaceGap> {
 private fun MediaItem.isNear(other: MediaItem) = Duration.between(takenAt, other.takenAt).abs() <= SAME_OUTING
 
 /** Received pictures and screenshots were not taken by the person: guessing a place for them would be wrong. */
-val MediaItem.isFromCamera get() = folder.startsWith("DCIM/", ignoreCase = true) && folder.split('/').none { it.equals("Screenshots", ignoreCase = true) }
+val MediaItem.isFromCamera get() = folder.startsWith("DCIM/", ignoreCase = true) && !isScreenshot
 
 /** The new date of each file when the first one, in time, moves to [first]: the others keep their distance to it. */
 fun shiftedDates(items: List<MediaItem>, first: OffsetDateTime, zone: ZoneId): Map<MediaItem, OffsetDateTime> {

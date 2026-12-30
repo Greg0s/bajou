@@ -64,12 +64,14 @@ class CompressFlowTest {
         }
     }
 
-    private fun start(files: Int) {
+    private fun start(files: Int) = start(*Array(files) { photo(it + 1L) })
+
+    private fun start(vararg files: MediaItem) {
         val requests = object : MediaRequests {
             override fun trash(items: List<MediaItem>) = error("Compression never asks to throw a file away")
             override fun edit(items: List<MediaItem>) = PendingIntent.getActivity(compose.activity, 0, Intent(), PendingIntent.FLAG_IMMUTABLE).intentSender.also { asked += items.size }
         }
-        val library = FakeMediaLibrary(*Array(files) { photo(it + 1L) })
+        val library = FakeMediaLibrary(*files)
         val services = testServices(library, FakeDecisionStore(), requests, store, engine, replacer)
         compose.setContent { CompositionLocalProvider(LocalActivityResultRegistryOwner provides system) { AppTheme { Navigation(services, false) {} } } }
         waitFor("Alléger")
@@ -142,6 +144,28 @@ class CompressFlowTest {
         compose.onNodeWithText("Supprimer ce réglage").performScrollTo().performClick()
         tap("Supprimer")
         compose.waitUntil(5_000) { store.presets.value.isEmpty() }
+    }
+
+    /** The weight guessed from the index can be wrong: only a real try tells whether a file gets lighter. */
+    @Test fun theEffectScreenOnlyShowsFilesThatGetLighter() {
+        engine.refused[1] = SkipReason.AlreadyLight
+        engine.refused[3] = SkipReason.AlreadyLight
+        start(photo(1, bytes = 10_000_000), photo(2, bytes = 8_000_000), photo(3, bytes = 6_000_000), photo(4, bytes = 4_000_000), photo(5, bytes = 100_000))
+        tap("Voir l’effet")
+        waitFor("Allégée · 2,0\u00A0Mo")
+        tap("Autre exemple")
+        waitFor("Allégée · 1,0\u00A0Mo")
+        tap("Autre exemple")
+        waitFor("Allégée · 2,0\u00A0Mo")
+    }
+
+    @Test fun theEffectScreenSaysWhenNoFileGetsLighter() {
+        engine.refused[1] = SkipReason.AlreadyLight
+        engine.refused[2] = SkipReason.AlreadyLight
+        start(2)
+        tap("Voir l’effet")
+        waitFor("aucun de tes fichiers", part = true)
+        compose.onNodeWithText("Autre exemple").assertDoesNotExist()
     }
 
     @Test fun theEffectScreenChangesTheChosenPreset() {

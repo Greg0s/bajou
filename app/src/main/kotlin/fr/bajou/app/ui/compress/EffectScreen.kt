@@ -60,9 +60,7 @@ fun EffectScreen(state: EffectState, @StringRes keepLabel: Int, onPick: (Preset)
                 when (result) {
                     EffectState.Result.Loading -> CircularProgressIndicator()
                     EffectState.Result.LeftAlone -> Text(stringResource(R.string.effect_left_alone), Modifier.padding(24.dp), textAlign = TextAlign.Center)
-                    EffectState.Result.Failed -> Text(
-                        stringResource(if (state.item == null) R.string.effect_no_file else R.string.effect_failed), Modifier.padding(24.dp), textAlign = TextAlign.Center,
-                    )
+                    EffectState.Result.Failed -> Text(stringResource(R.string.effect_failed), Modifier.padding(24.dp), textAlign = TextAlign.Center)
                     is EffectState.Result.Ready -> {
                         Zoomed(result, lighter, place, stringResource(R.string.effect_picture, version.lowercase())) { place = it }
                         val bytes = if (lighter) result.bytes else state.item?.sizeBytes ?: 0

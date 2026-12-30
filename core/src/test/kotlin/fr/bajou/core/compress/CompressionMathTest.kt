@@ -1,5 +1,6 @@
 package fr.bajou.core.compress
 
+import fr.bajou.core.media.MediaKind
 import fr.bajou.core.testing.photo
 import fr.bajou.core.testing.video
 import java.time.Duration
@@ -52,5 +53,15 @@ class CompressionMathTest {
         assertEquals(20_000_000.0, estimate(item, CompressionSettings.Optimal).bytes.toDouble(), 2e6)
         val hopeless = CompressionSettings(video = VideoSettings(VideoGoal.Weight(100_000)))
         assertEquals(73_000_000L, estimate(item, hopeless).bytes)
+    }
+
+    @Test fun `examples are files worth compressing, photos first`() {
+        val light = photo(9, bytes = 500_000)
+        val photos = List(4) { photo(it + 1L, bytes = 9_000_000L - it * 1_000_000) }
+        val film = video(20).copy(duration = Duration.ofSeconds(20))
+        val files = listOf(light, film) + photos.reversed()
+        assertEquals(listOf(1L, 2, 3, 20, 4), examples(files, CompressionSettings.Optimal).map { it.id })
+        assertEquals(listOf(20L), examples(files, CompressionSettings.Optimal, MediaKind.Video).map { it.id })
+        assertEquals(emptyList<Any>(), examples(listOf(light), CompressionSettings.Optimal))
     }
 }

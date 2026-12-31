@@ -4,9 +4,13 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -21,6 +25,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -33,6 +38,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -177,20 +186,47 @@ private fun Tile(tile: FeatureTile, glass: Glass, modifier: Modifier) = Pressabl
 }
 
 @Composable
-private fun Summary(overview: Overview, space: StorageSpace?, glass: Glass) = Column(Modifier.padding(8.dp, 4.dp), Arrangement.spacedBy(8.dp)) {
-    Text(
-        when {
-            overview.itemCount == 0 -> stringResource(R.string.home_empty)
-            overview.room.tidy -> stringResource(R.string.home_nothing_to_do)
-            overview.room.lit -> plural(R.plurals.home_arrived, overview.pendingCount)
-            else -> stringResource(R.string.home_total, plural(R.plurals.home_items, overview.itemCount), formatSize(overview.sizeBytes))
-        },
-        style = MaterialTheme.typography.titleMedium,
-    )
-    if (space != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        ProgressBar(space.used.toFloat() / space.total, glass, Modifier.weight(1f))
-        Text(stringResource(R.string.home_space, formatGigabytes(space.used), formatGigabytes(space.total)), style = MaterialTheme.typography.labelMedium)
+private fun Summary(overview: Overview, space: StorageSpace?, glass: Glass) = Column(Modifier.padding(horizontal = 8.dp), Arrangement.spacedBy(6.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            when {
+                overview.itemCount == 0 -> stringResource(R.string.home_empty)
+                overview.room.tidy -> stringResource(R.string.home_nothing_to_do)
+                overview.room.lit -> plural(R.plurals.home_arrived, overview.pendingCount)
+                else -> plural(R.plurals.home_items, overview.itemCount)
+            },
+            Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
+        )
+        if (space != null) Text(stringResource(R.string.home_share_free, formatSize(space.total - space.used)), style = MaterialTheme.typography.labelMedium)
     }
+    if (space != null) StorageBar(space, overview.sizeBytes, glass)
+}
+
+/** What the app can act on, in color, next to everything else that fills the phone. The rest of the bar is free. */
+@Composable
+fun StorageBar(space: StorageSpace, media: Long, glass: Glass, modifier: Modifier = Modifier) = Column(modifier, Arrangement.spacedBy(6.dp)) {
+    val other = glass.text.copy(alpha = 0.42f)
+    val used by animateFloatAsState(space.used.toFloat() / space.total, Motion.out(900), label = "used")
+    val mine by animateFloatAsState(media.coerceAtMost(space.used).toFloat() / space.total, Motion.out(900), label = "media")
+    Canvas(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).clearAndSetSemantics {}) {
+        val gap = 2.dp.toPx()
+        drawRect(glass.text.copy(alpha = 0.14f))
+        drawRect(other, size = Size(size.width * used, size.height))
+        // At least a dot: a small share must not look like nothing.
+        val width = (size.width * mine).coerceAtLeast(if (media > 0) size.height else 0f)
+        drawRect(glass.progress, size = Size(width, size.height))
+        if (media > 0 && media < space.used) drawRect(Color.White, Offset(width, 0f), Size(gap, size.height))
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Share(glass.progress, stringResource(R.string.home_share_media, formatSize(media)))
+        Share(other, stringResource(R.string.home_share_other, formatSize((space.used - media).coerceAtLeast(0))))
+    }
+}
+
+@Composable
+private fun Share(color: Color, text: String) = Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Box(Modifier.size(8.dp).background(color, CircleShape))
+    Text(text, style = MaterialTheme.typography.labelMedium)
 }
 
 @Composable

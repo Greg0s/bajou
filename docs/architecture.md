@@ -53,6 +53,8 @@ The app has to feel like a tidy room: soothing first.
 
 - Durations, curves, page changes and the press of a button live in `ui/Motion.kt`. Use them instead of new values.
 - A tap gets a soft press, nothing more. Falling confetti (`Celebrate` with `big`) are kept for big successes: everything older is sorted, or 1 GB freed at once.
+- Emptying the trash has its own scene, `FreedScreen`: Bajou lets go of the prints it kept in its cheeks and the space comes back on the bar. It counts the bytes Android really freed, and a touch goes straight to its end.
+- Bajou only wears its scarf in the evening room, once everything older is sorted.
 - What comes next is already there before the current thing leaves: the old page stays under the new one, the next photo under the one being sorted.
 - Opening: Android shows Bajou on the color of the wall (`Theme.App`), then `Curtain.kt` takes over at the same place and Bajou goes to its spot in the room. It leaves as soon as the photos are known, and only speaks after 600 ms.
 - Home fits a phone screen without scrolling, system bars included (`homeFitsBetweenTheSystemBars`): keep the details on tiles to one line. Where it cannot fit, `RoomPage` moves the panel over the room.

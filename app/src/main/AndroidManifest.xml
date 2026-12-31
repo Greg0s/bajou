@@ -15,7 +15,7 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <application
         android:name=".MainApplication"
-        android:label="@string/app_name"
+        android:label="Bajou mesure"
         android:icon="@drawable/app_icon"
         android:allowBackup="false"
         android:supportsRtl="true"

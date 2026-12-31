@@ -10,7 +10,7 @@ android {
     compileSdk { version = release(37) { minorApiLevel = 2 } }
     defaultConfig {
         // Final once the app is on the Play Store: an update must keep the same id.
-        applicationId = "fr.bajou.app"
+        applicationId = "fr.bajou.mesure"
         minSdk = 31
         targetSdk = 36
         versionCode = 17

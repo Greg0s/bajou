@@ -32,7 +32,7 @@ import kotlinx.coroutines.withContext
 
 /** Address of a file, precise enough for the system's trash and edit requests. */
 fun MediaItem.uri(): Uri = ContentUris.withAppendedId(
-    if (kind == MediaKind.Video) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id,
+    if (kind == MediaKind.Video) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id and REAL_ID,
 )
 
 /** Photos and videos listed by Android. Read only: this class never writes. */
@@ -74,8 +74,28 @@ private val COLUMNS = arrayOf(
     MediaColumns.DURATION,
 )
 
+private const val REAL_ID = (1L shl 40) - 1
+private const val COPY = 1L shl 40
+
+/** The test files only, shown again and again as a library of 8,000 files, 1,200 of them in one month. Only the first 50 have a true duplicate. */
+private fun largeLibrary(all: List<MediaItem>): List<MediaItem> {
+    val tests = all.filter { "magicwand-test" in it.folder }
+    if (tests.isEmpty()) return tests
+    val start = Instant.parse("2026-12-30T12:00:00Z")
+    return List(8_000) { i ->
+        val item = tests[i % tests.size]
+        item.copy(
+            id = item.id + (i / tests.size) * COPY, folder = "DCIM/Camera/",
+            sizeBytes = item.sizeBytes + (i - if (i in 50 * tests.size..<50 * tests.size + 50) tests.size * 25 else 0) / tests.size,
+            takenAt = if (i < 1_200) start.minusSeconds(i * 1_800L) else start.minusSeconds(86_400L * 31 + (i - 1_200) * 20_000L),
+        )
+    }
+}
+
+internal fun ContentResolver.mediaItems(id: Long? = null): List<MediaItem> = allMediaItems(id).let { if (id == null) largeLibrary(it) else it }
+
 /** Every photo and video, or only the one called [id]. */
-internal fun ContentResolver.mediaItems(id: Long? = null): List<MediaItem> {
+private fun ContentResolver.allMediaItems(id: Long? = null): List<MediaItem> {
     // Android leaves out files in the trash and files still being written.
     val kinds = "${FileColumns.MEDIA_TYPE} IN (${FileColumns.MEDIA_TYPE_IMAGE}, ${FileColumns.MEDIA_TYPE_VIDEO})"
     val selection = if (id == null) kinds else "$kinds AND ${MediaColumns._ID} = $id"

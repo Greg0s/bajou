@@ -134,6 +134,14 @@ class MainApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        scope.launch {
+            val since = { android.os.SystemClock.uptimeMillis() - android.os.Process.getStartUptimeMillis() }
+            val overview = services.triage.overview.first()
+            android.util.Log.i("MEASURE", "library ${overview.itemCount} files read at ${since()} ms")
+            var first = true
+            val found = services.copies.found.first { now -> if (first && now.searching) { first = false; android.util.Log.i("MEASURE", "first copies at ${since()} ms") }; !now.searching }
+            android.util.Log.i("MEASURE", "copies ${found.extraCount} found at ${since()} ms")
+        }
         // Android forgets part of the plan when the phone restarts or the app is stopped by force.
         scope.launch { routineStore.memory.map { it.active to it.weeklyAt }.distinctUntilChanged().collect { (active, at) -> scheduler.match(active, at) } }
     }

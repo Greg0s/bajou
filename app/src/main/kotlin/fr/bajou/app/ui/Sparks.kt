@@ -37,6 +37,9 @@ enum class Burst(internal val pieces: Int, internal val seconds: Float, internal
     /** When Bajou is petted. They are pictures, in the same soft matter as the room: see [hearts]. */
     Hearts(3, 2.4f, listOf(Color.Unspecified)),
 
+    /** One small heart, from time to time, while a finger strokes Bajou. */
+    Stroke(1, 2.4f, listOf(Color.Unspecified)),
+
     /** Only for a big success, see [Celebrate]. */
     Party(32, 4.5f, warm + cool),
 }
@@ -70,8 +73,9 @@ internal fun spark(burst: Burst, seed: Int, i: Int, time: Float, width: Float): 
     val side = if (i == 0) 0f else if ((i + seed) % 2 == 0) 1f else -1f
     val swelling = landing((age / 0.5f).coerceIn(0f, 1f))
     val leaving = ((life - 0.6f) / 0.4f).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
-    val size = (if (i == 0) 15f else 8.5f + 2 * dice.nextFloat()) * (0.3f + 0.7f * swelling) * (1 - 0.15f * leaving)
-    val rise = (if (i == 0) 92 else 62 + 8 * i) * (1 - (1 - life) * (1 - life))
+    val large = burst == Burst.Hearts && i == 0
+    val size = (if (large) 15f else 8.5f + 2 * dice.nextFloat()) * (0.3f + 0.7f * swelling) * (1 - 0.15f * leaving)
+    val rise = (if (large) 92 else 62 + 8 * i) * (1 - (1 - life) * (1 - life))
     val sway = sin(age * 2.1f + spin)
     val x = side * (17 + 13 * life) + 7 * life * sway
     val appears = (age / 0.2f).coerceIn(0f, 1f)
@@ -110,7 +114,7 @@ internal fun SparkLayer(sparks: Sparks, modifier: Modifier) {
     if (flying) Canvas(modifier) {
         for (live in sparks.live) {
             val time = if (live.since == 0L) 0f else ((sparks.now - live.since) / 1e9f).coerceAtLeast(0f)
-            for (i in 0 until live.burst.pieces) draw(live.at, spark(live.burst, live.seed, i, time, size.width / density), hearts[i % hearts.size])
+            for (i in 0 until live.burst.pieces) draw(live.at, spark(live.burst, live.seed, i, time, size.width / density), hearts[(if (live.burst == Burst.Stroke) live.seed else i) % hearts.size])
         }
     }
 }

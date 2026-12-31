@@ -17,9 +17,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
-import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
 import fr.bajou.core.triage.SortMode
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -67,7 +65,6 @@ class TrashTest {
         throw e
     }
     private fun tap(text: String) { waitFor(text); screen.onNodeWithText(text, substring = true).performClick() }
-    private fun answerSystem(button: String) = checkNotNull(device.wait(Until.findObject(By.res("android:id/$button")), 20_000)) { "No system question" }.click()
 
     /** The screens show how many photos are on the phone. */
     @Before fun nothingElseOnThePhone() = SharedStorage.assertNoPhoto()
@@ -92,12 +89,12 @@ class TrashTest {
 
             tap("Vérifier avant de jeter")
             tap("Mettre 1 élément à la corbeille")
-            answerSystem("button2")
+            device.answerSystem("button2")
             waitFor("Mettre 1 élément à la corbeille"); captures.take("app-2-review")
             assertEquals("refused by the person", listOf(false, false), photos().values.toList())
 
             tap("Mettre 1 élément à la corbeille")
-            answerSystem("button1")
+            device.answerSystem("button1")
             waitFor("1 élément est dans la corbeille"); captures.take("app-3-trashed")
             assertEquals(listOf(false, true), photos().values.sorted())
             tap("Terminer")

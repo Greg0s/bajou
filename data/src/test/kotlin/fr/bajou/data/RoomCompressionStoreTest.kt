@@ -53,6 +53,8 @@ class RoomCompressionStoreTest {
 
     @Test fun handledFilesAreRememberedOnce() {
         assertEquals(setOf(photo(1).key), both { it.markHandled(photo(1).key); it.markHandled(photo(1).key) }.first)
+        val two = setOf(photo(1).key, photo(2).key)
+        assertEquals(two, both { it.markHandled(photo(1).key); it.markHandled(two) }.first)
     }
 
     @Test fun theEffortAppliesToEveryPreset() {

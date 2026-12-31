@@ -32,6 +32,20 @@ class TriageTest {
         assertEquals(listOf(b), state().toDiscard)
     }
 
+    @Test fun `keeping several files at once finishes each of their months, and undoing opens them again`() = runTest {
+        val july = photo(3, "2026-07-02")
+        val june = List(2) { photo(4L + it, "2026-06-02") }
+        library.add(july)
+        june.forEach { library.add(it) }
+        triage.decide(a, Verdict.Discard)
+        triage.decide(listOf(b, july, june[0]), Verdict.Keep)
+        assertEquals("one file of June is left", listOf(august, YearMonth.of(2026, 7)), state().sortedMonths)
+        assertEquals(listOf(june[1]), state().nextLot!!.items)
+        triage.undo(listOf(b.key, july.key, june[0].key))
+        assertEquals(emptyList<YearMonth>(), state().sortedMonths)
+        assertEquals("the other decision stays", mapOf(a.key to Verdict.Discard), state().verdicts)
+    }
+
     @Test fun `two decisions at the same time still finish the month`() = runTest {
         launch { triage.decide(a, Verdict.Keep) }
         launch { triage.decide(b, Verdict.Keep) }.join()

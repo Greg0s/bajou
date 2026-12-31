@@ -64,6 +64,7 @@ import fr.bajou.app.R
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKey
 import fr.bajou.core.triage.LotId
+import fr.bajou.core.triage.SortMode
 import fr.bajou.core.triage.Verdict
 
 /** What a feature offers to do with the files just kept. */
@@ -77,15 +78,15 @@ fun nextSteps(features: List<Feature>, navigator: Navigator) = features.mapNotNu
 
 @Composable
 fun SortScreen(
-    lot: LotId, state: SortState, onDecide: (MediaItem, Verdict) -> Unit, onUndo: () -> Unit, onBack: () -> Unit, onReview: () -> Unit,
+    lot: LotId, state: SortState, actions: SortActions, onBack: () -> Unit, onReview: () -> Unit,
     whileSorting: List<SortingExtra> = emptyList(), next: List<NextStep> = emptyList(),
 ) = EveningTheme {
-    Scenes(state, key = { it is SortState.Finished }) { Step(lot, it, onDecide, onUndo, onBack, onReview, whileSorting, next) }
+    Scenes(state, key = { if (it is SortState.Finished) 2 else if (it is SortState.Grid) 1 else 0 }) { Step(lot, it, actions, onBack, onReview, whileSorting, next) }
 }
 
 @Composable
 private fun Step(
-    lot: LotId, state: SortState, onDecide: (MediaItem, Verdict) -> Unit, onUndo: () -> Unit, onBack: () -> Unit, onReview: () -> Unit,
+    lot: LotId, state: SortState, actions: SortActions, onBack: () -> Unit, onReview: () -> Unit,
     whileSorting: List<SortingExtra>, next: List<NextStep>,
 ) {
     if (state is SortState.Finished) {
@@ -96,27 +97,28 @@ private fun Step(
             Celebrate(state.kept + state.discarded > 0, big = state.after.lit && !state.before.lit)
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                 ScreenHeader(lotName(lot), onBack) {
-                    if (state.canUndo) TextButton(onUndo, Modifier.heightIn(min = 48.dp).springy(), colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) {
-                        Icon(painterResource(R.drawable.ic_undo), null, Modifier.padding(end = 8.dp).size(20.dp))
-                        Text(stringResource(R.string.sort_undo_last))
-                    }
+                    if (state.canUndo) HeaderButton(R.drawable.ic_undo, if (state.fromGrid) R.string.grid_back else R.string.sort_undo_last, actions::undo)
                 }
                 Finished(lot, state, haze, onBack, onReview, next)
             }
         }
-    } else BlurredRoom {
+    } else if (state is SortState.Grid) GridScreen(lotName(lot), state, sizes = lot == LotId.HeavyVideos, actions, onBack)
+    else BlurredRoom {
         val sorting = state as? SortState.Sorting
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            Header(lot, onBack, sorting?.let { stringResource(R.string.sort_position, it.position, it.total) })
-            if (sorting != null) Sorting(sorting, onDecide, onUndo, whileSorting) else Loading()
+            ScreenHeader(lotName(lot), onBack) { if (sorting != null) HeaderButton(R.drawable.ic_grid, R.string.grid_all) { actions.show(SortMode.Grid) } }
+            if (sorting != null) Sorting(sorting, actions::decide, actions::undo, whileSorting) else Loading()
         }
     }
 }
 
+/** The way from the grid to one by one and back is always at the same place. */
 @Composable
-private fun Header(lot: LotId, onBack: () -> Unit, position: String? = null) = ScreenHeader(lotName(lot), onBack) {
-    if (position != null) Text(position, Modifier.padding(end = 12.dp), style = MaterialTheme.typography.titleMedium)
-}
+internal fun HeaderButton(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> Unit) =
+    TextButton(onClick, Modifier.heightIn(min = 48.dp).springy(), colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) {
+        Icon(painterResource(icon), null, Modifier.padding(end = 8.dp).size(20.dp))
+        Text(stringResource(label))
+    }
 
 @Composable
 private fun Sorting(state: SortState.Sorting, onDecide: (MediaItem, Verdict) -> Unit, onUndo: () -> Unit, extras: List<SortingExtra>) = Column {
@@ -162,7 +164,7 @@ private fun RoundButton(
 /** Keeping and discarding empty the hamster's cheeks just the same: the app never pushes to discard. */
 @Composable
 private fun Progress(state: SortState.Sorting) {
-    val done = (state.position - 1f) / state.total
+    val done = 1 - state.left.toFloat() / state.total
     val shown by animateFloatAsState(done, tween(250), label = "progress")
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp).background(Color(0xE6FFFAF6), RoundedCornerShape(24.dp)).padding(12.dp, 8.dp),
@@ -175,7 +177,7 @@ private fun Progress(state: SortState.Sorting) {
         }
         Crossfade(bajou, animationSpec = tween(250), label = "cheeks") { Image(painterResource(it), null, Modifier.size(56.dp)) }
         Column(Modifier.weight(1f), Arrangement.spacedBy(8.dp)) {
-            RollingText(plural(R.plurals.sort_left, state.total - state.position + 1), MaterialTheme.typography.titleMedium, color = Palette.Ink)
+            RollingText(plural(R.plurals.sort_left, state.left), MaterialTheme.typography.titleMedium, color = Palette.Ink)
             ProgressBar(shown, Glass.Day, Modifier.fillMaxWidth())
         }
     }

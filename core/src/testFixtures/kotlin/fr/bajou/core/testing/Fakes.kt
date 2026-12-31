@@ -10,6 +10,8 @@ import fr.bajou.core.media.MediaKey
 import fr.bajou.core.media.MediaKind
 import fr.bajou.core.media.MediaLibrary
 import fr.bajou.core.triage.DecisionStore
+import fr.bajou.core.triage.SortMode
+import fr.bajou.core.triage.SortModeStore
 import fr.bajou.core.triage.TriageHistory
 import fr.bajou.core.triage.Verdict
 import fr.bajou.core.triage.WallStore
@@ -42,15 +44,21 @@ class FakeDecisionStore : DecisionStore {
     override val history = MutableStateFlow(TriageHistory())
     private val completedBy = HashMap<YearMonth, MediaKey>()
 
-    override suspend fun decide(key: MediaKey, verdict: Verdict, completes: YearMonth?) {
-        if (completes != null) completedBy.putIfAbsent(completes, key)
-        history.update { it.copy(verdicts = it.verdicts + (key to verdict), sortedMonths = completedBy.keys.toSet()) }
+    override suspend fun decide(keys: Collection<MediaKey>, verdict: Verdict, completes: Map<YearMonth, MediaKey>) {
+        completes.forEach(completedBy::putIfAbsent)
+        history.update { it.copy(verdicts = it.verdicts + keys.associateWith { verdict }, sortedMonths = completedBy.keys.toSet()) }
     }
 
-    override suspend fun undo(key: MediaKey) {
-        completedBy.values.removeAll { it == key }
-        history.update { it.copy(verdicts = it.verdicts - key, sortedMonths = completedBy.keys.toSet()) }
+    override suspend fun undo(keys: Collection<MediaKey>) {
+        completedBy.values.removeAll { it in keys }
+        history.update { it.copy(verdicts = it.verdicts - keys.toSet(), sortedMonths = completedBy.keys.toSet()) }
     }
+
+    override suspend fun restore(verdicts: Map<MediaKey, Verdict>, months: Set<YearMonth>) {
+        for (month in months) completedBy.putIfAbsent(month, nobody)
+        history.update { it.copy(verdicts = it.verdicts + verdicts, sortedMonths = completedBy.keys.toSet()) }
+    }
+    private val nobody = photo(-1).key
 
     override suspend fun forget(keys: Set<MediaKey>) = history.update { it.copy(verdicts = it.verdicts - keys) }
 }
@@ -61,6 +69,10 @@ class FakeFolderStore(vararg folders: String) : FolderStore {
     override val plans = MutableStateFlow(emptyMap<MediaKey, String>())
 
     override suspend fun add(folder: String) = folders.update { it + folder }
+    override suspend fun restore(folders: Set<String>, plans: Map<MediaKey, String>) {
+        this.folders.update { it + folders }
+        this.plans.update { it + plans }
+    }
     override suspend fun remove(folder: String) {
         folders.update { it - folder }
         plans.update { plans -> plans.filterValues { it != folder } }
@@ -80,6 +92,11 @@ class FakeFileMover(private val library: FakeMediaLibrary) : FileMover {
         val name = if (taken) item.name.replace(".", " (1).") else item.name
         return item.copy(folder = folder, name = name).also { library.replace(item, it) }
     }
+}
+
+class FakeSortModeStore(start: SortMode = SortMode.Grid) : SortModeStore {
+    override val mode = MutableStateFlow(start)
+    override suspend fun save(mode: SortMode) { this.mode.value = mode }
 }
 
 class FakeWallStore : WallStore {

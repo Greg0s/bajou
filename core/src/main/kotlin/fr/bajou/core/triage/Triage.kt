@@ -4,6 +4,7 @@ import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKey
 import fr.bajou.core.media.MediaLibrary
 import fr.bajou.core.sharedIn
+import java.time.YearMonth
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,13 +31,19 @@ class Triage(
     val overview: Flow<Overview> =
         combine(library.items, store.history) { items, history -> overview(items, history, zone()) }.flowOn(Dispatchers.Default).sharedIn(scope)
 
-    suspend fun decide(item: MediaItem, verdict: Verdict) = writes.withLock {
+    suspend fun decide(item: MediaItem, verdict: Verdict) = decide(listOf(item), verdict)
+
+    /** One decision for many files, saved at once: a month kept in one tap must not write hundreds of times. */
+    suspend fun decide(items: Collection<MediaItem>, verdict: Verdict) = writes.withLock {
         // The decisions are read again: the shared overview can be a moment late, and would miss that a month is finished.
-        val completes = withContext(Dispatchers.Default) { monthCompletedBy(item, library.items.first(), store.history.first(), zone()) }
-        store.decide(item.key, verdict, completes)
+        val completes = withContext(Dispatchers.Default) { monthsCompletedBy(items, library.items.first(), store.history.first(), zone()) }
+        store.decide(items.map { it.key }, verdict, completes)
     }
 
-    suspend fun undo(key: MediaKey) = writes.withLock { store.undo(key) }
+    suspend fun undo(key: MediaKey) = undo(listOf(key))
+    suspend fun undo(keys: Collection<MediaKey>) = writes.withLock { store.undo(keys) }
+
+    suspend fun restore(verdicts: Map<MediaKey, Verdict>, months: Set<YearMonth>) = writes.withLock { store.restore(verdicts, months) }
 
     /** For files that are no longer under [keys], such as a renamed one. */
     suspend fun forget(keys: Set<MediaKey>) = writes.withLock { store.forget(keys) }

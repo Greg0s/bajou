@@ -4,6 +4,8 @@ import android.app.Application
 import fr.bajou.app.routines.DeviceNotices
 import fr.bajou.app.routines.RoutineScheduler
 import fr.bajou.app.ui.dates.DetailsTools
+import fr.bajou.core.backup.Memory
+import fr.bajou.core.backup.MemoryNoteStore
 import fr.bajou.core.choose.PhotoReader
 import fr.bajou.core.compress.CompressionJob
 import fr.bajou.core.compress.VideoCodec
@@ -22,17 +24,22 @@ import fr.bajou.core.routines.RoutineStore
 import fr.bajou.core.routines.Routines
 import fr.bajou.core.routines.WriteAccess
 import fr.bajou.core.triage.DecisionStore
+import fr.bajou.core.triage.SortModeStore
 import fr.bajou.core.triage.Triage
 import fr.bajou.core.triage.Wall
 import fr.bajou.core.triage.WallStore
-import fr.bajou.data.DeviceDetails
+import fr.bajou.data.BackupPlace
+import fr.bajou.data.DeviceBackupPlace
 import fr.bajou.data.DeviceCopyReader
+import fr.bajou.data.DeviceDetails
 import fr.bajou.data.DeviceMediaImages
 import fr.bajou.data.DeviceMediaRequests
 import fr.bajou.data.DevicePhoneStorage
 import fr.bajou.data.DevicePhotoReader
 import fr.bajou.data.DeviceWriteAccess
+import fr.bajou.data.FileMemoryNoteStore
 import fr.bajou.data.FileRoutineStore
+import fr.bajou.data.FileSortModeStore
 import fr.bajou.data.FileWallStore
 import fr.bajou.data.MediaImages
 import fr.bajou.data.MediaMover
@@ -61,6 +68,7 @@ class Services(
     val library: MediaLibrary,
     decisions: DecisionStore,
     wallStore: WallStore,
+    val sortModes: SortModeStore,
     val storage: PhoneStorage,
     val images: MediaImages,
     val requests: MediaRequests,
@@ -76,6 +84,9 @@ class Services(
     now: () -> Instant = Instant::now,
     val photoReader: PhotoReader = PhotoReader.None,
     inUse: FilesInUse = FilesInUse(),
+    notes: MemoryNoteStore,
+    /** Where the person keeps the backups. */
+    val backups: BackupPlace,
     copyReader: CopyReader = CopyReader.None,
     copyStore: CopyStore = CopyStore.None,
 ) {
@@ -92,6 +103,7 @@ class Services(
     )
     val copies = Copies(library, triage, folders.folders, wallStore.hung, copyReader, copyStore, background)
     val routines = Routines(library, triage, compression.store, compression.job, storage, access, routineStore, notices, now)
+    val memory = Memory(library, decisions, triage, wall, compression.store, folders, sortModes, routines, notes, now)
 }
 
 class MainApplication : Application() {
@@ -108,10 +120,10 @@ class MainApplication : Application() {
         val images = DeviceMediaImages(this)
         val copies = RoomCopyStore(this)
         Services(
-            library, RoomDecisionStore(this), FileWallStore(this), DevicePhoneStorage(this), images, DeviceMediaRequests(this),
+            library, RoomDecisionStore(this), FileWallStore(this), FileSortModeStore(this), DevicePhoneStorage(this), images, DeviceMediaRequests(this),
             RoomFolderStore(this), MediaMover(this), compression(library, inUse),
             routineStore, DeviceWriteAccess(this), DeviceNotices(this), scope, DetailsTools(details, details), { clock() },
-            DevicePhotoReader(images, PrintStore(this)), inUse, DeviceCopyReader(this, copies), copies,
+            DevicePhotoReader(images, PrintStore(this)), inUse, FileMemoryNoteStore(this), DeviceBackupPlace(this), DeviceCopyReader(this, copies), copies,
         )
     }
 

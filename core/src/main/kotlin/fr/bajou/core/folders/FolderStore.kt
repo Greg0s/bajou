@@ -11,6 +11,9 @@ interface FolderStore {
 
     suspend fun add(folder: String)
 
+    /** Adds folders and plans saved elsewhere, all or nothing. */
+    suspend fun restore(folders: Set<String>, plans: Map<MediaKey, String>)
+
     /** Forgets the folder and what was planned for it. */
     suspend fun remove(folder: String)
     suspend fun plan(key: MediaKey, folder: String)

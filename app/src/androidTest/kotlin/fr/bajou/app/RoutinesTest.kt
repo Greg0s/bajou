@@ -50,6 +50,7 @@ class RoutinesTest {
     private val original = instrumentation.context.assets.open("photo.jpg").use { it.readBytes() }
 
     @Before fun allow() {
+        skipTheMeeting()
         shell("appops set ${app.packageName} MANAGE_MEDIA allow")
         await("access") { routines.access.silent }
     }

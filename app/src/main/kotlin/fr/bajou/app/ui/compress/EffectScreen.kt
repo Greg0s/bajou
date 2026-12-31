@@ -43,41 +43,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import fr.bajou.app.R
 import fr.bajou.app.ui.MainButton
+import fr.bajou.app.ui.Zone
 import fr.bajou.app.ui.formatSize
 import fr.bajou.core.compress.ExpectedLoss
 import fr.bajou.core.compress.Preset
 import kotlin.math.max
 
-/** What a tap on the zoom goes through. Fingers can stop anywhere up to [MAX_ZOOM]. */
-private val ZOOMS = listOf(1f, 3f, 6f, 12f)
-private const val MAX_ZOOM = 20f
-
 /** Width of the frame, for a height of 1. */
 private const val FRAME = 0.92f
-
-/**
- * The part of a picture on screen. [x] and [y] go from 0 to 1, from one end of the picture to the other.
- * At a [zoom] of 1 the picture fills the frame.
- */
-internal data class Zone(val zoom: Float = 3f, val x: Float = 0.5f, val y: Float = 0.5f) {
-    /**
-     * After a gesture whose fingers are at [center] and moved by [drag], both as shares of the frame.
-     * [shown] is the share of the picture in the frame without zoom. What is under the fingers follows them.
-     */
-    fun moved(center: Offset, drag: Offset, scale: Float, shown: Size): Zone {
-        val next = (zoom * scale).coerceIn(1f, MAX_ZOOM)
-        fun along(at: Float, center: Float, drag: Float, shown: Float): Float {
-            val before = shown / zoom
-            val after = shown / next
-            if (after >= 1f) return 0.5f
-            return (((1 - before) * at + center * (before - after) - drag * after) / (1 - after)).coerceIn(0f, 1f)
-        }
-        return Zone(next, along(x, center.x, drag.x, shown.width), along(y, center.y, drag.y, shown.height))
-    }
-
-    /** The next step, around the middle of what is shown. */
-    fun closer(shown: Size): Zone = moved(Offset(0.5f, 0.5f), Offset.Zero, (ZOOMS.firstOrNull { it > zoom + 0.01f } ?: ZOOMS.first()) / zoom, shown)
-}
 
 /** The share of the picture that a frame of this size shows without zoom, in each direction. */
 private fun shown(frame: Size, width: Int, height: Int): Size {

@@ -2,6 +2,7 @@ package fr.bajou.data
 
 import android.content.Context
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.media.MediaMetadataRetriever
 import android.os.Build
 import android.util.Log
@@ -120,6 +121,35 @@ class CompressionEngineTest {
         assertHdr(true)
     }
 
+    @Test fun anIPhonePhotoKeepsEverythingAndLooksTheSame() {
+        val item = addMedia("iphone.heic", MediaKind.Photo)
+        val before = bytes(item)
+        compress(item, CompressionSettings())
+        val after = target.readBytes()
+        assertNull(HeicPhoto.read(before).findDifference(HeicPhoto.read(after)))
+        assertEquals(DetailsFile.read(ArraySource(before), MediaKind.Photo), DetailsFile.read(ArraySource(after), MediaKind.Photo))
+        assertNotNull(exif().latLong)
+        fun upright(b: ByteArray) = ImageDecoder.decodeBitmap(ImageDecoder.createSource(b)) { decoder, _, _ -> decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE }
+        val (old, new) = upright(before) to upright(after)
+        assertEquals("upright, as the table says", 880 to 1200, new.width to new.height)
+        var total = 0L
+        for (y in 0 until 1200 step 7) for (x in 0 until 880 step 7) for (shift in listOf(0, 8, 16)) {
+            val moved = (old.getPixel(x, y) shr shift and 0xFF) - (new.getPixel(x, y) shr shift and 0xFF)
+            total += moved * moved
+        }
+        val error = total.toDouble() / (172 * 126 * 3)
+        assertTrue("mean square error of $error", error < 20)
+    }
+
+    @Test fun anIPhonePhotoReachesTheWantedWeight() {
+        val item = addMedia("iphone.heic", MediaKind.Photo)
+        val wanted = item.sizeBytes / 2
+        val result = compress(item, CompressionSettings(PhotoSettings(PhotoGoal.Weight(wanted), metadata = Metadata.NoPlace)))
+        assertTrue("${result.bytes} for $wanted", result.bytes in wanted * 7 / 10..wanted)
+        assertNull(exif().latLong)
+        assertNotNull(exif().getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL))
+    }
+
     private fun read(key: Int): String? = MediaMetadataRetriever().run {
         try { setDataSource(target.path); extractMetadata(key) } finally { release() }
     }
@@ -156,7 +186,7 @@ class CompressionEngineTest {
     }
 
     @Test fun previewsShowTheSamePictureTwice() = runBlocking {
-        for ((asset, kind) in listOf("photo.jpg" to MediaKind.Photo, "screenshot.png" to MediaKind.Photo, "video.mp4" to MediaKind.Video)) {
+        for ((asset, kind) in listOf("photo.jpg" to MediaKind.Photo, "screenshot.png" to MediaKind.Photo, "iphone.heic" to MediaKind.Photo, "video.mp4" to MediaKind.Video)) {
             val item = addMedia(asset, kind)
             val settings = CompressionSettings(video = VideoSettings(codec = VideoCodec.Hevc))
             val preview = engine.load(item, settings)

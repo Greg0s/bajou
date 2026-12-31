@@ -27,6 +27,9 @@ object Palette {
     val Paper = Color(0xFFFFFCFA)
 }
 
+/** Behind words written on a photo. */
+val OverPhoto = Color(0xB8231C47)
+
 /** A pane of glass over the room: [Day] while there is much to sort, [Evening] once it is calm. */
 enum class Glass(val pane: Color, val tile: Color, val edge: Color, val text: Color, val softText: Color, val progress: Color) {
     Day(Color(0xBDFFFAF6), Color(0x9EFFFFFF), Color(0xD9FFFFFF), Palette.Ink, Palette.InkSoft, Palette.Honey),

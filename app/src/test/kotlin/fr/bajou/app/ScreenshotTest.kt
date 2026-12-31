@@ -1,41 +1,73 @@
 package fr.bajou.app
 
+import android.view.View
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import fr.bajou.app.ui.AppTheme
-import fr.bajou.app.ui.FeatureTile
 import fr.bajou.app.ui.EveningTheme
+import fr.bajou.app.ui.FeatureTile
+import fr.bajou.app.ui.FrameActions
+import fr.bajou.app.ui.FramePick
+import fr.bajou.app.ui.HomeScreen
+import fr.bajou.app.ui.HomeState
+import fr.bajou.app.ui.LocalMediaImages
+import fr.bajou.app.ui.LotsScreen
+import fr.bajou.app.ui.NextStep
+import fr.bajou.app.ui.Palette
+import fr.bajou.app.ui.ReviewScreen
+import fr.bajou.app.ui.ReviewState
+import fr.bajou.app.ui.SortScreen
+import fr.bajou.app.ui.SortState
+import fr.bajou.app.ui.VideoBar
+import fr.bajou.app.ui.WelcomeScreen
 import fr.bajou.app.ui.compress.ChoiceState
 import fr.bajou.app.ui.compress.CompressScreen
 import fr.bajou.app.ui.compress.EffectScreen
 import fr.bajou.app.ui.compress.EffectState
+import fr.bajou.app.ui.compress.Freed
+import fr.bajou.app.ui.compress.FreedScreen
 import fr.bajou.app.ui.compress.PickScreen
 import fr.bajou.app.ui.compress.PresetChoice
 import fr.bajou.app.ui.compress.ProScreen
 import fr.bajou.app.ui.compress.ResultScreen
 import fr.bajou.app.ui.compress.Samples
 import fr.bajou.app.ui.compress.WorkingScreen
+import fr.bajou.app.ui.memory.AboutScreen
+import fr.bajou.app.ui.memory.MeetingScreen
+import fr.bajou.app.ui.memory.MemoryScreen
+import fr.bajou.app.ui.memory.MemoryState
+import fr.bajou.app.ui.memory.RememberedScreen
+import fr.bajou.core.backup.Remembered
 import fr.bajou.core.compress.CompressionProgress
 import fr.bajou.core.compress.CompressionSettings
 import fr.bajou.core.compress.ExpectedLoss
@@ -49,35 +81,21 @@ import fr.bajou.core.compress.VideoGoal
 import fr.bajou.core.compress.VideoSettings
 import fr.bajou.core.compress.lightenings
 import fr.bajou.core.compress.plan
-import fr.bajou.core.media.MediaKind
-import java.time.Duration
-import kotlinx.coroutines.runBlocking
-import fr.bajou.app.ui.FrameActions
-import fr.bajou.app.ui.FramePick
-import fr.bajou.app.ui.HomeScreen
-import fr.bajou.app.ui.HomeState
-import fr.bajou.app.ui.LocalMediaImages
-import fr.bajou.app.ui.LotsScreen
-import fr.bajou.app.ui.NextStep
-import fr.bajou.app.ui.ReviewScreen
-import fr.bajou.app.ui.ReviewState
-import fr.bajou.app.ui.SortScreen
-import fr.bajou.app.ui.SortState
-import fr.bajou.app.ui.WelcomeScreen
 import fr.bajou.core.media.MediaItem
+import fr.bajou.core.media.MediaKind
 import fr.bajou.core.media.StorageSpace
 import fr.bajou.core.testing.photo
 import fr.bajou.core.testing.video
 import fr.bajou.core.triage.LotId
+import fr.bajou.core.triage.RoomState
 import fr.bajou.core.triage.TriageHistory
 import fr.bajou.core.triage.Verdict
 import fr.bajou.core.triage.overview
+import java.time.Duration
+import java.time.Instant
 import java.time.YearMonth
-import android.view.View
-import androidx.core.graphics.Insets
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import java.time.ZoneOffset
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -124,7 +142,7 @@ class ScreenshotTest {
     )
 
     @Composable private fun Home(history: TriageHistory, wall: List<MediaItem> = emptyList(), partial: Boolean = false, emptyFrame: Boolean = false, pick: FramePick? = null) = HomeScreen(
-        HomeState(overview(library, history, ZoneOffset.UTC), wall, StorageSpace(118_000_000_000, 128_000_000_000), emptyFrame, pick), partial, features, {}, {}, {}, {}, noAction,
+        HomeState(overview(library, history, ZoneOffset.UTC), wall, StorageSpace(118_000_000_000, 128_000_000_000), emptyFrame, pick), partial, features, {}, {}, {}, {}, noAction, {},
     )
     private val noAction = object : FrameActions {
         override fun open(frame: Int) {}
@@ -139,9 +157,9 @@ class ScreenshotTest {
     private val before = room(TriageHistory(kept(library.drop(24)), months(5, 6, 7)))
     private val after = room(TriageHistory(kept(library), months(5, 6, 7, 8)))
 
-    private val sorting = SortState.Sorting(library[2], position = 3, total = 24, canUndo = true)
+    private val sorting = SortState.Sorting(library[2], left = 22, total = 24, canUndo = true)
     @Composable private fun Sort(state: SortState = sorting) = SortScreen(
-        LotId.Month(YearMonth.of(2026, 8)), state, { _, _ -> }, {}, {}, {},
+        LotId.Month(YearMonth.of(2026, 8)), state, noSorting, {}, {},
         next = listOf(NextStep(R.string.compress_kept_files, R.drawable.ic_shrink) {}, NextStep(R.string.after_sorting_file, R.drawable.ic_folder) {}),
     )
 
@@ -211,6 +229,20 @@ class ScreenshotTest {
     }) { Sort(sorting.copy(upcoming = library.subList(3, 5))) }
     @Test fun sortVideoLargeText() = check("sort-video-large-text", fontScale = 2f) { Sort(sorting.copy(item = library.last())) }
     @Test fun sortFinished() = check("sort-finished") { Sort(SortState.Finished(List(20) { it.toLong() }, discarded = 4, canUndo = true, before, after, library.take(1))) }
+    private val month = List(60) { if (it % 7 == 2) video(it + 1L, "2026-08-10", 20_000_000).copy(duration = Duration.ofSeconds(12L * it)) else photo(it + 1L, "2026-08-10") }
+    private fun marked(vararg at: Int) = at.mapTo(HashSet()) { month[it].key }
+    @Test fun sortGrid() = check("sort-grid") { Sort(SortState.Grid(month, emptySet(), month)) }
+    @Test fun sortGridSeen() = check("sort-grid-seen", before = { compose.onNode(hasScrollAction()).performScrollToIndex(59); compose.waitForIdle() }) {
+        Sort(SortState.Grid(month, marked(1, 46, 51), month))
+    }
+    @Test fun sortGridLargeText() = check("sort-grid-large-text", fontScale = 2f) { Sort(SortState.Grid(month.take(5), marked(1, 2), month.take(5))) }
+    @Test fun sortEnlarged() = check("sort-enlarged", before = {
+        compose.onNodeWithContentDescription("Photo du 10 août 2026").performTouchInput { longClick() }
+        compose.waitForIdle()
+    }) { Sort(SortState.Grid(month.take(1), emptySet(), month.take(1))) }
+    @Test fun videoPlaying() = check("video-bar") {
+        EveningTheme { Box(Modifier.fillMaxSize().background(Palette.Wall), Alignment.BottomCenter) { VideoBar(true, 14_000, 42_000, false, Modifier.padding(16.dp), {}, {}, {}) } }
+    }
     @Test fun review() = check("review") {
         Review(library.take(8).mapIndexed { i, item -> ReviewState.Row(item, discard = i != 1) })
     }
@@ -261,7 +293,28 @@ class ScreenshotTest {
         val end = halfway.copy(done = 1_014, running = false, current = null, skipped = mapOf(SkipReason.AlreadyLight to 31, SkipReason.WouldLose to 2))
         EveningTheme { ResultScreen(end, 11_400_000_000, after, library.take(1), {}, {}, {}) }
     }
+    private val gone = Freed(11_400_000_000, StorageSpace(118_000_000_000, 128_000_000_000), 51_000_000_000, library.take(5))
+    @Test fun freed() = check("freed") { EveningTheme { FreedScreen(gone) {} } }
+    @Test @Config(qualifiers = "fr-w360dp-h740dp-420dpi")
+    fun freedLargeText() = check("freed-large-text", fontScale = 1.5f) { EveningTheme { FreedScreen(gone) {} } }
+    @Test fun freedHalfway() {
+        compose.mainClock.autoAdvance = false
+        check("freed-halfway", before = { compose.mainClock.advanceTimeBy(1_900) }) { EveningTheme { FreedScreen(gone) {} } }
+    }
     @Test fun resultOutOfSpace() = check("result-out-of-space") {
         EveningTheme { ResultScreen(halfway.copy(running = false, current = null, outOfSpace = true), 11_400_000_000, after, library.take(1), {}, {}, {}) }
     }
+
+    private val messy = room(someDiscarded)
+    @Composable private fun MemoryPage(state: MemoryState = MemoryState(), room: RoomState = messy, savedAt: Instant? = Instant.parse("2026-08-20T12:00:00Z")) =
+        MemoryScreen(room, library.take(2), state, savedAt, {}, {}, {})
+    @Test fun about() = check("about") { AboutScreen("1.0", messy, library.take(2), {}, {}) }
+    @Test fun memory() = check("memory") { MemoryPage() }
+    @Test fun memoryEveningProblem() = check("memory-evening-problem") { MemoryPage(MemoryState(problem = R.string.memory_too_recent), after) }
+    @Test fun memoryLargeText() = check("memory-large-text", fontScale = 2f) { MemoryPage() }
+    @Test fun meeting() = check("meeting") { MeetingScreen(MemoryState(), {}, {}) }
+    @Test fun remembered() = check("remembered") { EveningTheme { RememberedScreen(Remembered(14, 1_230, 3, 9_000, 12)) {} } }
+    @Test @Config(qualifiers = "fr-w360dp-h740dp-420dpi")
+    fun rememberedLargeText() = check("remembered-large-text", fontScale = 1.5f) { EveningTheme { RememberedScreen(Remembered(14, 1_230, 3, 9_000, 12)) {} } }
+    @Test fun rememberedNothing() = check("remembered-nothing") { EveningTheme { RememberedScreen(Remembered(0, 0, 0, 0, 9_000)) {} } }
 }

@@ -45,8 +45,11 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
-/** One movable thing with its shadow, and the corner where it goes in the empty room. */
-internal class Layer(@DrawableRes val picture: Int, val x: Float, val y: Float)
+/**
+ * One thing, and the corner where it goes in the empty room. When it moves, its shadow stays where it falls: [shade], a picture at
+ * half size. So does [front], the piece of the room it is partly sunk into, like the edge of the rug.
+ */
+internal class Layer(@DrawableRes val picture: Int, val x: Float, val y: Float, val shade: Layer? = null, val front: Layer? = null)
 
 /** [corners] of the photo inside the frame, clockwise from the top left. */
 internal class FrameLayer(val layer: Layer, val corners: FloatArray) {
@@ -69,13 +72,13 @@ internal class Lights(val bulbs: FloatArray, val lamp: Offset, val mug: Offset)
 
 internal class BajouArt(
     @DrawableRes val rest: Int, @DrawableRes val blink: Int, @DrawableRes val joy: Int, val x: Float, val y: Float, val near: Float,
-    val relief: Relief, val ears: List<Offset>, val smiling: Boolean = false,
+    val relief: Relief, val ears: List<Offset>, val smiling: Boolean = false, val shade: Layer? = null,
 )
 
 /** The empty room in one light, and everything that can appear in it, in order of appearance. What matters is between [top] and [bottom]. */
 internal class RoomArt(
     @DrawableRes val room: Int, val width: Float, val height: Float, val top: Float, val bottom: Float,
-    val outside: Outside, val curtains: List<Rect>, val lights: Lights? = null,
+    val outside: Outside, val curtains: List<Rect>, val plant: Layer, val lights: Lights? = null,
     val books: List<Layer>, val boxes: List<Layer>, val photos: List<Layer>, val frames: List<FrameLayer>, val bajou: Map<Cheeks, BajouArt>,
 ) {
     /** What must stay visible at the top: the string of lights, or by day the curtains. */
@@ -109,7 +112,10 @@ internal object RoomPictures {
 internal const val MORE_FLOOR = 160f
 
 /** Where the room is on screen: [scale] pixels for one pixel of the picture, moved by [x] and [y]. */
-internal data class Framing(val scale: Float, val x: Float, val y: Float)
+internal data class Framing(val scale: Float, val x: Float, val y: Float) {
+    /** From the screen to the room's picture. */
+    fun toRoom(finger: Offset) = Offset((finger.x - x) / scale, (finger.y - y) / scale)
+}
 
 /** Shows the whole room above [panelTop]: from wall to wall, moved up when the panel is tall. */
 internal fun frame(art: RoomArt, width: Float, height: Float, panelTop: Float): Framing {
@@ -132,8 +138,11 @@ internal class RoomView {
     fun panelTop(height: Float) = if (panelTop.isNaN()) height * 0.6f else panelTop
 }
 
-/** The person can change the frames: [empty] shows one more, free, and [marked] is the one being changed. [onTouch] gets null for anything else in the room. */
-class FrameChange(val empty: Boolean, val marked: Int?, val onTouch: (Int?) -> Unit)
+/**
+ * What the frames show besides their photos: [empty] is one more, free, and [marked] the one being changed.
+ * [onTouch] gets null for anything else in the room. Without it, the frames cannot be changed.
+ */
+class FrameChange(val empty: Boolean, val marked: Int? = null, val onTouch: ((Int?) -> Unit)? = null)
 
 /** Where [frame] is on a screen of [width] by [height]. */
 internal fun RoomArt.frameOnScreen(frame: Int, width: Float, height: Float, view: RoomView): Rect {
@@ -164,7 +173,7 @@ internal fun RoomScene(art: RoomArt, state: RoomState, wall: List<MediaItem>, fr
             val shown = arrival(item)
             val marked = animateFloatAsState(if (frames?.marked == i) 1f else 0f, Motion.out(), label = "marked")
             if (item != null) Hung(frame, rememberPicture(item, 512), marked = marked::value, shown = shown)
-            else if (i == wall.size && frames?.empty == true) Hung(frame, null, empty = true, marked = marked::value, shown = shown)
+            else if (i == wall.size && frames?.empty == true) Hung(frame, null, empty = frames.onTouch != null, marked = marked::value, shown = shown)
             else null
         }
     }
@@ -186,7 +195,7 @@ internal fun RoomScene(art: RoomArt, state: RoomState, wall: List<MediaItem>, fr
     }
 }
 
-/** A photo in its frame, or an [empty] one that waits for a photo. [shown] goes from 0 to 1 as it is hung, [marked] as it is picked out. */
+/** A photo in its frame, or an [empty] one that waits for a photo and says so. [shown] goes from 0 to 1 as it is hung, [marked] as it is picked out. */
 internal class Hung(val frame: FrameLayer, val photo: Bitmap?, val empty: Boolean = false, val marked: () -> Float = { 0f }, val shown: () -> Float)
 
 /** Photos already there when the room opens do not move. */
@@ -213,6 +222,7 @@ private fun appearing(layers: List<Layer>, count: Int): Appearing {
 /** Draws the room in the pixels of its picture. Keeps its buffers: it works for each frame. */
 internal class RoomPainter(private val art: RoomArt, private val resources: Resources) {
     private val room = Mesh(34, 76)
+    private val leaves = Mesh(6, 12)
     private val bodies = HashMap<BajouArt, Mesh>()
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
     private val shine = Paint(Paint.FILTER_BITMAP_FLAG).apply { blendMode = BlendMode.PLUS }
@@ -221,6 +231,8 @@ internal class RoomPainter(private val art: RoomArt, private val resources: Reso
     private val floorTo = android.graphics.RectF(0f, art.height - 600, art.width, art.height + MORE_FLOOR)
     private val photoPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply { blendMode = BlendMode.MODULATE }
 
+    private val onIt = Paint(Paint.FILTER_BITMAP_FLAG).apply { blendMode = BlendMode.SRC_ATOP }
+    private val onto = android.graphics.RectF()
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 6f; strokeCap = Paint.Cap.ROUND }
 
     private fun picture(id: Int) = RoomPictures.get(resources, id)
@@ -229,17 +241,25 @@ internal class RoomPainter(private val art: RoomArt, private val resources: Reso
         val time = life?.time ?: 0f
         outside(canvas, time)
         room(canvas, life)
+        plant(canvas, life)
         floor(canvas)
-        pieces(canvas, books, 28f, life, ::bookAnswer)
-        for (photo in hung) hang(canvas, photo, 8 * sway(life?.since(photo.frame.layer) ?: -1f, 4.4f, 1.4f))
-        pieces(canvas, boxes, 60f, life, ::boxAnswer)
-        pieces(canvas, floor, 60f, life, ::photoAnswer)
-        val pose = pose(time, time - (life?.pokedAt ?: 0f), bajou.smiling)
-        bajou(canvas, bajou, pose)
+        // The nearest book hides the side of the next one, and all of them are on the right of the eye.
+        pieces(canvas, books, 28f, life, backwards = true, ::bookAnswer)
+        for (photo in hung) hang(canvas, photo, 8 * felt(life, photo.frame.layer) { sway(it, 4.4f, 1.4f) })
+        pieces(canvas, boxes, 60f, life, backwards = false, ::boxAnswer)
+        pieces(canvas, floor, 60f, life, backwards = false, ::photoAnswer)
+        val petting = life?.petting
+        val pose = pose(time, life?.pokes().orEmpty(), bajou.smiling, petting?.level ?: 0f, if (petting == null) Offset.Zero else lean(bajou, petting.at))
+        canvas.save()
+        // What sits in the armchair goes along with it.
+        if (bajou.smiling) canvas.translate(0f, armchair(life, bajou.x + picture(bajou.rest).width / 2, SEAT))
+        bajou.shade?.let { shade(canvas, it, 1f) }
+        bajou(canvas, bajou, pose, petting)
+        canvas.restore()
         if (life == null || time <= 0f) return
-        val flash = life.since(Spot.Lamp)
+        val flash = life.felt(Spot.Lamp, 1.2f) { 1.5f * exp(-1.6f * it) * min(1f, it * 2.5f) }
         // The lamp stands at the same place in both lights.
-        if (flash >= 0) eveningRoom.lights!!.lamp.let { glow(canvas, it.x, it.y, 430f, 1.5f * exp(-1.6f * flash) * min(1f, flash * 2.5f), shine) }
+        if (flash > 0) eveningRoom.lights!!.lamp.let { glow(canvas, it.x, it.y, 430f, flash, shine) }
         lights(canvas, life, steams = bajou.smiling)
     }
 
@@ -258,6 +278,13 @@ internal class RoomPainter(private val art: RoomArt, private val resources: Reso
         canvas.drawBitmap(picture, layer.x, layer.y - up, paint)
         canvas.restore()
         paint.alpha = 255
+    }
+
+    private fun shade(canvas: Canvas, shade: Layer, alpha: Float, with: Paint = soft) {
+        val picture = picture(shade.picture)
+        with.alpha = (alpha * 255).toInt()
+        onto.set(shade.x, shade.y, shade.x + 2 * picture.width, shade.y + 2 * picture.height)
+        canvas.drawBitmap(picture, null, onto, with)
     }
 
     private fun outside(canvas: Canvas, time: Float) {
@@ -279,13 +306,12 @@ internal class RoomPainter(private val art: RoomArt, private val resources: Reso
 
     private fun room(canvas: Canvas, life: RoomLife?) {
         val time = life?.time ?: 0f
-        fun sways(spot: Spot, speed: Float, calm: Float) = sway(life?.since(spot) ?: -1f, speed, calm)
+        fun sways(spot: Spot, speed: Float, calm: Float) = felt(life, spot) { sway(it, speed, calm) }
         val gust = 55 * sways(Spot.Window, 3.4f, 1.3f)
-        val plant = 42 * sways(Spot.Plant, 4.6f, 1.5f)
         val littlePlant = 15 * sways(Spot.LittlePlant, 6f, 1.7f)
         val lamp = 14 * sways(Spot.Lamp, 5f, 1.6f)
         val table = 9 * sways(Spot.Table, 7f, 2f)
-        val armchair = -20 * sways(Spot.Armchair, 7f, 2.6f)
+        val armchair = armchair(life)
         room.draw(canvas, picture(art.room), 0f, 0f, paint) { _, x, y ->
             var dx = 0f
             var dy = 0f
@@ -298,26 +324,83 @@ internal class RoomPainter(private val art: RoomArt, private val resources: Reso
                 }
             }
             // The top of each thing moves, its foot stays in place.
-            if (plant != 0f) dx += plant * bump((x - 110) / 170) * ((1290 - y) / 400).coerceIn(0f, 1f).let { it * it } * ((y - 800) / 80).coerceIn(0f, 1f)
             if (littlePlant != 0f) dx += littlePlant * bump((x - 1027) / 95) * ((705 - y) / 80).coerceIn(0f, 1f)
             if (lamp != 0f) dx += lamp * bump((x - 1177) / 140) * ((1380 - y) / 680).coerceIn(0f, 1f).let { it * it } * ((y - 600) / 100).coerceIn(0f, 1f)
             if (table != 0f) dx += table * bump((x - 625) / 75) * ((1260 - y) / 60).coerceIn(0f, 1f)
-            if (armchair != 0f) dy -= armchair * bump((x - 905) / 260) * ((1480 - y) / 450).coerceIn(0f, 1f) * ((y - 960) / 70).coerceIn(0f, 1f)
+            if (armchair != 0f) dy += armchair * inArmchair(x, y)
             move(dx, dy)
         }
     }
 
+    /** The leaves sway over the room, which stays still behind them. Their foot, in the pot, does not move. */
+    private fun plant(canvas: Canvas, life: RoomLife?) {
+        val sway = 42 * felt(life, Spot.Plant) { sway(it, 4.6f, 1.5f) }
+        leaves.draw(canvas, picture(art.plant.picture), art.plant.x, art.plant.y, paint) { _, x, y ->
+            // The leaves that go past the edge of the picture are cut there: that end stays at the edge.
+            val inside = ((art.plant.x + x) / 80).coerceAtMost(1f)
+            move(sway * inside * ((1290 - art.plant.y - y) / 400).coerceIn(0f, 1f).let { it * it }, 0f)
+        }
+    }
+
+    /** How far the armchair is pressed down or up. */
+    private fun armchair(life: RoomLife?) = 20 * felt(life, Spot.Armchair) { sway(it, 7f, 2.6f) }
+
+    private fun armchair(life: RoomLife?, x: Float, y: Float) = armchair(life) * inArmchair(x, y)
+
+    private fun inArmchair(x: Float, y: Float) = bump((x - 905) / 260) * ((1480 - y) / 450).coerceIn(0f, 1f) * ((y - 960) / 70).coerceIn(0f, 1f)
+
+    private inline fun felt(life: RoomLife?, target: Any, crossinline answer: (Float) -> Float) = life?.felt(target, 1f, answer) ?: 0f
+
     private fun bump(from: Float) = if (abs(from) >= 1) 0f else (1 - from * from).let { it * it }
 
-    private fun pieces(canvas: Canvas, pieces: Appearing, drop: Float, life: RoomLife?, answer: (touched: Int, i: Int, since: Float) -> Pair<Float, Float>) {
+    /** What moves a piece of a group: [answer] gives it for one touch, and several touches add up. */
+    private fun pieces(
+        canvas: Canvas, pieces: Appearing, drop: Float, life: RoomLife?, backwards: Boolean, answer: (touched: Int, i: Int, since: Float) -> Pair<Float, Float>,
+    ) {
         val count = pieces.count()
-        val touched = if (life == null) -1 else pieces.layers.indices.filter { life.since(pieces.layers[it]) >= 0 }.minByOrNull { life.since(pieces.layers[it]) } ?: -1
-        for (i in 0 until pieces.needed) {
-            val shown = (count - i).coerceIn(0f, 1f)
-            if (shown <= 0f) continue
-            val (up, turn) = if (touched < 0) still else answer(touched, i, life!!.since(pieces.layers[touched]))
-            layer(canvas, pieces.layers[i], up = drop * (1 - landing(shown)) + up, alpha = min(1f, shown * 2), turn = turn)
+        val shown = 0 until min(pieces.needed, ceil(count).toInt())
+        val touched = if (life == null) emptyList() else pieces.layers.indices.filter { life.touching(pieces.layers[it]) }
+        val ups = FloatArray(pieces.needed)
+        val turns = FloatArray(pieces.needed)
+        for (i in shown) {
+            for (t in touched) life!!.eachTouch(pieces.layers[t]) { since -> answer(t, i, since).let { (up, turn) -> ups[i] += up; turns[i] += turn } }
+            ups[i] = softly(ups[i], 24f) + drop * (1 - landing((count - i).coerceIn(0f, 1f)))
+            turns[i] = softly(turns[i], 5f)
         }
+        fun there(i: Int) = min(1f, (count - i) * 2)
+        fun shade(i: Int) = pieces.layers[i].shade?.let { shade(canvas, it, there(i) * (1 - 0.4f * (abs(ups[i]) / HIGH).coerceAtMost(1f))) }
+        fun sits(i: Int) = if (pieces.layers === art.boxes && i == ON_ARMCHAIR) armchair(life, art.boxes[i].x + 100, SEAT) else 0f
+        // At rest, each shadow falls on the pieces before it.
+        val still = touched.isEmpty() && !backwards
+        if (!still) for (i in shown) shade(i)
+        for (i in if (backwards) shown.reversed() else shown) {
+            val layer = pieces.layers[i]
+            canvas.save()
+            canvas.translate(0f, sits(i))
+            if (still) shade(i)
+            if (still || backwards) layer(canvas, layer, ups[i], there(i), turns[i]) else {
+                // The shadows of the pieces after it move with it: they are on it.
+                val picture = picture(layer.picture)
+                canvas.rotate(turns[i], layer.x + picture.width / 2f, layer.y + picture.height - ups[i])
+                canvas.translate(0f, -ups[i])
+                val falling = (i + 1..shown.last).filter { over(pieces.layers[it].shade, layer) }
+                if (falling.isEmpty()) layer(canvas, layer, alpha = there(i)) else {
+                    canvas.saveLayer(layer.x, layer.y, layer.x + picture.width, layer.y + picture.height, null)
+                    layer(canvas, layer, alpha = there(i))
+                    for (other in falling) shade(canvas, pieces.layers[other].shade!!, there(other), onIt)
+                    canvas.restore()
+                }
+            }
+            canvas.restore()
+            layer.front?.let { layer(canvas, it, alpha = there(i)) }
+        }
+    }
+
+    private fun over(shade: Layer?, layer: Layer): Boolean {
+        if (shade == null) return false
+        val dark = picture(shade.picture)
+        val picture = picture(layer.picture)
+        return shade.x < layer.x + picture.width && shade.x + 2 * dark.width > layer.x && shade.y < layer.y + picture.height && shade.y + 2 * dark.height > layer.y
     }
 
     /** The touched book jumps, and the others follow like a wave. */
@@ -376,7 +459,16 @@ internal class RoomPainter(private val art: RoomArt, private val resources: Reso
         canvas.drawBitmap(photo, 0f, 0f, photoPaint)
     }
 
-    private fun bajou(canvas: Canvas, bajou: BajouArt, pose: Pose) {
+    /** Where [hand] is around the middle of Bajou's head, from -1 to 1 both ways. */
+    private fun lean(bajou: BajouArt, hand: Offset): Offset {
+        val picture = picture(bajou.rest)
+        return Offset(
+            ((hand.x - bajou.x) / picture.width * 2 - 1).coerceIn(-1f, 1f),
+            (((hand.y - bajou.y) / picture.height - 0.35f) * 2).coerceIn(-1f, 1f),
+        )
+    }
+
+    private fun bajou(canvas: Canvas, bajou: BajouArt, pose: Pose, petting: Petting?) {
         val picture = picture(when (pose.face) { Face.Rest -> bajou.rest; Face.Blink -> bajou.blink; Face.Joy -> bajou.joy })
         val width = picture.width.toFloat()
         val height = picture.height.toFloat()
@@ -397,6 +489,13 @@ internal class RoomPainter(private val art: RoomArt, private val resources: Reso
                 val away = ((x - ear.x) / reach).let { it * it } + ((y - ear.y) / reach).let { it * it }
                 dx += exp(-away) * reach * 0.16f * (if (i == 0) pose.leftEar else pose.rightEar)
             }
+            // The fur follows the hand. The feet stay on the ground.
+            if (petting != null && petting.level > 0f) {
+                val away = ((bajou.x + x - petting.at.x) / HAND).let { it * it } + ((bajou.y + y - petting.at.y) / HAND).let { it * it }
+                val soft = exp(-away) * (up * 4).coerceAtMost(1f)
+                dx += soft * petting.pull.x
+                dy += soft * petting.pull.y
+            }
             move(dx, dy)
         }
     }
@@ -405,7 +504,6 @@ internal class RoomPainter(private val art: RoomArt, private val resources: Reso
     private fun lights(canvas: Canvas, life: RoomLife, steams: Boolean) {
         val lights = art.lights ?: return
         val time = life.time
-        val touched = life.since(Spot.Bulbs)
         for (i in 0 until DUST) {
             val age = (time / (9f + i % 5) + i * 0.37f) % 1f
             val x = art.width * ((i * 0.618f) % 1f) + 40 * sin(time * 0.3f + i)
@@ -414,7 +512,7 @@ internal class RoomPainter(private val art: RoomArt, private val resources: Reso
         }
         for (i in lights.bulbs.indices step 2) {
             // Touching one lights the others up, one after the other.
-            val lit = if (touched < 0) 0f else jump(touched - abs(lights.bulbs[i] - life.touchX) / 1_100)
+            val lit = softly(life.sumOf(Spot.Bulbs) { since, x -> jump(since - abs(lights.bulbs[i] - x) / 1_100) }, 1f)
             val twinkle = 0.5f + 0.5f * sin(time * (0.8f + i * 0.37f % 1.1f) + i * 2.4f)
             glow(canvas, lights.bulbs[i], lights.bulbs[i + 1], 46f + 24 * lit, 0.15f + 0.65f * twinkle * twinkle + lit, shine)
         }
@@ -433,6 +531,18 @@ internal class RoomPainter(private val art: RoomArt, private val resources: Reso
     private companion object {
         val still = 0f to 0f
         const val DUST = 18
+
+        /** Where things rest on the armchair, from the top of the room. */
+        const val SEAT = 1_240f
+
+        /** The box that rests on the armchair. */
+        const val ON_ARMCHAIR = 5
+
+        /** How far a thing jumps before its shadow is as pale as it gets. */
+        const val HIGH = 24f
+
+        /** How wide a hand is on Bajou, in pixels of the room. */
+        const val HAND = 95f
         val warm by lazy { dot(Palette.Lamp.toArgb()) }
         val white by lazy { dot(-1) }
 

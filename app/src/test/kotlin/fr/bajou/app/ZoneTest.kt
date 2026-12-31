@@ -2,7 +2,8 @@ package fr.bajou.app
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import fr.bajou.app.ui.compress.Zone
+import fr.bajou.app.ui.Zone
+import fr.bajou.app.ui.fitted
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -20,6 +21,17 @@ class ZoneTest {
         assertEquals(zone.under(0.8f), closer.under(0.8f), 0.0001f)
         val dragged = closer.moved(Offset(0.8f, 0.5f), Offset(-0.3f, 0f), 1f, shown)
         assertEquals(closer.under(0.8f), dragged.under(0.5f), 0.0001f)
+    }
+
+    @Test fun `a whole photo with a margin zooms in the middle, then follows the fingers`() {
+        // A wide photo in an upright frame: 70 % of the height is empty.
+        val wide = fitted(Size(300f, 600f), 1.5f)
+        assertEquals(1f, wide.width, 0.0001f)
+        assertEquals(3f, wide.height, 0.0001f)
+        val twice = Zone(1f).moved(Offset(0f, 0f), Offset.Zero, 2f, wide)
+        assertEquals("the left edge stays under the fingers", 0f, twice.x, 0.0001f)
+        assertEquals("still lower than the frame", 0.5f, twice.y, 0.0001f)
+        assertEquals("now taller than the frame", true, twice.moved(Offset(0.5f, 0f), Offset(0f, 0.2f), 4f, wide).y < 0.5f)
     }
 
     @Test fun `it never leaves the picture`() {

@@ -48,9 +48,25 @@ class RoomDecisionStoreTest {
         assertEquals(TriageHistory(), both { it.decide(a, Verdict.Keep, august); it.undo(a) })
     }
 
+    @Test fun manyFilesAreDecidedAndUndoneTogether() {
+        val kept = both { it.decide(a, Verdict.Discard, null); it.decide(listOf(a, b), Verdict.Keep, mapOf(august to b)) }
+        assertEquals(TriageHistory(mapOf(a to Verdict.Keep, b to Verdict.Keep), setOf(august)), kept)
+        assertEquals(TriageHistory(), both { it.decide(listOf(a, b), Verdict.Keep, mapOf(august to b)); it.undo(listOf(a, b)) })
+    }
+
     @Test fun forgettingKeepsSortedMonths() {
         val history = both { it.decide(a, Verdict.Discard, august); it.forget(setOf(a)) }
         assertEquals(TriageHistory(sortedMonths = setOf(august)), history)
+    }
+
+    @Test fun restoredMonthsStaySortedWhateverIsUndone() {
+        val july = YearMonth.of(2026, 7)
+        val history = both {
+            it.decide(a, Verdict.Discard, august)
+            it.restore(mapOf(b to Verdict.Keep), setOf(july, august))
+            it.undo(b)
+        }
+        assertEquals(TriageHistory(mapOf(a to Verdict.Discard), setOf(july, august)), history)
     }
 
     @Test fun decisionsSurviveARestart() = runBlocking {

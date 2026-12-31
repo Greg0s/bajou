@@ -14,6 +14,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -81,6 +82,9 @@ fun RoomBackground(
     val haze = rememberHazeState()
     val view = remember { RoomView() }
     val life = rememberRoomLife()
+    val art = if (state.lit) eveningRoom else dayRoom
+    val curtain = LocalCurtain.current
+    SideEffect { curtain?.landing = { art.earsOnScreen(state.cheeks, it.width, it.height, view) } }
     val light = animateFloatAsState(if (state.lit) 1f else 0f, tween(900), label = "light")
     // Both lights are drawn only while one fades into the other.
     val showsDay by remember { derivedStateOf { light.value < 1f } }
@@ -91,7 +95,7 @@ fun RoomBackground(
         if (showsDay) RoomScene(dayRoom, state, wall, frames, view, life, opening, Modifier.fillMaxSize())
         if (showsEvening) RoomScene(eveningRoom, state, wall, frames, view, life, opening, Modifier.fillMaxSize().graphicsLayer { alpha = light.value })
     }
-    Box(Modifier.fillMaxSize().background(Palette.Wall).answersTouch(if (state.lit) eveningRoom else dayRoom, state, wall.size, frames, view, life)) {
+    Box(Modifier.fillMaxSize().background(Palette.Wall).answersTouch(art, state, wall.size, frames, view, life)) {
         CountRoom()
         // The glass blurs a still copy, hidden by the living room: blurring again for each frame would drain the battery.
         Box(Modifier.fillMaxSize().hazeSource(haze)) { Scene(null) }

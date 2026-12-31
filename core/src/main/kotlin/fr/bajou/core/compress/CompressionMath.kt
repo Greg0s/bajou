@@ -92,7 +92,24 @@ fun estimate(item: MediaItem, settings: CompressionSettings): Estimate {
     return if (worthIt(item.sizeBytes, guess.bytes)) guess else Estimate(item.sizeBytes, ExpectedLoss.None)
 }
 
+/** What is left of a PNG. Large ones, with photos in them, gain more than plain text. Measured on 41 screenshots. */
+private fun pngWeight(level: QualityLevel) = when (level) {
+    QualityLevel.Low -> 0.45
+    QualityLevel.Light -> 0.55
+    QualityLevel.Optimal -> 0.65
+    QualityLevel.Max -> 0.85
+}
+
+/** Limits on the picture size are for photos: smaller screenshots would be hard to read. */
+private fun estimatePng(item: MediaItem, settings: PhotoSettings): Estimate {
+    val goal = settings.goal
+    if (goal is PhotoGoal.Weight) return Estimate(min(goal.bytes, item.sizeBytes), lossAt(goal.bytes / (item.sizeBytes * pngWeight(QualityLevel.Optimal))))
+    val level = (goal as? PhotoGoal.Quality)?.level ?: QualityLevel.Optimal
+    return Estimate((item.sizeBytes * pngWeight(level)).toLong(), lossAt(levelWeight(level)))
+}
+
 private fun estimatePhoto(item: MediaItem, settings: PhotoSettings): Estimate {
+    if (item.extension == "png") return estimatePng(item, settings)
     val (width, height) = limitPhoto(item.width, item.height, settings.maxMegapixels) ?: (item.width to item.height)
     val optimal = width.toDouble() * height * BYTES_PER_PIXEL * settings.effort.weight
     val motion = if (settings.keepMotion && settings.metadata != Metadata.None) item.motionBytes else 0

@@ -82,12 +82,12 @@ class MediaReplacer(private val context: Context) : OriginalReplacer {
             .also { if (kept().isEmpty()) keptList.delete() }
     }
 
-    private class Row(val path: String, val folder: String, val bytes: Long, val modifiedMillis: Long, val dated: Boolean)
+    private class Row(val path: String, val type: String, val folder: String, val bytes: Long, val modifiedMillis: Long, val dated: Boolean)
 
     private fun read(uri: Uri): Row? {
-        val columns = arrayOf(MediaColumns.DATA, MediaColumns.RELATIVE_PATH, MediaColumns.SIZE, MediaColumns.DATE_MODIFIED, MediaColumns.DATE_TAKEN)
+        val columns = arrayOf(MediaColumns.DATA, MediaColumns.RELATIVE_PATH, MediaColumns.SIZE, MediaColumns.DATE_MODIFIED, MediaColumns.DATE_TAKEN, MediaColumns.MIME_TYPE)
         return resolver.query(uri, columns, null, null)?.use {
-            if (it.moveToFirst()) Row(it.getString(0), it.getString(1).orEmpty(), it.getLong(2), it.getLong(3) * 1000, it.getLong(4) > 0) else null
+            if (it.moveToFirst()) Row(it.getString(0), it.getString(5), it.getString(1).orEmpty(), it.getLong(2), it.getLong(3) * 1000, it.getLong(4) > 0) else null
         }
     }
 
@@ -97,7 +97,7 @@ class MediaReplacer(private val context: Context) : OriginalReplacer {
         val collection = if (video) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
         val values = ContentValues().apply {
             put(MediaColumns.DISPLAY_NAME, item.name)
-            put(MediaColumns.MIME_TYPE, if (video) "video/mp4" else "image/jpeg")
+            put(MediaColumns.MIME_TYPE, row.type)
             put(MediaColumns.IS_PENDING, 1)
         }
         fun insert(folder: String) = resolver.insert(collection, ContentValues(values).apply { put(MediaColumns.RELATIVE_PATH, folder) })

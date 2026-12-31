@@ -29,4 +29,7 @@ data class MediaItem(
     val duration: Duration = Duration.ZERO,
 ) {
     val key = MediaKey(id, name, addedAt)
+
+    /** In lower case, without the dot. */
+    val extension get() = name.substringAfterLast('.', "").lowercase()
 }

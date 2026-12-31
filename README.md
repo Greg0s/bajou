@@ -57,7 +57,7 @@ A new version installs over the previous one and keeps your decisions.
 
 ### Known limits
 
-- Photos are compressed in JPEG and videos in MP4. HEIC, PNG and MOV files are left alone.
+- Photos are compressed in JPEG or PNG, and videos in MP4. HEIC photos are left alone, and so are iPhone videos with a depth map or spatial sound.
 - Android only lets the night routine rewrite files once the app has been opened since the last restart.
 
 ## Development

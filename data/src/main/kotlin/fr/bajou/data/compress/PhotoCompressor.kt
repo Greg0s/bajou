@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.ColorSpace
-import android.graphics.ImageDecoder
 import android.graphics.Rect
 import fr.bajou.core.JpegContainer
 import fr.bajou.core.Quality
@@ -63,19 +62,6 @@ internal class PhotoCompressor {
         target.writeBytes(result)
         check(prepared, expected, target)
         return Compressed(target, result.size.toLong(), limit?.first ?: full.width, limit?.second ?: full.height, "${settings.effort} JPEG $quality")
-    }
-
-    /** The same photo before and after, both upright and at most [side] pixels long. */
-    fun preview(original: ByteArray, settings: PhotoSettings, target: File, side: Int): Preview {
-        val done = compress(original, settings, target)
-        return Preview(upright(original, side), upright(target.readBytes(), side), done.bytes)
-    }
-
-    private fun upright(jpeg: ByteArray, side: Int): Bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(jpeg)) { decoder, info, _ ->
-        // The HDR shine would differ from one screen to another and hide what is compared.
-        decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-        val scale = side.toFloat() / maxOf(info.size.width, info.size.height)
-        if (scale < 1) decoder.setTargetSize((info.size.width * scale).toInt(), (info.size.height * scale).toInt())
     }
 
     /** Removes what the person asked to remove. */

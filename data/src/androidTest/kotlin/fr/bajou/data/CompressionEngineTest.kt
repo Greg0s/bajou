@@ -10,6 +10,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import fr.bajou.core.JpegContainer
 import fr.bajou.core.compress.*
+import fr.bajou.core.details.ArraySource
+import fr.bajou.core.details.DetailsFile
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKind
 import fr.bajou.data.compress.DeviceCompressionEngine
@@ -95,6 +97,21 @@ class CompressionEngineTest {
         assertHdr(false)
     }
 
+    @Test fun aScreenshotStaysAPngAndLooksTheSame() {
+        val item = addMedia("screenshot.png", MediaKind.Photo)
+        val before = bytes(item).let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+        for (effort in PhotoEffort.entries) {
+            compress(item, CompressionSettings(PhotoSettings(effort = effort)))
+            assertTrue(PngPhoto.isPng(target.readBytes()))
+            val after = BitmapFactory.decodeFile(target.path)
+            assertEquals(before.width to before.height, after.width to after.height)
+            for (y in 0 until before.height step 7) for (x in 0 until before.width step 7) for (shift in listOf(0, 8, 16)) {
+                val moved = (before.getPixel(x, y) shr shift and 0xFF) - (after.getPixel(x, y) shr shift and 0xFF)
+                assertTrue("$x $y moved by $moved", moved in -2..2)
+            }
+        }
+    }
+
     @Test fun photoReachesTheWantedWeight() {
         val item = addMedia("photo.jpg", MediaKind.Photo)
         val wanted = item.sizeBytes * 6 / 10
@@ -114,6 +131,16 @@ class CompressionEngineTest {
         assertEquals("yes", read(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO))
     }
 
+    @Test fun anIPhoneVideoKeepsWhatItSaysOfItself() {
+        compress(addMedia("iphone.mov", MediaKind.Video), CompressionSettings(video = VideoSettings(codec = VideoCodec.Hevc)))
+        val labels = DetailsFile.contents(ArraySource(target.readBytes())).labels.associate { it.name to String(it.value) }
+        assertEquals("+43.4806-001.5569+012.000/", labels["com.apple.quicktime.location.ISO6709"])
+        assertEquals("2026-08-12T12:00:00+0200", labels["com.apple.quicktime.creationdate"])
+        assertEquals("iPhone 15", labels["com.apple.quicktime.model"])
+        assertNotNull("Android finds the place too", read(MediaMetadataRetriever.METADATA_KEY_LOCATION))
+        assertTrue(read(MediaMetadataRetriever.METADATA_KEY_DATE)!!.startsWith("20260812"))
+    }
+
     @Test fun videoSmallerSlowerAndSilent() {
         val result = video(VideoSettings(VideoGoal.Quality(QualityLevel.Light), maxShortSide = 180, maxFps = 15, codec = VideoCodec.H264, sound = Sound.Removed))
         assertEquals(180, minOf(result.width, result.height))
@@ -129,7 +156,7 @@ class CompressionEngineTest {
     }
 
     @Test fun previewsShowTheSamePictureTwice() = runBlocking {
-        for ((asset, kind) in listOf("photo.jpg" to MediaKind.Photo, "video.mp4" to MediaKind.Video)) {
+        for ((asset, kind) in listOf("photo.jpg" to MediaKind.Photo, "screenshot.png" to MediaKind.Photo, "video.mp4" to MediaKind.Video)) {
             val item = addMedia(asset, kind)
             val settings = CompressionSettings(video = VideoSettings(codec = VideoCodec.Hevc))
             val preview = engine.load(item, settings)

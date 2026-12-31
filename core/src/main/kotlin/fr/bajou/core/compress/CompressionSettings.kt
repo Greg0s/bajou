@@ -2,12 +2,13 @@ package fr.bajou.core.compress
 
 /**
  * How close to the original a file stays. [fidelity] is the lowest accepted `Quality.perceived` score of a photo,
- * [bitrate] multiplies the reference bitrate of a video.
+ * [bitrate] multiplies the reference bitrate of a video,
+ * and [tolerance] is how far a color of a PNG may go, on a scale of 255.
  *
  * Optimal was measured on a Pixel 9: no visible difference at 100 %. Light adds a little grain in dark areas.
  */
-enum class QualityLevel(val fidelity: Double, val bitrate: Double) {
-    Low(0.970, 0.35), Light(0.984, 0.6), Optimal(0.990, 1.0), Max(0.9965, 1.5)
+enum class QualityLevel(val fidelity: Double, val bitrate: Double, val tolerance: Int) {
+    Low(0.970, 0.35, 8), Light(0.984, 0.6, 4), Optimal(0.990, 1.0, 2), Max(0.9965, 1.5, 0)
 }
 
 /** The one thing the person fixes. Everything else follows from it. */

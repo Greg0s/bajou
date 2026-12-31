@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import kotlin.math.PI
 import kotlin.math.exp
@@ -29,17 +30,13 @@ internal class RoomLife {
     var time by mutableFloatStateOf(0f)
         private set
 
-    /** When Bajou was last touched. */
-    var pokedAt by mutableFloatStateOf(Float.NEGATIVE_INFINITY)
-        private set
+    /** What was touched, when and where across the room. A new touch adds to the ones before it: nothing starts again from zero. */
+    private class Touch(val target: Any, val at: Float, val x: Float)
 
-    /** What was touched, and when. */
-    private val touches = HashMap<Any, Float>()
+    private val touches = ArrayList<Touch>()
     private var lastTouch = Float.NEGATIVE_INFINITY
 
-    /** Where the last touch was, across the room. */
-    var touchX = 0f
-        private set
+    val petting = Petting()
 
     private var clock = 0f
     private var quiet = 0f
@@ -49,20 +46,42 @@ internal class RoomLife {
     val asleep get() = quiet > QUIET_SECONDS
 
     fun poke() {
-        if (time > 0f) { pokedAt = time; lastTouch = clock }
-        wake()
+        touch(Poke, 0f)
     }
 
     fun touch(target: Any, x: Float) {
         wake()
         if (time <= 0f) return
-        touches[target] = clock
+        touches += Touch(target, clock, x)
         lastTouch = clock
-        touchX = x
     }
 
-    /** Seconds since [target] was touched, or a negative number. */
-    fun since(target: Any): Float = touches[target]?.let { time - it }?.takeIf { it <= TOUCHED_SECONDS } ?: -1f
+    /** A finger slides on Bajou: it is at [at] and moved by [by], in pixels of the room. */
+    fun pet(at: Offset, by: Offset) {
+        wake()
+        if (time <= 0f) return
+        petting.slide(at, by)
+        lastTouch = clock
+    }
+
+    /** Whether [target] still answers a touch. */
+    fun touching(target: Any) = touches.any { it.target === target }
+
+    /** Seconds since each touch of [target], the oldest first. */
+    fun eachTouch(target: Any, use: (since: Float) -> Unit) { for (touch in touches) if (touch.target === target) use(time - touch.at) }
+
+    /** What all the touches of [target] do together. */
+    fun sumOf(target: Any, answer: (since: Float, x: Float) -> Float): Float {
+        var sum = 0f
+        for (touch in touches) if (touch.target === target) sum += answer(time - touch.at, touch.x)
+        return sum
+    }
+
+    /** The same, never much more than [most], what one touch does. */
+    inline fun felt(target: Any, most: Float, crossinline answer: (since: Float) -> Float): Float = softly(sumOf(target) { since, _ -> answer(since) }, most)
+
+    /** Seconds since each time Bajou was touched. */
+    fun pokes(): List<Float> = buildList { eachTouch(Poke) { add(it) } }
 
     /** Any touch on the screen. */
     fun wake() {
@@ -79,8 +98,10 @@ internal class RoomLife {
         // Things move at most this far in one frame. After a pause, the room goes on from where it was.
         val step = seconds.coerceIn(0f, 0.1f)
         clock += step
+        petting.advance(step)
         // Resting counts real seconds, or a phone that draws slowly would go on for longer.
         quiet += if (seconds > PAUSE_SECONDS) step else seconds
+        touches.removeAll { clock - it.at > TOUCHED_SECONDS }
         if (clock - time >= 0.030f || clock - lastTouch < TOUCHED_SECONDS) time = clock
     }
 
@@ -89,7 +110,46 @@ internal class RoomLife {
 
         /** No frame is this long: the app was in the background. */
         const val PAUSE_SECONDS = 2f
+
+        private object Poke
     }
+}
+
+/** How Bajou feels a hand that strokes it. Everything follows the finger softly and fades once it leaves. */
+internal class Petting {
+    /** From 0, no hand, to 1, a hand that has been there for a moment. */
+    var level = 0f
+        private set
+
+    /** Where the hand is, a little late. */
+    var at = Offset.Zero
+        private set
+
+    /** How far the fur is pulled under the hand. */
+    var pull = Offset.Zero
+        private set
+
+    private var finger = Offset.Zero
+    private var still = Float.POSITIVE_INFINITY
+
+    fun slide(to: Offset, by: Offset) {
+        if (level < 0.01f) at = to
+        finger = to
+        still = 0f
+        pull = (pull + by * 0.4f).let { if (it.getDistance() > PULL) it * (PULL / it.getDistance()) else it }
+    }
+
+    fun advance(seconds: Float) {
+        still += seconds
+        // A hand that rests for a moment is still a hand. Bajou takes its time to come back.
+        val here = still < 0.4f
+        level += ((if (here) 1f else 0f) - level) * (1 - exp(-seconds * if (here) 5f else 1.6f))
+        if (!here && level < 0.01f) level = 0f
+        at += (finger - at) * (1 - exp(-seconds * 12))
+        pull *= exp(-seconds * 6)
+    }
+
+    private companion object { const val PULL = 22f }
 }
 
 @Composable
@@ -130,22 +190,28 @@ internal enum class Face { Rest, Blink, Joy }
 /** A still Bajou, for when nothing moves. */
 internal fun stillPose(smiling: Boolean) = Pose(if (smiling) Face.Joy else Face.Rest, 0f, 0f, 0f, 0f, 0f, 0f)
 
-/** [smiling] is the Bajou whose work is over: eyes closed with a smile, opened from time to time. */
-internal fun pose(time: Float, sincePoke: Float, smiling: Boolean): Pose {
+/**
+ * [smiling] is the Bajou whose work is over: eyes closed with a smile, opened from time to time.
+ * [pokes] are the seconds since each touch: they add up. Bajou closes its eyes under a hand, [petted] from 0 to 1, and leans its head towards it: [lean] goes from -1 to 1 both ways.
+ */
+internal fun pose(time: Float, pokes: List<Float>, smiling: Boolean, petted: Float = 0f, lean: Offset = Offset.Zero): Pose {
     if (time <= 0f) return stillPose(smiling)
-    val poked = sincePoke in 0f..POKED_SECONDS
+    val poked = pokes.any { it > 0.05f && it <= POKED_SECONDS }
     val face = when {
-        poked && sincePoke > 0.05f -> Face.Joy
+        poked || petted > 0.25f -> Face.Joy
         smiling && !awake(time) -> Face.Joy
         blinks(time) -> Face.Blink
         else -> Face.Rest
     }
-    val wobble = if (poked) 0.8f * exp(-2.8f * sincePoke) * sin(9f * sincePoke) else 0f
+    val wobble = softly(pokes.fold(0f) { sum, since -> sum + if (since in 0f..TOUCHED_SECONDS) 0.8f * exp(-2.8f * since) * sin(9f * since) else 0f }, 0.6f)
     return Pose(
-        face, breath = sin(time * 2 * PI.toFloat() / 3.8f), turn = glance(time, 3.7f, 0f), nod = glance(time, 5.3f, 40f) * 0.5f,
+        face, breath = sin(time * 2 * PI.toFloat() / 3.8f), 
+        turn = glance(time, 3.7f, 0f).towards(1.5f * lean.x, petted), nod = (glance(time, 5.3f, 40f) * 0.5f).towards(1.2f * lean.y, petted),
         leftEar = flick(time, 6.1f, 1f) + wobble, rightEar = flick(time, 7.9f, 9f) - wobble, squash = wobble * 0.09f,
     )
 }
+
+private fun Float.towards(other: Float, part: Float) = this + (other - this) * part
 
 internal const val POKED_SECONDS = 1.8f
 

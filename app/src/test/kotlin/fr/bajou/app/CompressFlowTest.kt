@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -102,9 +103,29 @@ class CompressFlowTest {
         tap("Libérer 8,0\u00A0Mo maintenant")
         assertEquals("asks first", 8_000_000L, replacer.kept)
         tap("Supprimer")
-        compose.waitUntil(PATIENCE) { replacer.kept == 0L }
-        tap("Terminer")
+        waitFor("8,0\u00A0Mo libérés")
+        assertEquals(0L, replacer.kept)
+        finishTheScene()
         waitFor("Tout est léger")
+    }
+
+    private fun finishTheScene() {
+        compose.waitUntil(PATIENCE) { compose.onAllNodes(hasText("Terminer") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+        tap("Terminer")
+    }
+
+    @Test fun whenThePhoneIsFullFreeingLeadsBackToTheRest() {
+        replacer.space = 4_000_000
+        start(3)
+        tap("Alléger, gagner", part = true)
+        waitFor("Libérer 4,0\u00A0Mo maintenant")
+        tap("Libérer 4,0\u00A0Mo maintenant")
+        tap("Supprimer")
+        waitFor("4,0\u00A0Mo libérés")
+        finishTheScene()
+        waitFor("Continuer")
+        tap("Continuer")
+        waitFor("Alléger, gagner", part = true)
     }
 
     @Test fun nothingHappensWhenThePersonRefuses() {

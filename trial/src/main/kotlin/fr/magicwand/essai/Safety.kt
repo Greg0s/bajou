@@ -1,6 +1,7 @@
 package fr.magicwand.essai
 
 import android.app.Activity
+import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
 import android.provider.MediaStore
@@ -18,11 +19,14 @@ import fr.bajou.core.details.DetailsChange
 import fr.bajou.core.map.GeoPoint
 import fr.bajou.core.media.FilesInUse
 import fr.bajou.core.media.MediaItem
+import fr.bajou.core.media.MediaKind
 import fr.bajou.data.DeviceDetails
 import fr.bajou.data.DeviceMediaRequests
 import fr.bajou.data.MediaStoreLibrary
 import fr.bajou.data.compress.DeviceCompressionEngine
 import fr.bajou.data.compress.MediaReplacer
+import fr.bajou.data.compress.VideoFrames
+import fr.bajou.data.uri
 import java.io.File
 import java.time.OffsetDateTime
 import kotlinx.coroutines.CompletableDeferred
@@ -38,7 +42,7 @@ import kotlinx.coroutines.withContext
  * `adb shell am start -n fr.magicwand.essai/.SafetyActivity --es step replace`
  *
  * Steps: `replace` puts a lighter version in place of each file, `details` writes a date and a place, `recover` repairs what a
- * kill interrupted, `free` deletes the originals kept in the trash. The report is `Android/data/fr.magicwand.essai/files/safety/<step>.txt`,
+ * kill interrupted, `frames` measures the comparison of the frames of videos without replacing anything, `free` deletes the originals kept in the trash. The report is `Android/data/fr.magicwand.essai/files/safety/<step>.txt`,
  * whose last line is `DONE`.
  */
 class SafetyActivity : ComponentActivity() {
@@ -64,7 +68,8 @@ class SafetyActivity : ComponentActivity() {
         when (step) {
             "recover" -> { replacer.recover(); log("note left: ${File(filesDir, "replacing").exists()}") }
             "free" -> log("${replacer.deleteKept()} bytes freed")
-            else -> {
+            "frames" -> frames(items.filter { it.kind == MediaKind.Video }, ::log)
+            else -> if (items.isEmpty()) log("nothing to do: Android has not indexed the copies yet") else {
                 question.launch(IntentSenderRequest.Builder(DeviceMediaRequests(this).edit(items)).build())
                 if (!answer.await()) log("refused by Android") else if (step == "details") details(items, library, ::log) else replace(items, replacer, ::log)
             }
@@ -90,6 +95,27 @@ class SafetyActivity : ComponentActivity() {
         }
         target.delete()
         log("${replacer.keptBytes()} bytes kept in the trash")
+    }
+
+    /** Several ways to choose the frames that are compared: what they see, and how long they take. */
+    private suspend fun frames(items: List<MediaItem>, log: suspend (String) -> Unit) {
+        val engine = DeviceCompressionEngine(this)
+        val check = VideoFrames(this)
+        for (item in items) {
+            val target = File(cacheDir, "frames").apply { delete() }
+            val start = SystemClock.elapsedRealtime()
+            val outcome = try { engine.compress(item, CompressionSettings.Optimal, target) {}.detail } catch (e: SkippedException) { "skipped, ${e.reason}: ${e.message}" }
+            log("${item.name}: $outcome, ${SystemClock.elapsedRealtime() - start} ms in all")
+            if (target.length() == 0L) continue
+            for ((name, moments, byNumber) in listOf(Triple("5 by time", VideoFrames.FEW, false), Triple("5 by number", VideoFrames.FEW, true), Triple("15 by number", VideoFrames.MANY, true))) {
+                val from = SystemClock.elapsedRealtime()
+                val found = withContext(Dispatchers.IO) { check.compare(item.uri(), Uri.fromFile(target), moments, byNumber) }
+                log("  $name, ${SystemClock.elapsedRealtime() - from} ms: ${found.entries.joinToString { "%.2f=%.3f".format(it.key, it.value) }}")
+            }
+            // Left for the computer, to see what a refusal was about.
+            withContext(Dispatchers.IO) { target.copyTo(File(getExternalFilesDir(null), "safety/${item.name}"), overwrite = true) }
+            target.delete()
+        }
     }
 
     private suspend fun details(items: List<MediaItem>, library: MediaStoreLibrary, log: suspend (String) -> Unit) {

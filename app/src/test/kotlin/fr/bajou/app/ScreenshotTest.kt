@@ -1,10 +1,14 @@
 package fr.bajou.app
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
@@ -18,8 +22,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -61,8 +68,10 @@ import fr.bajou.app.ui.LotsScreen
 import fr.bajou.app.ui.NextStep
 import fr.bajou.app.ui.ReviewScreen
 import fr.bajou.app.ui.ReviewState
+import fr.bajou.app.ui.Palette
 import fr.bajou.app.ui.SortScreen
 import fr.bajou.app.ui.SortState
+import fr.bajou.app.ui.VideoBar
 import fr.bajou.app.ui.WelcomeScreen
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.StorageSpace
@@ -139,9 +148,9 @@ class ScreenshotTest {
     private val before = room(TriageHistory(kept(library.drop(24)), months(5, 6, 7)))
     private val after = room(TriageHistory(kept(library), months(5, 6, 7, 8)))
 
-    private val sorting = SortState.Sorting(library[2], position = 3, total = 24, canUndo = true)
+    private val sorting = SortState.Sorting(library[2], left = 22, total = 24, canUndo = true)
     @Composable private fun Sort(state: SortState = sorting) = SortScreen(
-        LotId.Month(YearMonth.of(2026, 8)), state, { _, _ -> }, {}, {}, {},
+        LotId.Month(YearMonth.of(2026, 8)), state, noSorting, {}, {},
         next = listOf(NextStep(R.string.compress_kept_files, R.drawable.ic_shrink) {}, NextStep(R.string.after_sorting_file, R.drawable.ic_folder) {}),
     )
 
@@ -211,6 +220,20 @@ class ScreenshotTest {
     }) { Sort(sorting.copy(upcoming = library.subList(3, 5))) }
     @Test fun sortVideoLargeText() = check("sort-video-large-text", fontScale = 2f) { Sort(sorting.copy(item = library.last())) }
     @Test fun sortFinished() = check("sort-finished") { Sort(SortState.Finished(List(20) { it.toLong() }, discarded = 4, canUndo = true, before, after, library.take(1))) }
+    private val month = List(60) { if (it % 7 == 2) video(it + 1L, "2026-08-10", 20_000_000).copy(duration = Duration.ofSeconds(12L * it)) else photo(it + 1L, "2026-08-10") }
+    private fun marked(vararg at: Int) = at.mapTo(HashSet()) { month[it].key }
+    @Test fun sortGrid() = check("sort-grid") { Sort(SortState.Grid(month, emptySet(), month)) }
+    @Test fun sortGridSeen() = check("sort-grid-seen", before = { compose.onNode(hasScrollAction()).performScrollToIndex(59); compose.waitForIdle() }) {
+        Sort(SortState.Grid(month, marked(1, 46, 51), month))
+    }
+    @Test fun sortGridLargeText() = check("sort-grid-large-text", fontScale = 2f) { Sort(SortState.Grid(month.take(5), marked(1, 2), month.take(5))) }
+    @Test fun sortEnlarged() = check("sort-enlarged", before = {
+        compose.onNodeWithContentDescription("Photo du 10 août 2026").performTouchInput { longClick() }
+        compose.waitForIdle()
+    }) { Sort(SortState.Grid(month.take(1), emptySet(), month.take(1))) }
+    @Test fun videoPlaying() = check("video-bar") {
+        EveningTheme { Box(Modifier.fillMaxSize().background(Palette.Wall), Alignment.BottomCenter) { VideoBar(true, 14_000, 42_000, false, Modifier.padding(16.dp), {}, {}, {}) } }
+    }
     @Test fun review() = check("review") {
         Review(library.take(8).mapIndexed { i, item -> ReviewState.Row(item, discard = i != 1) })
     }

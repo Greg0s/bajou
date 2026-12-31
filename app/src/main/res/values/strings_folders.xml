@@ -50,7 +50,7 @@
     <string name="folder_select_none">Tout enlever</string>
     <string name="folder_help">Touche ce que tu veux ranger ailleurs.</string>
     <string name="folder_nothing">Ce dossier est vide. Touche son nom sous une photo pendant le tri pour le remplir.</string>
-    <string name="folder_sort">Trier une par une</string>
+    <string name="folder_sort">Trier ce dossier</string>
     <string name="folder_adopt">Ajouter à mes dossiers</string>
     <string name="folder_release">Retirer de mes dossiers</string>
     <string name="folder_app_warning">Ces fichiers appartiennent à une autre application. Si tu les ranges ailleurs, elle ne les affichera plus, par exemple dans tes conversations.</string>

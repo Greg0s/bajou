@@ -2,6 +2,7 @@ package fr.bajou.app.ui
 
 import java.text.NumberFormat
 import java.time.DayOfWeek
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalTime
 import java.time.YearMonth
@@ -40,6 +41,10 @@ fun formatDate(date: Instant, zone: ZoneId = ZoneId.systemDefault()): String =
     date.atZone(zone).format(longDate)
 
 fun formatDay(day: DayOfWeek): String = day.getDisplayName(TextStyle.FULL, french).replaceFirstChar { it.titlecase(french) }
+
+/** "0:42", "1:02:03", like any video player. */
+fun formatLength(length: Duration): String =
+    if (length.toHours() > 0) "%d:%02d:%02d".format(length.toHours(), length.toMinutesPart(), length.toSecondsPart()) else "%d:%02d".format(length.toMinutes(), length.toSecondsPart())
 
 /** "21 h", "18 h 30". */
 fun formatTime(time: LocalTime): String = time.format(if (time.minute == 0) hour else hourAndMinute)

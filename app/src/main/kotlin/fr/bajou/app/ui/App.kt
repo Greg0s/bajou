@@ -112,10 +112,10 @@ fun Navigation(services: Services, partialAccess: Boolean, onReady: () -> Unit =
                 }
                 entry<SortRoute> { route ->
                     val lot = LotId.parse(route.lot)!!
-                    val model = viewModel { SortViewModel(services.triage, services.wall, lot) }
+                    val model = viewModel { SortViewModel(services.triage, services.wall, services.sortModes, lot) }
                     val state by model.state.collectAsStateWithLifecycle()
                     SortScreen(
-                        lot, state, model::decide, model::undo, onBack = navigator::back, onReview = { navigator.replace(ReviewRoute) },
+                        lot, state, model, onBack = navigator::back, onReview = { navigator.replace(ReviewRoute) },
                         whileSorting = features.mapNotNull { it.whileSorting },
                         next = nextSteps(features, navigator),
                     )

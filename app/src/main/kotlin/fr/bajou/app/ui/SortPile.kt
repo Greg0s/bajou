@@ -1,9 +1,6 @@
 package fr.bajou.app.ui
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
 import android.graphics.Bitmap
-import android.widget.Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -18,15 +15,12 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -51,9 +45,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -63,7 +55,6 @@ import fr.bajou.app.R
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKind
 import fr.bajou.core.triage.Verdict
-import fr.bajou.data.uri
 import kotlin.math.abs
 import kotlin.math.sign
 import kotlinx.coroutines.CoroutineScope
@@ -145,19 +136,21 @@ internal fun Pile(state: SortState.Sorting, card: SwipeState, modifier: Modifier
         card.comeBack()
         snapshotFlow { abs(card.offset) > card.width * 0.35f }.drop(1).collect { if (it) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) }
     }
+    // Looked at closely, the photo follows the finger instead of leaving. The next one starts whole.
+    val zoom = key(state.item.key) { rememberZoom() }
     Box(
         modifier.draggable(
-            rememberDraggableState(card::drag), Orientation.Horizontal, onDragStarted = { card.grab() }, onDragStopped = { card.release(it) },
+            rememberDraggableState(card::drag), Orientation.Horizontal, enabled = !zoom.zoomed, onDragStarted = { card.grab() }, onDragStopped = { card.release(it) },
         ),
     ) {
         val pile = listOf(state.item) + state.upcoming
         // Under every photo: the prints below take the shape of the next one while the first one leaves.
         // No condition inside the loop: it would hide the key, and the prints of the next photo would start again, in a wrong shape for one frame.
-        for (depth in pile.indices.take(2).filter { state.position + it < state.total }) key(pile[depth].key) {
+        for (depth in pile.indices.take(2).filter { it + 1 < state.left }) key(pile[depth].key) {
             Prints(pile[depth], Modifier.align(Alignment.Center)) { if (depth == 0) 1 - card.uncovers else card.uncovers }
         }
         for (depth in pile.indices.reversed()) key(pile[depth].key) {
-            PhotoCard(pile[depth], depth, card, Modifier.align(Alignment.Center))
+            PhotoCard(pile[depth], depth, card, zoom, Modifier.align(Alignment.Center))
         }
         SwipeLabel(R.string.keep, card, Verdict.Keep, Modifier.align(Alignment.TopStart))
         SwipeLabel(R.string.discard, card, Verdict.Discard, Modifier.align(Alignment.TopEnd))
@@ -200,7 +193,7 @@ private fun Prints(item: MediaItem, modifier: Modifier, visibility: () -> Float)
  * At [depth] 0 it follows the finger, at 1 it waits under it, and deeper it is only read ahead.
  */
 @Composable
-private fun PhotoCard(item: MediaItem, depth: Int, top: SwipeState, modifier: Modifier) {
+private fun PhotoCard(item: MediaItem, depth: Int, top: SwipeState, zoom: ZoomState, modifier: Modifier) {
     // The small picture is ready long before the sharp one, and holds its place.
     val small = rememberPicture(item, 512)
     val picture = rememberPicture(item, CARD_SIDE) ?: small
@@ -226,32 +219,20 @@ private fun PhotoCard(item: MediaItem, depth: Int, top: SwipeState, modifier: Mo
     }
     Box(modifier.then(if (depth > 0) Modifier.clearAndSetSemantics {} else Modifier).aspectRatio(shapeOf(small))) {
         Box(Modifier.fillMaxSize().graphicsLayer(moved).clip(shape).background(Color.White).semantics { contentDescription = description }) {
-            if (picture != null) Image(
-                picture.asImageBitmap(), null, Modifier.fillMaxSize().padding(5.dp).clip(RoundedCornerShape(19.dp)).background(Palette.Rug),
-                contentScale = ContentScale.Fit,
-            )
-            Text(
-                stringResource(R.string.lot_detail, formatDate(item.takenAt), formatSize(item.sizeBytes)),
-                Modifier.align(Alignment.BottomStart).padding(16.dp).background(Color(0xB8231C47), CircleShape).padding(14.dp, 8.dp),
-                color = Color.White, style = MaterialTheme.typography.labelMedium,
-            )
-            if (item.kind == MediaKind.Video) PlayButton(item, Modifier.align(Alignment.Center))
+            val inside = Modifier.fillMaxSize().padding(5.dp).clip(RoundedCornerShape(19.dp)).background(Palette.Rug)
+            if (depth == 0 && item.kind == MediaKind.Video) VideoPicture(item, picture, inside, PaddingValues(12.dp)) { playing -> if (!playing) Label(item, Modifier.align(Alignment.BottomStart)) }
+            else {
+                if (depth == 0) ZoomablePicture(item, picture, zoom, inside)
+                else if (picture != null) Image(picture.asImageBitmap(), null, inside, contentScale = ContentScale.Fit)
+                Label(item, Modifier.align(Alignment.BottomStart))
+            }
         }
     }
 }
 
 @Composable
-private fun PlayButton(item: MediaItem, modifier: Modifier) {
-    val context = LocalContext.current
-    val noPlayer = stringResource(R.string.sort_no_player)
-    FilledIconButton(
-        {
-            try {
-                context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(item.uri(), "video/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
-            } catch (_: ActivityNotFoundException) {
-                Toast.makeText(context, noPlayer, Toast.LENGTH_LONG).show()
-            }
-        },
-        modifier.size(72.dp), colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color(0xB8231C47), contentColor = Color.White),
-    ) { Icon(painterResource(R.drawable.ic_play), stringResource(R.string.sort_play), Modifier.size(32.dp)) }
-}
+private fun Label(item: MediaItem, modifier: Modifier) = Text(
+    stringResource(R.string.lot_detail, formatDate(item.takenAt), formatSize(item.sizeBytes)),
+    modifier.padding(16.dp).background(OverPhoto, CircleShape).padding(14.dp, 8.dp),
+    color = Color.White, style = MaterialTheme.typography.labelMedium,
+)

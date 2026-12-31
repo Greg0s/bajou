@@ -3,6 +3,7 @@ package fr.bajou.app.ui.compress
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import fr.bajou.app.Services
+import fr.bajou.app.ui.roomNow
 import fr.bajou.core.compress.CompressionPlan
 import fr.bajou.core.compress.Lightening
 import fr.bajou.core.compress.Originals
@@ -78,8 +79,7 @@ class CompressViewModel(private val services: Services, private val ids: Set<Lon
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** The room behind the result, as sorted as the phone is. Null while the library is being read. */
-    val room = combine(services.triage.overview, services.wall.photos) { overview, wall -> overview.room to wall }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val room = roomNow(services.triage, services.wall).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Weight of the originals still in the trash. */
     val keptBytes = MutableStateFlow(0L)

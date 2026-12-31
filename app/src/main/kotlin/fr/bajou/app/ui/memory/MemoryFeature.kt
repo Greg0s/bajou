@@ -26,13 +26,13 @@ import fr.bajou.app.ui.Loading
 import fr.bajou.app.ui.Navigator
 import fr.bajou.app.ui.Scenes
 import fr.bajou.app.ui.SystemBarIcons
+import fr.bajou.app.ui.roomNow
 import fr.bajou.core.backup.BackupFile
 import fr.bajou.core.backup.Remembered
 import java.io.IOException
 import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -47,8 +47,7 @@ class MemoryViewModel(private val services: Services) : ViewModel() {
     val state = MutableStateFlow(MemoryState())
 
     /** The room behind the page. Null while the library is being read. */
-    val room = combine(services.triage.overview, services.wall.photos) { overview, wall -> overview.room to wall }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val room = roomNow(services.triage, services.wall).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun save(place: Uri) = work {
         val backup = services.memory.gather()

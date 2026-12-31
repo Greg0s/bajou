@@ -2,6 +2,7 @@ package fr.bajou.app.ui.choose
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import fr.bajou.app.ui.roomNow
 import fr.bajou.app.ui.saveForSure
 import fr.bajou.core.choose.ChoiceSession
 import fr.bajou.core.choose.Comparison
@@ -70,7 +71,7 @@ class ChooseViewModel(private val triage: Triage, wall: Wall, private val simila
     /** Verdicts of a series are saved together: an "undo" tapped right after waits for them. */
     private val writes = Mutex()
 
-    private val room = combine(triage.overview, wall.photos) { overview, photos -> overview.room to photos }
+    private val room = roomNow(triage, wall)
 
     val state = combine(found, session, pick, comparison, room) { found, session, pick, comparison, (room, photos) ->
         val series = session.current

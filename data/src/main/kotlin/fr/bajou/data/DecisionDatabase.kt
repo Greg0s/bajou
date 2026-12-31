@@ -74,12 +74,14 @@ class RoomDecisionStore(context: Context, name: String? = "decisions.db") : Deci
     }.flowOn(Dispatchers.Default)
 
     override suspend fun decide(keys: Collection<MediaKey>, verdict: Verdict, completes: Map<YearMonth, MediaKey>) = dao.decide(
-        keys.map { DecisionRow(it.id, it.name, it.addedAt.toEpochMilli(), verdict.name) },
+        keys.map { row(it, verdict) },
         completes.map { (month, key) -> SortedMonthRow(month.toString(), key.id) },
     )
 
     override suspend fun restore(verdicts: Map<MediaKey, Verdict>, months: Set<YearMonth>) =
-        dao.decide(verdicts.map { (key, verdict) -> DecisionRow(key.id, key.name, key.addedAt.toEpochMilli(), verdict.name) }, months.map { SortedMonthRow(it.toString(), NOBODY) })
+        dao.decide(verdicts.map { (key, verdict) -> row(key, verdict) }, months.map { SortedMonthRow(it.toString(), NOBODY) })
+
+    private fun row(key: MediaKey, verdict: Verdict) = DecisionRow(key.id, key.name, key.addedAt.toEpochMilli(), verdict.name)
 
     override suspend fun undo(keys: Collection<MediaKey>) = dao.undo(keys)
     override suspend fun forget(keys: Set<MediaKey>) = dao.forget(keys)

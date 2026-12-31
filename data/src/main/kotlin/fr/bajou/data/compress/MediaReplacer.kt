@@ -25,6 +25,8 @@ import java.io.InputStream
 import java.security.MessageDigest
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -43,7 +45,14 @@ class MediaReplacer(private val context: Context) : OriginalReplacer {
     /** Addresses of the originals in the trash, one per line. */
     private val keptList = File(context.filesDir, "kept-originals")
 
-    override suspend fun replace(item: MediaItem, lighter: File) = withContext(Dispatchers.IO) {
+    /** Repairing, or emptying the trash, while a file is being rewritten would take away the original it still needs. */
+    private val alone = Mutex()
+
+    private suspend fun <T> alone(work: () -> T): T = withContext(Dispatchers.IO) { alone.withLock { work() } }
+
+    override suspend fun replace(item: MediaItem, lighter: File) = alone {
+        // The note is the only trace of a file still to repair: never write over it.
+        if (note.exists()) throw SkippedException(SkipReason.Failed, "a former replacement is not repaired yet")
         val row = read(item.uri()) ?: throw SkippedException(SkipReason.Unreadable, "gone")
         // A file edited since the plan was made is not the one that was compressed.
         if (row.bytes != item.sizeBytes) throw SkippedException(SkipReason.Failed, "changed meanwhile")
@@ -54,11 +63,12 @@ class MediaReplacer(private val context: Context) : OriginalReplacer {
             throw SkippedException(SkipReason.NotEnoughSpace, "no room to keep the original")
         }
 
+        val wanted = hash { lighter.inputStream() }
         val kept = keepOriginal(item, row)
         try {
-            note.writeSynced("${item.uri()}\n$kept\n${row.modifiedMillis}")
+            note.writeSynced("${item.uri()}\n$kept\n${row.modifiedMillis}\n${wanted.toHexString()}")
             write(item.uri()) { lighter.inputStream() }
-            if (!hash { resolver.openInputStream(item.uri()) }.contentEquals(hash { lighter.inputStream() })) throw IOException("written file differs")
+            if (!hash { resolver.openInputStream(item.uri()) }.contentEquals(wanted)) throw IOException("written file differs")
         } catch (e: Exception) {
             putBack(item.uri(), kept, row.modifiedMillis)
             throw SkippedException(SkipReason.Failed, e.toString())
@@ -68,19 +78,28 @@ class MediaReplacer(private val context: Context) : OriginalReplacer {
         MediaScannerConnection.scanFile(context, arrayOf(row.path), null, null)
     }
 
-    override suspend fun recover() = withContext(Dispatchers.IO) {
-        if (!note.exists()) return@withContext
+    override suspend fun recover() = alone { repair() }
+
+    private fun repair() {
+        if (!note.exists()) return
         val lines = note.readLines()
-        // An unfinished note was cut before the file was touched.
-        if (lines.size == 3) putBack(Uri.parse(lines[0]), Uri.parse(lines[1]), lines[2].toLong()) else { note.delete(); Unit }
+        // An unfinished note was cut before the file was touched. Versions up to 0.3.13 did not write the last line.
+        if (lines.size < 3 || lines.size == 4 && lines[3].length != HASH_LETTERS) { note.delete(); return }
+        val uri = Uri.parse(lines[0])
+        val finished = lines.size == 4 && lines[3] == hashOrNull(uri)?.toHexString()
+        if (!finished) return putBack(uri, Uri.parse(lines[1]), lines[2].toLong())
+        // Everything was written: only the end was missing.
+        read(uri)?.let { restoreTime(File(it.path), lines[2].toLong()) }
+        note.delete()
     }
 
     override suspend fun keptBytes() = withContext(Dispatchers.IO) { kept().sumOf { it.second } }
 
-    override suspend fun deleteKept() = withContext(Dispatchers.IO) {
-        // A replacement in progress still needs its original.
-        if (note.exists()) recover()
-        kept().filter { (uri, _) -> runCatching { resolver.delete(uri, null, null) }.getOrDefault(0) > 0 }.sumOf { it.second }
+    override suspend fun deleteKept() = alone {
+        // A file still to repair needs its original.
+        repair()
+        val needed = if (note.exists()) note.readLines().getOrNull(1) else null
+        kept().filter { (uri, _) -> "$uri" != needed }.filter { (uri, _) -> runCatching { resolver.delete(uri, null, null) }.getOrDefault(0) > 0 }.sumOf { it.second }
             .also { if (kept().isEmpty()) keptList.delete() }
     }
 
@@ -149,16 +168,35 @@ class MediaReplacer(private val context: Context) : OriginalReplacer {
         }
     }
 
-    /** The original goes back in its place. If Android no longer allows it, it comes out of the trash instead. */
+    /**
+     * The original goes back in its place. If Android no longer allows it, it comes out of the trash instead.
+     * The original is read whole before the file is opened, as opening it to write empties it.
+     */
     private fun putBack(uri: Uri, kept: Uri, modifiedMillis: Long) {
-        val restored = runCatching {
-            write(uri) { resolver.openInputStream(kept) }
-            check(hash { resolver.openInputStream(MediaStore.setRequireOriginal(uri)) }.contentEquals(hash { resolver.openInputStream(kept) }))
+        val original = hashOrNull(kept)
+        if (original == null) {
+            // Out of the trash for good: whatever is left of the file is better than nothing. Otherwise, try again later.
+            if (isGone(kept)) note.delete()
+            return
+        }
+        val restored = try {
+            if (!hashOrNull(uri).contentEquals(original)) write(uri) { resolver.openInputStream(kept) }
+            hashOrNull(uri).contentEquals(original)
+        } catch (_: Exception) { false }
+        if (restored) {
             read(uri)?.let { restoreTime(File(it.path), modifiedMillis) }
-        }.isSuccess
-        if (restored) resolver.delete(kept, null, null)
-        else resolver.update(kept, ContentValues().apply { put(MediaColumns.IS_TRASHED, 0) }, null, null)
-        note.delete()
+            // Before the copy goes: from here on, nothing needs it.
+            note.delete()
+            resolver.delete(kept, null, null)
+        } else if (resolver.update(kept, ContentValues().apply { put(MediaColumns.IS_TRASHED, 0) }, null, null) == 1) note.delete()
+    }
+
+    private fun hashOrNull(uri: Uri): ByteArray? = try { hash { resolver.openInputStream(MediaStore.setRequireOriginal(uri)) } } catch (_: Exception) { null }
+
+    /** False when Android does not answer. */
+    private fun isGone(uri: Uri): Boolean {
+        val withTrash = Bundle().apply { putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_INCLUDE) }
+        return resolver.query(uri, arrayOf(MediaColumns._ID), withTrash, null)?.use { it.count == 0 } ?: false
     }
 
     /**
@@ -181,11 +219,13 @@ class MediaReplacer(private val context: Context) : OriginalReplacer {
     }
 
     private fun write(uri: Uri, source: () -> InputStream?) {
-        val file = resolver.openFileDescriptor(uri, "rwt") ?: throw IOException("cannot write $uri")
-        file.use { target ->
-            val out = FileOutputStream(target.fileDescriptor)
-            (source() ?: throw IOException("cannot read")).use { it.copyTo(out, 1 shl 20) }
-            out.fd.sync()
+        // The source first: opening the target empties it.
+        (source() ?: throw IOException("cannot read")).use { input ->
+            (resolver.openFileDescriptor(uri, "rwt") ?: throw IOException("cannot write $uri")).use { target ->
+                val out = FileOutputStream(target.fileDescriptor)
+                input.copyTo(out, 1 shl 20)
+                out.fd.sync()
+            }
         }
     }
 
@@ -206,6 +246,7 @@ class MediaReplacer(private val context: Context) : OriginalReplacer {
 
     private companion object {
         const val MARGIN = 100_000_000L
+        const val HASH_LETTERS = 64
         const val FALLBACK = "Bajou/"
     }
 }

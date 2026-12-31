@@ -75,6 +75,8 @@ class Navigator(private val stack: NavBackStack<NavKey>) {
     /** Home always stays, whatever the number of taps on "back". */
     fun back() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
 
+    fun home() { while (stack.size > 1) stack.removeAt(stack.lastIndex) }
+
     /** Opens [route] in place of the current screen. */
     fun replace(route: NavKey) { back(); open(route) }
 }

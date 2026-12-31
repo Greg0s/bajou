@@ -36,6 +36,9 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import fr.bajou.app.Services
+import fr.bajou.app.ui.memory.AboutRoute
+import fr.bajou.app.ui.memory.Meeting
+import fr.bajou.app.ui.memory.memoryScreens
 import fr.bajou.app.ui.routines.UnlockForNights
 import fr.bajou.core.triage.LotId
 import fr.bajou.data.MediaAccess
@@ -68,7 +71,9 @@ fun App(services: Services, curtain: Curtain? = null) {
         CompositionLocalProvider(LocalCurtain provides curtain) { if (access == MediaAccess.None) WelcomeScreen(
             refused, onAllow = { ask.launch(MediaAccess.permissions().toTypedArray()) },
             onSettings = { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))) },
-        ) else Navigation(services, access == MediaAccess.Partial, onReady = { curtain?.ready = true }) { ask.launch(MediaAccess.permissions().toTypedArray()) } }
+        ) else Meeting(services, onReady = { curtain?.ready = true }) {
+            Navigation(services, access == MediaAccess.Partial, onReady = { curtain?.ready = true }) { ask.launch(MediaAccess.permissions().toTypedArray()) }
+        } }
         curtain?.let { CurtainLayer(it) }
     }
 }
@@ -102,7 +107,7 @@ fun Navigation(services: Services, partialAccess: Boolean, onReady: () -> Unit =
                     HomeScreen(
                         state, partialAccess, featureTiles(features, navigator),
                         onSort = { navigator.open(SortRoute(it.code)) }, onLots = { navigator.open(LotsRoute) },
-                        onReview = { navigator.open(ReviewRoute) }, onChangeAccess, model.frames,
+                        onReview = { navigator.open(ReviewRoute) }, onChangeAccess, model.frames, onAbout = { navigator.open(AboutRoute) },
                     )
                 }
                 entry<LotsRoute> {
@@ -133,6 +138,7 @@ fun Navigation(services: Services, partialAccess: Boolean, onReady: () -> Unit =
                         },
                     )
                 }
+                memoryScreens(services, navigator)
                 for (feature in features) feature.screens(this, navigator)
             },
         )
@@ -147,7 +153,7 @@ private fun opaquePages() = NavEntryDecorator<NavKey> { page ->
 
 /** The clock and the battery stay readable: the room behind them is dark, whatever the phone's setting. */
 @Composable
-private fun SystemBarIcons(light: Boolean) {
+internal fun SystemBarIcons(light: Boolean) {
     val view = LocalView.current
     val window = LocalActivity.current?.window ?: return
     LaunchedEffect(light) {

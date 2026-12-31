@@ -7,6 +7,7 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.os.ParcelFileDescriptor
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.Effect
@@ -28,7 +29,6 @@ import androidx.media3.transformer.InAppMp4Muxer
 import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
-import fr.bajou.core.Quality
 import fr.bajou.core.compress.Compressed
 import fr.bajou.core.compress.LIGHT_SOUND
 import fr.bajou.core.compress.SkipReason
@@ -42,6 +42,7 @@ import fr.bajou.core.compress.soundBitrate
 import fr.bajou.core.compress.videoBitrate
 import fr.bajou.core.compress.worthIt
 import fr.bajou.core.details.DetailsFile
+import fr.bajou.core.details.ExtraTracks
 import fr.bajou.core.details.VideoContents
 import fr.bajou.core.details.VideoLabel
 import fr.bajou.core.media.MediaKind
@@ -60,12 +61,15 @@ import kotlinx.coroutines.withContext
 /** Encodes a video again with the phone's encoder. */
 @OptIn(UnstableApi::class)
 internal class VideoCompressor(private val context: Context) {
+    private val frames = VideoFrames(context)
 
     /** [width] and [height] are as seen: an upright video may be stored lying down with a rotation. */
     private class Info(
         val width: Int, val height: Int, val durationMs: Long, val fps: Double, val date: String?,
         val place: Pair<Float, Float>?, val hdr: Boolean, val soundBitrate: Int?,
         val contents: VideoContents,
+        /** Weight of the tracks that are neither picture nor sound. */
+        val extraBytes: Long,
     )
 
     /** What the encoder is asked for. */
@@ -130,7 +134,7 @@ internal class VideoCompressor(private val context: Context) {
             // Encoders overshoot, more so on short or busy scenes. Two sizes tell how this one reacts to the bitrate.
             var last = 0L to 0L
             repeat(3) {
-                val size = target.length()
+                val size = target.length() + before.extraBytes
                 if (size <= goal.bytes) return@repeat
                 val slope = (size - last.second).toDouble() / (request.bitrate - last.first)
                 val corrected = request.bitrate - (size - goal.bytes * 0.97) / slope.coerceAtLeast(before.durationMs / 80_000.0)
@@ -139,15 +143,20 @@ internal class VideoCompressor(private val context: Context) {
                 request = Request(corrected.toInt(), request.codec, request.shortSide, request.maxFps, request.sound, request.place, request.labels)
                 export = export(source, target, request, progress = progress)
             }
-            if (target.length() > goal.bytes) skip(SkipReason.WeightTooLow, "${target.length()} bytes instead of ${goal.bytes}")
+            if (target.length() + before.extraBytes > goal.bytes) skip(SkipReason.WeightTooLow, "${target.length()} bytes instead of ${goal.bytes}")
         }
 
         return withContext(Dispatchers.IO) {
+            // Media3 leaves out what is neither picture nor sound, such as the movements of the phone.
+            DeviceFile.open(context.contentResolver, source).use { original ->
+                DeviceFile(ParcelFileDescriptor.open(target, ParcelFileDescriptor.MODE_READ_WRITE)).use { ExtraTracks.copy(original, it) }
+                DeviceFile.open(context.contentResolver, Uri.fromFile(target)).use { if (!ExtraTracks.same(original, it)) skip(SkipReason.WouldLose, "extra tracks") }
+            }
             val written = Uri.fromFile(target)
             val after = info(written)
             difference(before, after, plan.width, plan.height, request.maxFps, request.sound)?.let { skip(SkipReason.WouldLose, it) }
             if (!worthIt(bytes, target.length())) skip(SkipReason.AlreadyLight, "$bytes to ${target.length()} bytes")
-            val alike = likeness(source, written, before.durationMs)
+            val alike = frames.likeness(source, written)
             if (alike < 0.5) skip(SkipReason.WouldLose, "picture, likeness $alike")
             Compressed(
                 target, target.length(), after.width, after.height,
@@ -223,7 +232,9 @@ internal class VideoCompressor(private val context: Context) {
             if (width == 0 || height == 0 || duration == 0L) skip(SkipReason.Unreadable, "no video track")
             val upright = number(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION) % 180 == 0L
             val tracks = tracks(uri)
-            val (contents, details) = DeviceFile.open(context.contentResolver, uri).use { DetailsFile.contents(it) to DetailsFile.read(it, MediaKind.Video) }
+            val (contents, details, extraBytes) = DeviceFile.open(context.contentResolver, uri).use {
+                Triple(DetailsFile.contents(it), DetailsFile.read(it, MediaKind.Video), ExtraTracks.bytes(it))
+            }
             return Info(
                 if (upright) width else height, if (upright) height else width, duration,
                 if (frames > 0) frames * 1000.0 / duration else 30.0,
@@ -232,7 +243,7 @@ internal class VideoCompressor(private val context: Context) {
                 r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_LOCATION)?.let(::parsePlace)
                     // Android does not read the place where iPhones write it.
                     ?: details.place?.let { it.latitude.toFloat() to it.longitude.toFloat() },
-                tracks.first, tracks.second, contents,
+                tracks.first, tracks.second, contents, extraBytes,
             )
         } finally {
             r.release()
@@ -286,40 +297,9 @@ internal class VideoCompressor(private val context: Context) {
     private fun parsePlace(s: String): Pair<Float, Float>? =
         Regex("([+-]\\d+(?:\\.\\d+)?)([+-]\\d+(?:\\.\\d+)?)").find(s)?.let { it.groupValues[1].toFloat() to it.groupValues[2].toFloat() }
 
-    /**
-     * Compares small versions of a few frames, to catch a broken result, green or black for example.
-     * It says nothing about fine quality, and a dropped frame shifts the picture a little: the median counts.
-     */
-    private fun likeness(a: Uri, b: Uri, durationMs: Long): Double {
-        // One video at a time: two open 4K decoders compete for the same hardware.
-        val before = frames(a, durationMs)
-        val after = frames(b, durationMs)
-        val common = before.keys.intersect(after.keys)
-        if (common.isEmpty()) skip(SkipReason.Unreadable, "no readable frame, ${before.size} before and ${after.size} after")
-        return common.map { Quality.ssim(before.getValue(it), after.getValue(it), FRAME, FRAME) }.sorted()[common.size / 2]
-    }
-
-    /** Android sometimes fails to decode a frame: the others are enough. */
-    private fun frames(uri: Uri, durationMs: Long): Map<Double, IntArray> = buildMap {
-        for (at in SAMPLES) {
-            val r = MediaMetadataRetriever()
-            try {
-                r.setDataSource(context, uri)
-                val frame = r.getFrameAtTime((durationMs * 1000 * at).toLong(), MediaMetadataRetriever.OPTION_CLOSEST) ?: continue
-                val small = Bitmap.createScaledBitmap(frame, FRAME, FRAME, true)
-                put(at, Quality.luma(IntArray(FRAME * FRAME).also { small.getPixels(it, 0, FRAME, 0, 0, FRAME, FRAME) }))
-                frame.recycle()
-            } finally {
-                r.release()
-            }
-        }
-    }
-
     private fun skip(reason: SkipReason, detail: String): Nothing = throw SkippedException(reason, detail)
 
     private companion object {
-        val SAMPLES = listOf(0.1, 0.3, 0.5, 0.7, 0.9)
-        const val FRAME = 128
         const val PREVIEW_MS = 2_000L
     }
 }

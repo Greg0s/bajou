@@ -2,6 +2,12 @@
 
 What changes for the people who use Bajou, latest version first. The section of a version becomes the text of its [release](https://github.com/Greg0s/bajou/releases).
 
+## 0.3.12 - 2026-12-31
+
+- Sort a whole month at a glance: touch what you want to discard, and keep the rest in one go once you have seen it all. Sorting one by one is still there, and Bajou remembers the way you used last.
+- Look closer while sorting: zoom with two fingers or a double tap.
+- Videos play inside Bajou, without sound until you ask for it.
+
 ## 0.3.11 - 2026-12-31
 
 - Stroke Bajou by sliding a finger on it. The page does not move under your hand.

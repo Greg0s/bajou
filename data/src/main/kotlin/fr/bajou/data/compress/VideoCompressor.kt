@@ -29,7 +29,6 @@ import androidx.media3.transformer.InAppMp4Muxer
 import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
-import fr.bajou.core.Quality
 import fr.bajou.core.compress.Compressed
 import fr.bajou.core.compress.LIGHT_SOUND
 import fr.bajou.core.compress.SkipReason
@@ -62,6 +61,7 @@ import kotlinx.coroutines.withContext
 /** Encodes a video again with the phone's encoder. */
 @OptIn(UnstableApi::class)
 internal class VideoCompressor(private val context: Context) {
+    private val frames = VideoFrames(context)
 
     /** [width] and [height] are as seen: an upright video may be stored lying down with a rotation. */
     private class Info(
@@ -156,7 +156,7 @@ internal class VideoCompressor(private val context: Context) {
             val after = info(written)
             difference(before, after, plan.width, plan.height, request.maxFps, request.sound)?.let { skip(SkipReason.WouldLose, it) }
             if (!worthIt(bytes, target.length())) skip(SkipReason.AlreadyLight, "$bytes to ${target.length()} bytes")
-            val alike = likeness(source, written, before.durationMs)
+            val alike = frames.likeness(source, written)
             if (alike < 0.5) skip(SkipReason.WouldLose, "picture, likeness $alike")
             Compressed(
                 target, target.length(), after.width, after.height,
@@ -297,40 +297,9 @@ internal class VideoCompressor(private val context: Context) {
     private fun parsePlace(s: String): Pair<Float, Float>? =
         Regex("([+-]\\d+(?:\\.\\d+)?)([+-]\\d+(?:\\.\\d+)?)").find(s)?.let { it.groupValues[1].toFloat() to it.groupValues[2].toFloat() }
 
-    /**
-     * Compares small versions of a few frames, to catch a broken result, green or black for example.
-     * It says nothing about fine quality, and a dropped frame shifts the picture a little: the median counts.
-     */
-    private fun likeness(a: Uri, b: Uri, durationMs: Long): Double {
-        // One video at a time: two open 4K decoders compete for the same hardware.
-        val before = frames(a, durationMs)
-        val after = frames(b, durationMs)
-        val common = before.keys.intersect(after.keys)
-        if (common.isEmpty()) skip(SkipReason.Unreadable, "no readable frame, ${before.size} before and ${after.size} after")
-        return common.map { Quality.ssim(before.getValue(it), after.getValue(it), FRAME, FRAME) }.sorted()[common.size / 2]
-    }
-
-    /** Android sometimes fails to decode a frame: the others are enough. */
-    private fun frames(uri: Uri, durationMs: Long): Map<Double, IntArray> = buildMap {
-        for (at in SAMPLES) {
-            val r = MediaMetadataRetriever()
-            try {
-                r.setDataSource(context, uri)
-                val frame = r.getFrameAtTime((durationMs * 1000 * at).toLong(), MediaMetadataRetriever.OPTION_CLOSEST) ?: continue
-                val small = Bitmap.createScaledBitmap(frame, FRAME, FRAME, true)
-                put(at, Quality.luma(IntArray(FRAME * FRAME).also { small.getPixels(it, 0, FRAME, 0, 0, FRAME, FRAME) }))
-                frame.recycle()
-            } finally {
-                r.release()
-            }
-        }
-    }
-
     private fun skip(reason: SkipReason, detail: String): Nothing = throw SkippedException(reason, detail)
 
     private companion object {
-        val SAMPLES = listOf(0.1, 0.3, 0.5, 0.7, 0.9)
-        const val FRAME = 128
         const val PREVIEW_MS = 2_000L
     }
 }

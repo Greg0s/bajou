@@ -17,6 +17,7 @@ import fr.bajou.core.compress.SkippedException
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKey
 import fr.bajou.core.media.MediaKind
+import fr.bajou.data.mediaItems
 import fr.bajou.data.uri
 import java.io.File
 import java.io.FileOutputStream
@@ -68,6 +69,8 @@ class MediaReplacer(private val context: Context) : OriginalReplacer {
         try {
             note.writeSynced("${item.uri()}\n$kept\n${row.modifiedMillis}\n${wanted.toHexString()}")
             write(item.uri()) { lighter.inputStream() }
+            // At once: Android no longer allows it if the app stops during the check.
+            restoreTime(path, row.modifiedMillis)
             if (!hash { resolver.openInputStream(item.uri()) }.contentEquals(wanted)) throw IOException("written file differs")
         } catch (e: Exception) {
             putBack(item.uri(), kept, row.modifiedMillis)
@@ -87,10 +90,13 @@ class MediaReplacer(private val context: Context) : OriginalReplacer {
         if (lines.size < 3 || lines.size == 4 && lines[3].length != HASH_LETTERS) { note.delete(); return }
         val uri = Uri.parse(lines[0])
         val finished = lines.size == 4 && lines[3] == hashOrNull(uri)?.toHexString()
-        if (!finished) return putBack(uri, Uri.parse(lines[1]), lines[2].toLong())
-        // Everything was written: only the end was missing.
-        read(uri)?.let { restoreTime(File(it.path), lines[2].toLong()) }
-        note.delete()
+        // Everything was written: only the end was missing. Without a date inside the file, the one of the file must follow.
+        if (finished && read(uri)?.let { restoreTime(File(it.path), lines[2].toLong()) || it.dated } == true) note.delete()
+        else putBack(uri, Uri.parse(lines[1]), lines[2].toLong())
+    }
+
+    override suspend fun unrepaired(): MediaItem? = alone {
+        if (note.exists()) resolver.mediaItems(ContentUris.parseId(Uri.parse(note.readLines().first()))).singleOrNull() else null
     }
 
     override suspend fun keptBytes() = withContext(Dispatchers.IO) { kept().sumOf { it.second } }
@@ -169,7 +175,8 @@ class MediaReplacer(private val context: Context) : OriginalReplacer {
     }
 
     /**
-     * The original goes back in its place. If Android no longer allows it, it comes out of the trash instead.
+     * The original goes back in its place. If that fails, it comes out of the trash instead. If Android only wants to hear the person
+     * first, the note stays, so that the repair can be done once they agreed.
      * The original is read whole before the file is opened, as opening it to write empties it.
      */
     private fun putBack(uri: Uri, kept: Uri, modifiedMillis: Long) {
@@ -179,16 +186,17 @@ class MediaReplacer(private val context: Context) : OriginalReplacer {
             if (isGone(kept)) note.delete()
             return
         }
+        var refused = false
         val restored = try {
             if (!hashOrNull(uri).contentEquals(original)) write(uri) { resolver.openInputStream(kept) }
             hashOrNull(uri).contentEquals(original)
-        } catch (_: Exception) { false }
+        } catch (_: SecurityException) { refused = true; false } catch (_: Exception) { false }
         if (restored) {
             read(uri)?.let { restoreTime(File(it.path), modifiedMillis) }
             // Before the copy goes: from here on, nothing needs it.
             note.delete()
             resolver.delete(kept, null, null)
-        } else if (resolver.update(kept, ContentValues().apply { put(MediaColumns.IS_TRASHED, 0) }, null, null) == 1) note.delete()
+        } else if (resolver.update(kept, ContentValues().apply { put(MediaColumns.IS_TRASHED, 0) }, null, null) == 1 && !refused) note.delete()
     }
 
     private fun hashOrNull(uri: Uri): ByteArray? = try { hash { resolver.openInputStream(MediaStore.setRequireOriginal(uri)) } } catch (_: Exception) { null }

@@ -66,7 +66,11 @@ class FakeOriginalReplacer : OriginalReplacer {
         copied += item.id
         return MediaKey(item.id + 1_000_000, "copy of ${item.name}", item.addedAt)
     }
-    override suspend fun recover() { recovered++ }
+    /** The repair succeeds once [allowed]. */
+    var broken: MediaItem? = null
+    var allowed = false
+    override suspend fun unrepaired() = broken
+    override suspend fun recover() { recovered++; if (allowed) broken = null }
     override suspend fun keptBytes() = kept
     override suspend fun deleteKept() = kept.also { kept = 0 }
 }

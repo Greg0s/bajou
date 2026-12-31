@@ -16,9 +16,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
-import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -73,7 +71,6 @@ class CompressTest {
 
     private fun read(uri: Uri) = context.contentResolver.openInputStream(MediaStore.setRequireOriginal(uri))!!.use { it.readBytes() }
     private fun waitFor(text: String) = screen.waitUntilAtLeastOneExists(hasText(text, substring = true), 30_000)
-    private fun answerSystem(button: String) = checkNotNull(device.wait(Until.findObject(By.res("android:id/$button")), 20_000)) { "No system question" }.click()
 
     @Test fun aCameraPhotoIsReplacedOnlyOnceAllowed() {
         val uri = addPhoto()
@@ -88,12 +85,12 @@ class CompressTest {
 
             waitFor("Alléger, gagner")
             screen.onNodeWithText("Alléger, gagner", substring = true).performClick()
-            answerSystem("button2")
+            device.answerSystem("button2")
             waitFor("Alléger, gagner")
             assertArrayEquals("refused by the person", original, read(uri))
 
             screen.onNodeWithText("Alléger, gagner", substring = true).performClick()
-            answerSystem("button1")
+            device.answerSystem("button1")
             waitFor("Terminer"); waitFor("Libérer"); captures.take("compress-3-result")
             val lighter = read(uri)
             assertTrue("${lighter.size} of ${original.size}", lighter.size < original.size * 0.9)

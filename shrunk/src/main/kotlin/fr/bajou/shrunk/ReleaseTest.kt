@@ -63,7 +63,7 @@ class ReleaseTest {
     @Test fun everythingReachedByNameIsStillThere() {
         open()
         // The face model, and the database of the prints.
-        tap("Choisir")
+        tap("Doublons")
         see("Le même visage sur 5 photos")
         device.pressBack()
 

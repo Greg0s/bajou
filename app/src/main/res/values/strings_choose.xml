@@ -1,5 +1,5 @@
 <resources>
-    <string name="choose_tile">Choisir</string>
+    <string name="choose_tile">Doublons</string>
     <plurals name="choose_tile_left">
         <item quantity="one">%1$s série</item>
         <item quantity="other">%1$s séries</item>
@@ -43,5 +43,5 @@
         <item quantity="other">%1$s séries t’attendent, tu pourras les reprendre depuis l’accueil.</item>
     </plurals>
     <string name="choose_nothing">Rien en double</string>
-    <string name="choose_nothing_detail">Aucune série de photos presque identiques parmi celles à trier.</string>
+    <string name="choose_nothing_detail">Aucune copie identique, ni série de photos presque identiques à trier.</string>
 </resources>

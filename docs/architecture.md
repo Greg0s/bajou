@@ -111,6 +111,8 @@ PNG pictures, mostly screenshots, stay PNG (`PngPhoto`, plain Kotlin). JPEG woul
 
 Two encoders write JPEG pictures, and the person chooses: the phone's own (`PhotoEffort.Fast`), or mozjpeg (`Thorough`), lighter and slower for the same quality. Each one has its own quality scale and its own thresholds (`JpegEncoder.fidelity`).
 
+HEIC photos, the format of iPhones, stay HEIC (`HeicPhoto`): only the tiles of the main picture change, and the table of the file is written again around them. Exif data, HDR gain map, depth map and rotation are copied. kvazaar encodes the tiles, with a fixed step per `QualityLevel`: for H.265, the same step gives the same quality on every photo. The limit on the picture size does not apply to them, and their gain map always stays. Anything unusual, such as 10 bits per color, is refused.
+
 ## Dates and places
 
 - `core/details` reads and edits the date and place inside JPEG, PNG, HEIC and MP4 files. `DetailsFile.edit` returns the few bytes to write, after checking the result as if it were written. Any doubt gives a `SkipReason`, and the file is left alone.
@@ -164,7 +166,8 @@ With `MANAGE_MEDIA` on, Android also stops confirming the other requests of the 
 - **No dependency injection library**: `Services` is one small class. Reconsider Hilt when many scopes appear.
 - **No image library**: thumbnails come from Android, and `MediaImages` is easy to replace.
 - **Faces without a library**: ML Kit sends usage data to Google and ONNX Runtime asks for internet access, both against the privacy rule. The network is small enough for plain Kotlin, tested against the original's answers. `third_party/yunet` holds its license and the conversion script.
-- **mozjpeg already built**: its compiled files are in `data/src/main/jniLibs`, so that nobody needs the NDK. `third_party/mozjpeg` holds its license, the only C file of the app and the script that rebuilds everything from the published sources. It was preferred to jpegli, measured on the same photos with less gain. AVIF gained no more than mozjpeg, and opens in fewer places.
+- **mozjpeg already built**: its compiled files are in `data/src/main/jniLibs`, so that nobody needs the NDK. `third_party/mozjpeg` holds its license, its only C file and the script that rebuilds everything from the published sources. It was preferred to jpegli, measured on the same photos with less gain. AVIF gained no more than mozjpeg, and opens in fewer places.
+- **kvazaar rather than the phone's H.265 encoder**: phones differ, and the one that Android ships everywhere (libhevc) damaged fine details in our tests, whatever the quality asked. kvazaar is as light as x265 on the same photos, and its license allows it here. H.265 is covered by patents: check what they ask for before the Play Store.
 - **No WorkManager**: routines use Android's `JobScheduler` and `AlarmManager` directly. WorkManager adds the network state permission, which the privacy rule refuses.
 - **Haze** blurs the room behind the glass panes.
 - **Look**: colors, glass and type live in `ui/Theme.kt`, the room in `ui/Room.kt`, texts and the name in `strings.xml`, pictures in `drawable-nodpi`. Font licenses are in `third_party/fonts`.

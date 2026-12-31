@@ -117,20 +117,42 @@ private fun Modifier.answersTouch(art: RoomArt, state: RoomState, photos: Int, f
     return pointerInput(life) {
         awaitPointerEventScope { while (true) { awaitPointerEvent(PointerEventPass.Initial); life.wake() } }
     }.pointerInput(art, state, shown) {
+        var hearts = -MORE_HEARTS_SECONDS
         detectTapGestures { finger ->
             val panelTop = view.panelTop(size.height.toFloat())
             if (finger.y >= panelTop) return@detectTapGestures
             val framing = frame(art, size.width.toFloat(), size.height.toFloat(), panelTop)
-            val at = Offset((finger.x - framing.x) / framing.scale, (finger.y - framing.y) / framing.scale)
+            val at = framing.toRoom(finger)
             val target = art.touched(at, state, shown) { RoomPictures.get(resources, it) }
             onFrame?.invoke(art.frames.indexOfFirst { it.layer === target }.takeIf { it >= 0 })
             if (target == null) return@detectTapGestures
             if (target is BajouArt) life.poke() else life.touch(target, at.x)
-            if (target is BajouArt) sparks.burst(Burst.Hearts, finger)
+            // Many quick taps do not pile up clouds of hearts.
+            if (target is BajouArt && life.time - hearts >= MORE_HEARTS_SECONDS) {
+                hearts = life.time
+                sparks.burst(Burst.Hearts, finger)
+            }
             haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+        }
+    }.pointerInput(art, state) {
+        val strokes = Strokes(12.dp.toPx())
+        detectStrokes({ finger ->
+            val panelTop = view.panelTop(size.height.toFloat())
+            val framing = frame(art, size.width.toFloat(), size.height.toFloat(), panelTop)
+            finger.y < panelTop && art.onBajou(framing.toRoom(finger), state) { RoomPictures.get(resources, it) }
+        }) { finger, by, millis ->
+            val framing = frame(art, size.width.toFloat(), size.height.toFloat(), view.panelTop(size.height.toFloat()))
+            life.pet(framing.toRoom(finger), by / framing.scale)
+            // A purr under the finger, and a heart now and then.
+            val felt = strokes.slide(by.getDistance(), millis)
+            if (felt.tick) haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+            if (felt.heart) sparks.burst(Burst.Stroke, finger)
         }
     }
 }
+
+/** How long after some hearts a tap brings more. */
+private const val MORE_HEARTS_SECONDS = 0.5f
 
 /** The main panel over the room, which stays visible above it. */
 @Composable

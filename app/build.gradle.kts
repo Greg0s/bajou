@@ -13,8 +13,8 @@ android {
         applicationId = "fr.bajou.app"
         minSdk = 31
         targetSdk = 36
-        versionCode = 14
-        versionName = "0.3.10"
+        versionCode = 15
+        versionName = "0.3.11"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // mozjpeg is built for these. No phone with Android 12 needs another one.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
@@ -74,6 +74,7 @@ dependencies {
     implementation(libs.lifecycle.compose)
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.lifecycle.viewmodel.navigation3)
+    implementation(libs.media3.exoplayer)
     implementation(libs.navigation3.runtime)
     implementation(libs.navigation3.ui)
     implementation(libs.serialization.core)

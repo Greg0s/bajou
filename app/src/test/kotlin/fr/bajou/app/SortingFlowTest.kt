@@ -39,9 +39,11 @@ import fr.bajou.app.ui.SortViewModel
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.testing.FakeDecisionStore
 import fr.bajou.core.testing.FakeMediaLibrary
+import fr.bajou.core.testing.FakeSortModeStore
 import fr.bajou.core.testing.FakeWallStore
 import fr.bajou.core.testing.photo
 import fr.bajou.core.triage.LotId
+import fr.bajou.core.triage.SortMode
 import fr.bajou.core.triage.Triage
 import fr.bajou.core.triage.Verdict
 import fr.bajou.core.triage.Wall
@@ -67,6 +69,7 @@ class SortingFlowTest {
     private val library = FakeMediaLibrary(third, first, second)
     private val store = FakeDecisionStore()
     private val walls = FakeWallStore()
+    private val modes = FakeSortModeStore(SortMode.OneByOne)
     private val verdicts get() = store.history.value.verdicts
 
     /** Answers for the system trash: the files leave the library, as if the person had accepted. */
@@ -88,7 +91,7 @@ class SortingFlowTest {
             }
             override fun edit(items: List<MediaItem>) = error("Sorting never edits a file")
         }
-        val services = testServices(library, store, requests, walls = walls)
+        val services = testServices(library, store, requests, walls = walls, modes = modes)
         CompositionLocalProvider(LocalActivityResultRegistryOwner provides system) { AppTheme { Navigation(services, false) {} } }
     }
     private val darkIcons get() = WindowCompat.getInsetsController(compose.activity.window, compose.activity.window.decorView).isAppearanceLightStatusBars
@@ -111,13 +114,13 @@ class SortingFlowTest {
         start()
         waitFor("Trier les photos d’août 2026")
         tap("Trier les photos d’août 2026")
-        waitFor("1 sur 3")
+        waitFor("Encore 3 éléments")
         compose.onNodeWithText("Annuler").assertIsNotEnabled()
-        tap("Jeter"); waitFor("2 sur 3")
-        tap("Garder"); waitFor("3 sur 3")
-        tap("Annuler"); waitFor("2 sur 3")
+        tap("Jeter"); waitFor("Encore 2 éléments")
+        tap("Garder"); waitFor("Encore 1 élément")
+        tap("Annuler"); waitFor("Encore 2 éléments")
         assertEquals(mapOf(first.key to Verdict.Discard), verdicts)
-        tap("Jeter"); waitFor("3 sur 3")
+        tap("Jeter"); waitFor("Encore 1 élément")
         tap("Garder"); waitFor("Août 2026 est rangé")
         tap("Vérifier avant de jeter")
         waitFor("Mettre 2 éléments à la corbeille")
@@ -133,9 +136,9 @@ class SortingFlowTest {
         start()
         waitFor("Trier les photos d’août 2026")
         tap("Trier les photos d’août 2026")
-        waitFor("1 sur 3")
-        tap("Jeter"); waitFor("2 sur 3")
-        tap("Garder"); waitFor("3 sur 3")
+        waitFor("Encore 3 éléments")
+        tap("Jeter"); waitFor("Encore 2 éléments")
+        tap("Garder"); waitFor("Encore 1 élément")
         tap("Garder"); waitFor("Août 2026 est rangé")
         assertEquals("light icons on the dark room", false, darkIcons)
         tap("Vérifier avant de jeter"); waitFor("Mettre 1 élément à la corbeille")
@@ -155,9 +158,9 @@ class SortingFlowTest {
         start()
         waitFor("Trier les photos d’août 2026")
         tap("Trier les photos d’août 2026")
-        waitFor("1 sur 3")
-        tap("Garder"); waitFor("2 sur 3")
-        tap("Garder"); waitFor("3 sur 3")
+        waitFor("Encore 3 éléments")
+        tap("Garder"); waitFor("Encore 2 éléments")
+        tap("Garder"); waitFor("Encore 1 élément")
         tap("Garder"); waitFor("Un livre de plus sur l’étagère.", "Tout l’ancien est trié : la pièce s’allume.")
         tap("Terminer"); waitFor("Tout est bon.")
         compose.onNodeWithText("Changer").assertDoesNotExist()
@@ -189,21 +192,21 @@ class SortingFlowTest {
 
     @Test fun aFeatureCanKeepTheFileAndOfferTheNextStep() {
         var opened: List<Long>? = null
-        val screens = SortViewModel(Triage(library, store), Wall(library, store, walls), LotId.Month(YearMonth.of(2026, 8)))
+        val screens = SortViewModel(Triage(library, store), Wall(library, store, walls), modes, LotId.Month(YearMonth.of(2026, 8)))
         compose.setContent {
             CompositionLocalProvider(LocalMediaImages provides drawnImages) {
                 val state by screens.state.collectAsState()
                 SortScreen(
-                    LotId.Month(YearMonth.of(2026, 8)), state, screens::decide, screens::undo, {}, {},
+                    LotId.Month(YearMonth.of(2026, 8)), state, screens, {}, {},
                     whileSorting = listOf { _, keep -> Button(keep) { Text("Famille") } }, next = listOf(NextStep(R.string.compress_kept_files, R.drawable.ic_shrink) { opened = it }),
                 )
             }
         }
-        waitFor("1 sur 3")
-        tap("Famille"); waitFor("2 sur 3")
-        tap("Annuler"); waitFor("1 sur 3")
-        tap("Famille"); waitFor("2 sur 3")
-        tap("Jeter"); waitFor("3 sur 3")
+        waitFor("Encore 3 éléments")
+        tap("Famille"); waitFor("Encore 2 éléments")
+        tap("Annuler"); waitFor("Encore 3 éléments")
+        tap("Famille"); waitFor("Encore 2 éléments")
+        tap("Jeter"); waitFor("Encore 1 élément")
         tap("Famille"); waitFor("2 éléments gardés")
         tap("Alléger ce que je garde")
         assertEquals(listOf(first.id, third.id), opened)
@@ -213,10 +216,10 @@ class SortingFlowTest {
         start()
         waitFor("Trier les photos d’août 2026")
         tap("Trier les photos d’août 2026")
-        waitFor("1 sur 3")
+        waitFor("Encore 3 éléments")
         picture(20).performTouchInput { swipeRight(startX = centerX, endX = centerX + width * 0.2f, durationMillis = 1_000) }
         compose.waitForIdle()
-        compose.onNodeWithText("1 sur 3").assertExists()
+        compose.onNodeWithText("Encore 3 éléments").assertExists()
         assertEquals(emptyMap<Any, Any>(), verdicts)
     }
 
@@ -224,9 +227,9 @@ class SortingFlowTest {
         start()
         waitFor("Trier les photos d’août 2026")
         tap("Trier les photos d’août 2026")
-        waitFor("1 sur 3")
-        picture(20).performTouchInput { swipeRight() }; waitFor("2 sur 3")
-        picture(10).performTouchInput { swipeLeft() }; waitFor("3 sur 3")
+        waitFor("Encore 3 éléments")
+        picture(20).performTouchInput { swipeRight() }; waitFor("Encore 2 éléments")
+        picture(10).performTouchInput { swipeLeft() }; waitFor("Encore 1 élément")
         assertEquals(mapOf(first.key to Verdict.Keep, second.key to Verdict.Discard), verdicts)
     }
 }

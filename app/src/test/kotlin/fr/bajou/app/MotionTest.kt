@@ -19,7 +19,9 @@ import fr.bajou.app.ui.frame
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.testing.FakeDecisionStore
 import fr.bajou.core.testing.FakeMediaLibrary
+import fr.bajou.core.testing.FakeSortModeStore
 import fr.bajou.core.testing.photo
+import fr.bajou.core.triage.SortMode
 import fr.bajou.core.triage.Verdict
 import fr.bajou.data.MediaRequests
 import org.junit.Assert.assertEquals
@@ -47,7 +49,7 @@ class MotionTest {
     private fun waitFor(text: String) = compose.waitUntil(5_000) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
 
     private fun start() {
-        val services = testServices(FakeMediaLibrary(photo(1, "2026-08-01"), first), store, noRequest)
+        val services = testServices(FakeMediaLibrary(photo(1, "2026-08-01"), first), store, noRequest, modes = FakeSortModeStore(SortMode.OneByOne))
         compose.setContent { AppTheme { Navigation(services, false) {} } }
         waitFor(sort)
         compose.waitForIdle()
@@ -66,7 +68,7 @@ class MotionTest {
     @Test fun goingBackSlidesThePageUnderTheFingerWithoutShrinkingIt() {
         start()
         compose.onNodeWithText(sort).performClick()
-        waitFor("1 sur 2")
+        waitFor("Encore 2 éléments")
         compose.waitForIdle()
         val title = { compose.onNodeWithText("Août 2026").getBoundsInRoot() }
         val before = title()
@@ -86,7 +88,7 @@ class MotionTest {
     @Test fun aDecisionIsKeptEvenIfTheScreenIsLeftWhileThePhotoFliesAway() {
         start()
         compose.onNodeWithText(sort).performClick()
-        waitFor("1 sur 2")
+        waitFor("Encore 2 éléments")
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
         compose.onNodeWithText("Garder").performClick()

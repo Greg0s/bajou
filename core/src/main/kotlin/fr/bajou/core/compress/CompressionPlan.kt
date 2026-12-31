@@ -12,7 +12,7 @@ data class CompressionPlan(val items: List<MediaItem>, val before: Long, val aft
 
 /** Formats the engine can replace without changing the name of the file. */
 fun canCompress(item: MediaItem): Boolean = item.extension in
-    if (item.kind == MediaKind.Photo) setOf("jpg", "jpeg", "png") else setOf("mp4", "m4v", "mov")
+    if (item.kind == MediaKind.Photo) setOf("jpg", "jpeg", "png", "heic") else setOf("mp4", "m4v", "mov")
 
 /** Files that may be compressed: neither done already, nor about to be thrown away. */
 fun compressible(items: List<MediaItem>, handled: Set<MediaKey>, verdicts: Map<MediaKey, Verdict>): List<MediaItem> =

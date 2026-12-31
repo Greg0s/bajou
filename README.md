@@ -57,7 +57,7 @@ A new version installs over the previous one and keeps your decisions.
 
 ### Known limits
 
-- Photos are compressed in JPEG or PNG, and videos in MP4. HEIC photos are left alone, and so are iPhone videos with a depth map or spatial sound.
+- Photos stay in their format, JPEG, PNG or HEIC, and videos become MP4. HEIC photos with more than 8 bits per color are left alone, and so are iPhone videos with a depth map or spatial sound.
 - Android only lets the night routine rewrite files once the app has been opened since the last restart.
 
 ## Development
@@ -90,7 +90,7 @@ The Play Store key must never be added to the repository.
 
 ## Credits
 
-- [mozjpeg](third_party/mozjpeg) encodes photos, [YuNet](third_party/yunet) finds faces.
+- [mozjpeg](third_party/mozjpeg) and [kvazaar](third_party/kvazaar) encode photos, [YuNet](third_party/yunet) finds faces.
 - The map uses [Natural Earth](https://www.naturalearthdata.com) and [GeoNames](https://www.geonames.org) ([details](third_party/map/NOTICE.txt)).
 - Fonts: Bricolage Grotesque and Figtree ([licenses](third_party/fonts)).
 

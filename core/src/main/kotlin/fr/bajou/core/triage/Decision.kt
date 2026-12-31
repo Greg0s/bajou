@@ -16,11 +16,13 @@ data class TriageHistory(
 interface DecisionStore {
     val history: Flow<TriageHistory>
 
-    /** Saves a decision, together with the month it finishes sorting, if any. Both are saved or neither. */
-    suspend fun decide(key: MediaKey, verdict: Verdict, completes: YearMonth?)
+    /** Saves the same decision for all [keys], together with the months they finish sorting, each with the file that finished it. All is saved or nothing. */
+    suspend fun decide(keys: Collection<MediaKey>, verdict: Verdict, completes: Map<YearMonth, MediaKey> = emptyMap())
+    suspend fun decide(key: MediaKey, verdict: Verdict, completes: YearMonth?) = decide(listOf(key), verdict, if (completes == null) emptyMap() else mapOf(completes to key))
 
-    /** Removes a decision, and the month that this decision had finished. */
-    suspend fun undo(key: MediaKey)
+    /** Removes decisions, and the months that these decisions had finished. */
+    suspend fun undo(keys: Collection<MediaKey>)
+    suspend fun undo(key: MediaKey) = undo(listOf(key))
 
     /** Drops decisions about files that left the library. Sorted months stay sorted. */
     suspend fun forget(keys: Set<MediaKey>)

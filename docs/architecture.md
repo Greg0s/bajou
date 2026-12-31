@@ -21,6 +21,10 @@ The project is written mostly by AI, so the structure favours two things: a mist
 3. `Triage.decide()` only saves a decision. Files leave in one place, the review screen, through a system request that Android itself asks the person to confirm, unless they turned on "manage media" for the routines.
 4. After the answer, the library is read again. Only files that really left are counted.
 
+The same lot can be sorted in two ways, `SortMode`: a grid (`GridScreen`), where what is touched is discarded, or one by one (`SortPile`). Both read and write the same decisions, so a person can go from one to the other at any time, and `SortModeStore` remembers the last one used. In the grid, the rest is kept in one go (`SortActions.keepRest`), and only once the person has seen the end: nothing is decided about a photo that never showed.
+
+`ZoomablePicture` looks closer at a photo and `VideoPicture` plays a video in place, for any screen. Both read nothing large before the person asks: the sharp picture (`MediaImages.sharpest`) stays out of the shared memory, and the player exists only while its video is on screen. Sound is off until asked, and the music of another app goes on until then.
+
 A sorted month is saved, because it must stay sorted when a photo is added to it later.
 
 A library can hold 20,000 files, so what is computed from all of them follows two rules, checked by `MainThreadTest` and `TriageTest`:
@@ -43,9 +47,9 @@ A library can hold 20,000 files, so what is computed from all of them follows tw
 
 New files only add boxes and floor photos: they never take a book or a frame away (`RoomStateTest`). Every screen that shows the room passes this state unchanged, light included: a different room elsewhere looks like a mistake.
 
-`ui/Room.kt` draws the empty room, by day or in the evening, then one picture per thing, each with its own shadow. `ui/RoomArt.kt` and the `room_*` pictures are generated: do not edit them by hand. The Blender sources (`layersW.py` renders, `packW.py` writes the pictures and `RoomArt.kt`) are kept with the design files, outside the repository. The shelf holds 14 books and the floor 7 boxes; beyond that the room is full and the texts carry the exact counts.
+`ui/Room.kt` draws the empty room, by day or in the evening, then one picture per thing. A thing is whole, even where something hides it, and carries no shadow: its shadow (`_shade`) and the piece of the room it is sunk into (`_front`) are pictures of their own that stay in place when it moves (`RoomThingsTest`). `ui/RoomArt.kt` and the `room_*` pictures are generated: do not edit them by hand. The Blender sources (`layersW.py` renders, `things.py` separates a thing from its shadow, `packW.py` writes the pictures and `RoomArt.kt`) are kept with the design files, outside the repository. The shelf holds 14 books and the floor 7 boxes; beyond that the room is full and the texts carry the exact counts.
 
-The room is alive, within limits. `ui/RoomLife.kt` holds the slow movements (Bajou breathing and blinking, leaves, light) as plain functions of time, `ui/RoomTouch.kt` the short answer of each thing that is touched. They only move pictures at drawing time: 30 times a second for the slow movements, every frame for an answer. And nothing is drawn any more after 30 seconds without a touch. `SmoothnessTest` measures this on the emulator.
+The room is alive, within limits. `ui/RoomLife.kt` holds the slow movements (Bajou breathing and blinking, leaves, light) as plain functions of time, `ui/RoomTouch.kt` the short answer of each thing that is touched. Touches add up, softly limited: a new one never restarts the movement of the one before. A finger that slides on Bajou strokes it, and the page only scrolls when the finger started elsewhere (`StrokesTest`). They only move pictures at drawing time: 30 times a second for the slow movements, every frame for an answer. And nothing is drawn any more after 30 seconds without a touch. `SmoothnessTest` measures this on the emulator.
 
 ## Motion and rewards
 
@@ -107,6 +111,8 @@ PNG pictures, mostly screenshots, stay PNG (`PngPhoto`, plain Kotlin). JPEG woul
 
 Two encoders write JPEG pictures, and the person chooses: the phone's own (`PhotoEffort.Fast`), or mozjpeg (`Thorough`), lighter and slower for the same quality. Each one has its own quality scale and its own thresholds (`JpegEncoder.fidelity`).
 
+HEIC photos, the format of iPhones, stay HEIC (`HeicPhoto`): only the tiles of the main picture change, and the table of the file is written again around them. Exif data, HDR gain map, depth map and rotation are copied. kvazaar encodes the tiles, with a fixed step per `QualityLevel`: for H.265, the same step gives the same quality on every photo. The limit on the picture size does not apply to them, and their gain map always stays. Anything unusual, such as 10 bits per color, is refused.
+
 ## Dates and places
 
 - `core/details` reads and edits the date and place inside JPEG, PNG, HEIC and MP4 files. `DetailsFile.edit` returns the few bytes to write, after checking the result as if it were written. Any doubt gives a `SkipReason`, and the file is left alone.
@@ -160,7 +166,8 @@ With `MANAGE_MEDIA` on, Android also stops confirming the other requests of the 
 - **No dependency injection library**: `Services` is one small class. Reconsider Hilt when many scopes appear.
 - **No image library**: thumbnails come from Android, and `MediaImages` is easy to replace.
 - **Faces without a library**: ML Kit sends usage data to Google and ONNX Runtime asks for internet access, both against the privacy rule. The network is small enough for plain Kotlin, tested against the original's answers. `third_party/yunet` holds its license and the conversion script.
-- **mozjpeg already built**: its compiled files are in `data/src/main/jniLibs`, so that nobody needs the NDK. `third_party/mozjpeg` holds its license, the only C file of the app and the script that rebuilds everything from the published sources. It was preferred to jpegli, measured on the same photos with less gain. AVIF gained no more than mozjpeg, and opens in fewer places.
+- **mozjpeg already built**: its compiled files are in `data/src/main/jniLibs`, so that nobody needs the NDK. `third_party/mozjpeg` holds its license, its only C file and the script that rebuilds everything from the published sources. It was preferred to jpegli, measured on the same photos with less gain. AVIF gained no more than mozjpeg, and opens in fewer places.
+- **kvazaar rather than the phone's H.265 encoder**: phones differ, and the one that Android ships everywhere (libhevc) damaged fine details in our tests, whatever the quality asked. kvazaar is as light as x265 on the same photos, and its license allows it here. H.265 is covered by patents: check what they ask for before the Play Store.
 - **No WorkManager**: routines use Android's `JobScheduler` and `AlarmManager` directly. WorkManager adds the network state permission, which the privacy rule refuses.
 - **Haze** blurs the room behind the glass panes.
 - **Look**: colors, glass and type live in `ui/Theme.kt`, the room in `ui/Room.kt`, texts and the name in `strings.xml`, pictures in `drawable-nodpi`. Font licenses are in `third_party/fonts`.

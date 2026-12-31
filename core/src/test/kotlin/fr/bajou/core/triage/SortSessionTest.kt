@@ -23,6 +23,15 @@ class SortSessionTest {
         assertNull(SortSession(listOf(a)).current(state(listOf(a, b), a to Verdict.Keep)))
     }
 
+    @Test fun `the grid keeps what is sorted, and drops what left the phone`() {
+        val session = SortSession(listOf(a, b, c)).changed(listOf(a.key)).changed(listOf(b.key)).changed(listOf(a.key))
+        val now = state(listOf(a, b), a to Verdict.Discard)
+        assertEquals(listOf(a, b), session.present(now))
+        assertEquals(listOf(b), session.left(now))
+        assertEquals("each file once, the last changed at the end", listOf(b.key, a.key), session.history)
+        assertEquals(listOf(b.key), session.undone(listOf(a.key)).history)
+    }
+
     @Test fun `a double tap counts once`() {
         val once = SortSession(listOf(a, b)).decided(a.key)!!
         assertNull(once.decided(a.key))

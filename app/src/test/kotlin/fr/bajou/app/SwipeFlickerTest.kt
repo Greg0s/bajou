@@ -18,9 +18,11 @@ import fr.bajou.app.ui.SortState
 import fr.bajou.app.ui.SortViewModel
 import fr.bajou.core.testing.FakeDecisionStore
 import fr.bajou.core.testing.FakeMediaLibrary
+import fr.bajou.core.testing.FakeSortModeStore
 import fr.bajou.core.testing.FakeWallStore
 import fr.bajou.core.testing.photo
 import fr.bajou.core.triage.LotId
+import fr.bajou.core.triage.SortMode
 import fr.bajou.core.triage.Triage
 import fr.bajou.core.triage.Wall
 import java.time.YearMonth
@@ -55,15 +57,15 @@ class SwipeFlickerTest {
         val library = FakeMediaLibrary(*(1L..6L).map { photo(it, "2026-08-0$it") }.toTypedArray())
         val store = FakeDecisionStore()
         val lot = LotId.Month(YearMonth.of(2026, 8))
-        val screens = SortViewModel(Triage(library, store), Wall(library, store, FakeWallStore()), lot)
+        val screens = SortViewModel(Triage(library, store), Wall(library, store, FakeWallStore()), FakeSortModeStore(SortMode.OneByOne), lot)
         compose.setContent {
             // Wide photos: the shape a print takes before its picture is read is an upright one.
             CompositionLocalProvider(LocalMediaImages provides drawnImages) {
                 val state by screens.state.collectAsState()
-                SortScreen(lot, state, screens::decide, screens::undo, {}, {})
+                SortScreen(lot, state, screens, {}, {})
             }
         }
-        compose.waitUntil(PATIENCE) { compose.onAllNodes(hasText("1 sur 6")).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(PATIENCE) { compose.onAllNodes(hasText("Encore 6 éléments")).fetchSemanticsNodes().isNotEmpty() }
         compose.mainClock.advanceTimeBy(2_000)
         compose.waitForIdle()
 
@@ -77,7 +79,7 @@ class SwipeFlickerTest {
             shadowOf(Looper.getMainLooper()).idle()
             // The decision is saved away from the main thread.
             Thread.sleep(5)
-            if (screens.state.value.let { it is SortState.Sorting && it.position == 2 }) frames += frame().pile()
+            if (screens.state.value.let { it is SortState.Sorting && it.left == 5 }) frames += frame().pile()
         }
         assertEquals("the second photo took over", 20, frames.size)
         // The state changes one frame before the screen, whose photo has already gone.

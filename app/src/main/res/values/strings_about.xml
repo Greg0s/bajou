@@ -21,11 +21,11 @@
     <string name="privacy_faces">Les visages</string>
     <string name="privacy_faces_text">Pour comparer des photos presque identiques, Bajou repère les visages. Il ne reconnaît personne et n’en garde aucune trace.</string>
     <string name="privacy_keeps">Ce que Bajou retient</string>
-    <string name="privacy_keeps_text">Tes choix de tri, tes dossiers, tes réglages et les lieux de tes photos. Désinstaller Bajou efface cette mémoire, jamais tes photos.</string>
+    <string name="privacy_keeps_text">Tes choix de tri, tes dossiers, tes réglages, les lieux de tes photos et de quoi reconnaître les copies identiques. Désinstaller Bajou efface cette mémoire, jamais tes photos.</string>
     <string name="privacy_backup">Le fichier de mémoire</string>
     <string name="privacy_backup_text">Si tu l’enregistres, il contient le nom, la date et la taille de tes fichiers, tes choix et tes réglages, sans photo ni lieu. Il n’est pas chiffré, et c’est toi qui choisis où il va.</string>
     <string name="privacy_trash">Tes originaux</string>
-    <string name="privacy_trash_text">Les photos jetées restent 30 jours dans la corbeille d’Android. Les originaux allégés aussi, sauf si tu choisis de ne pas les garder.</string>
+    <string name="privacy_trash_text">Les photos jetées restent 30 jours dans la corbeille d’Android. Les originaux remplacés par leur version allégée aussi. Si tu actives « Garder les originaux », ils ne bougent pas.</string>
     <string name="privacy_write">Si tu nous écris</string>
     <string name="privacy_write_text">Ton message sert seulement à te répondre. Il est supprimé un an au plus tard après notre dernier échange. Pour toute question : %1$s.</string>
 

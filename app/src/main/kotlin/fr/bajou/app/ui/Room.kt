@@ -14,6 +14,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -62,15 +63,21 @@ private fun CountRoom() {
     }
 }
 
+/** Whether one more photo can hang on the wall: its frame is already there, on every screen that shows the room. */
+val LocalEmptyFrame = compositionLocalOf { false }
+
 internal val LocalRoomView = staticCompositionLocalOf { RoomView() }
 
 /**
  * The room fills the screen and shows [state], whole, above the panel marked with [roomPanel]. It lives: Bajou
  * breathes, blinks, and everything answers a touch. A change is animated piece by piece: a book lands on the shelf, a box goes.
- * It repeats what the text says, so screen readers skip it. With [frames], the person can change the photos on the wall.
+ * It repeats what the text says, so screen readers skip it. [frames] lets the person change the photos on the wall.
  */
 @Composable
-fun RoomBackground(state: RoomState, wall: List<MediaItem>, opening: () -> Float = { 1f }, frames: FrameChange? = null, content: @Composable BoxScope.(HazeState) -> Unit) {
+fun RoomBackground(
+    state: RoomState, wall: List<MediaItem>, opening: () -> Float = { 1f }, frames: FrameChange? = FrameChange(LocalEmptyFrame.current),
+    content: @Composable BoxScope.(HazeState) -> Unit,
+) {
     val haze = rememberHazeState()
     val view = remember { RoomView() }
     val life = rememberRoomLife()

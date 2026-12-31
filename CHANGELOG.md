@@ -2,6 +2,13 @@
 
 What changes for the people who use Bajou, latest version first. The section of a version becomes the text of its [release](https://github.com/Greg0s/bajou/releases).
 
+## 0.3.13 - 2026-12-31
+
+- Find the same photo or video kept in several folders: Bajou shows where each copy is, suggests which one to keep, and compares them whole before anything goes to the trash. The tile is now called "Doublons".
+- Keep your originals if you prefer: a switch, off by default, adds the light copies next to them.
+- Save Bajou's memory in a file, and take it back after changing phone or installing the app again: sorted photos, folders, settings and files already made lighter.
+- The "À propos" page says what Bajou reads and remembers, lets you write to us, and shows the licenses of the projects it relies on.
+
 ## 0.3.12 - 2026-12-31
 
 - Sort a whole month at a glance: touch what you want to discard, and keep the rest in one go once you have seen it all. Sorting one by one is still there, and Bajou remembers the way you used last.

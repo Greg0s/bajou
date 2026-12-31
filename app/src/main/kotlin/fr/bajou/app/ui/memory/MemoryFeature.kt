@@ -11,8 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,7 +38,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
-@Serializable data object AboutRoute : NavKey
 @Serializable data object MemoryRoute : NavKey
 
 /** [problem] is a sentence, [remembered] what a file has just given back. */
@@ -101,15 +98,6 @@ private fun rememberPickers(model: MemoryViewModel): Pickers {
 }
 
 fun EntryProviderScope<NavKey>.memoryScreens(services: Services, navigator: Navigator) {
-    entry<AboutRoute> {
-        val model = viewModel { MemoryViewModel(services) }
-        val room by model.room.collectAsStateWithLifecycle()
-        val context = LocalContext.current
-        val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
-        room?.let { (room, wall) ->
-            AboutScreen(version, room, wall, onMemory = { navigator.open(MemoryRoute) }, onBack = navigator::back)
-        } ?: BlurredRoom { Loading() }
-    }
     entry<MemoryRoute> {
         val model = viewModel { MemoryViewModel(services) }
         val state by model.state.collectAsStateWithLifecycle()

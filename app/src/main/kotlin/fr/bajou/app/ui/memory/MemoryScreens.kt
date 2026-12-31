@@ -17,12 +17,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -38,24 +36,15 @@ import fr.bajou.app.ui.BlurredRoom
 import fr.bajou.app.ui.Celebrate
 import fr.bajou.app.ui.Glass
 import fr.bajou.app.ui.MainButton
-import fr.bajou.app.ui.PressableTile
-import fr.bajou.app.ui.RoomBackground
-import fr.bajou.app.ui.RoomPage
-import fr.bajou.app.ui.ScreenHeader
+import fr.bajou.app.ui.about.Line
+import fr.bajou.app.ui.about.PanelPage
 import fr.bajou.app.ui.compress.pane
 import fr.bajou.app.ui.formatDate
 import fr.bajou.app.ui.plural
-import fr.bajou.app.ui.roomPanel
 import fr.bajou.core.backup.Remembered
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.triage.RoomState
 import java.time.Instant
-
-@Composable
-fun AboutScreen(version: String, room: RoomState, wall: List<MediaItem>, onMemory: () -> Unit, onBack: () -> Unit) = PanelPage(R.string.about, room, wall, onBack) { glass ->
-    Line(glass, R.drawable.ic_box, stringResource(R.string.memory_title), stringResource(R.string.memory_row), onClick = onMemory)
-    Text(stringResource(R.string.about_version, version), Modifier.padding(8.dp, 0.dp, 8.dp, 4.dp), color = glass.softText, style = MaterialTheme.typography.bodySmall)
-}
 
 @Composable
 fun MemoryScreen(
@@ -125,27 +114,4 @@ fun RememberedScreen(back: Remembered, onDone: () -> Unit) = BlurredRoom {
 private fun Fact(@DrawableRes icon: Int, text: String) = Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
     Icon(painterResource(icon), null)
     Text(text, style = MaterialTheme.typography.titleMedium)
-}
-
-/** A panel at the bottom of the room, under the title of the page. */
-@Composable
-private fun PanelPage(title: Int, room: RoomState, wall: List<MediaItem>, onBack: () -> Unit, panel: @Composable (Glass) -> Unit) = RoomBackground(room, wall) { haze ->
-    val glass = if (room.lit) Glass.Evening else Glass.Day
-    RoomPage({ ScreenHeader(stringResource(title), onBack) }, {
-        CompositionLocalProvider(LocalContentColor provides glass.text) {
-            Column(Modifier.padding(12.dp).fillMaxWidth().roomPanel(glass, haze).padding(12.dp), Arrangement.spacedBy(12.dp)) { panel(glass) }
-        }
-    })
-}
-
-@Composable
-private fun Line(glass: Glass, @DrawableRes icon: Int, title: String, text: String, onClick: () -> Unit) = PressableTile(onClick, glass, Modifier.fillMaxWidth()) {
-    Row(Modifier.padding(14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        Icon(painterResource(icon), null)
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(text, color = glass.softText, style = MaterialTheme.typography.bodyMedium)
-        }
-        Icon(painterResource(R.drawable.ic_next), null, tint = glass.softText)
-    }
 }

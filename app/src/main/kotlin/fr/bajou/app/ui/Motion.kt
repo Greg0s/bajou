@@ -54,6 +54,9 @@ object Motion {
     /** For large panes that cross the screen. */
     val Pane: Easing = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
 
+    /** For what crosses its space and leaves it on the other side, again and again. */
+    val Glide: Easing = CubicBezierEasing(0.77f, 0f, 0.175f, 1f)
+
     fun <T> out(millis: Int = 220, delay: Int = 0): FiniteAnimationSpec<T> = tween(millis, delay, Out)
 }
 

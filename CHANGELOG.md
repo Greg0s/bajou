@@ -13,6 +13,7 @@ What changes for the people who use Bajou, latest version first. The section of 
 - PNG pictures, screenshots and iPhone videos can be made lighter.
 - When you free the originals of compressed files, Bajou empties its cheeks.
 - Look at the effect of a compression up to 20 times closer.
+- Fixed: the room on the routines page is the same as on home.
 - Fixed: compression only offers the settings of the kind of file you chose.
 
 ## 0.3.10 - 2026-12-31

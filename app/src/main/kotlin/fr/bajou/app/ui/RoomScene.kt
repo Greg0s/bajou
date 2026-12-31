@@ -138,8 +138,11 @@ internal class RoomView {
     fun panelTop(height: Float) = if (panelTop.isNaN()) height * 0.6f else panelTop
 }
 
-/** The person can change the frames: [empty] shows one more, free, and [marked] is the one being changed. [onTouch] gets null for anything else in the room. */
-class FrameChange(val empty: Boolean, val marked: Int?, val onTouch: (Int?) -> Unit)
+/**
+ * What the frames show besides their photos: [empty] is one more, free, and [marked] the one being changed.
+ * [onTouch] gets null for anything else in the room. Without it, the frames cannot be changed.
+ */
+class FrameChange(val empty: Boolean, val marked: Int? = null, val onTouch: ((Int?) -> Unit)? = null)
 
 /** Where [frame] is on a screen of [width] by [height]. */
 internal fun RoomArt.frameOnScreen(frame: Int, width: Float, height: Float, view: RoomView): Rect {
@@ -170,7 +173,7 @@ internal fun RoomScene(art: RoomArt, state: RoomState, wall: List<MediaItem>, fr
             val shown = arrival(item)
             val marked = animateFloatAsState(if (frames?.marked == i) 1f else 0f, Motion.out(), label = "marked")
             if (item != null) Hung(frame, rememberPicture(item, 512), marked = marked::value, shown = shown)
-            else if (i == wall.size && frames?.empty == true) Hung(frame, null, empty = true, marked = marked::value, shown = shown)
+            else if (i == wall.size && frames?.empty == true) Hung(frame, null, empty = frames.onTouch != null, marked = marked::value, shown = shown)
             else null
         }
     }
@@ -192,7 +195,7 @@ internal fun RoomScene(art: RoomArt, state: RoomState, wall: List<MediaItem>, fr
     }
 }
 
-/** A photo in its frame, or an [empty] one that waits for a photo. [shown] goes from 0 to 1 as it is hung, [marked] as it is picked out. */
+/** A photo in its frame, or an [empty] one that waits for a photo and says so. [shown] goes from 0 to 1 as it is hung, [marked] as it is picked out. */
 internal class Hung(val frame: FrameLayer, val photo: Bitmap?, val empty: Boolean = false, val marked: () -> Float = { 0f }, val shown: () -> Float)
 
 /** Photos already there when the room opens do not move. */

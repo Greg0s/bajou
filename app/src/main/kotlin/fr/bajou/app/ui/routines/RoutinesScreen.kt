@@ -78,8 +78,7 @@ private fun Routines(state: RoutinesState, onTurn: (Routine, Boolean) -> Unit, o
     val opening = rememberOpening()
     val glass = Glass.Evening
     var choosing by rememberSaveable { mutableStateOf(false) }
-    // The evening light whatever is left to sort: this screen is about the night.
-    RoomBackground(state.room.copy(lit = true), state.wall) { haze ->
+    RoomBackground(state.room, state.wall) { haze ->
         RoomPage(
             { ScreenHeader(stringResource(R.string.routines_title), onBack) },
             {

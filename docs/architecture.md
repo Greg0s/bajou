@@ -41,7 +41,7 @@ A library can hold 20,000 files, so what is computed from all of them follows tw
 | Bajou's cheeks | how much is left |
 | Frames | photos the person hung (`Wall`) |
 
-New files only add boxes and floor photos: they never take a book or a frame away (`RoomStateTest`).
+New files only add boxes and floor photos: they never take a book or a frame away (`RoomStateTest`). Every screen that shows the room passes this state unchanged, light included: a different room elsewhere looks like a mistake.
 
 `ui/Room.kt` draws the empty room, by day or in the evening, then one picture per thing. A thing is whole, even where something hides it, and carries no shadow: its shadow (`_shade`) and the piece of the room it is sunk into (`_front`) are pictures of their own that stay in place when it moves (`RoomThingsTest`). `ui/RoomArt.kt` and the `room_*` pictures are generated: do not edit them by hand. The Blender sources (`layersW.py` renders, `things.py` separates a thing from its shadow, `packW.py` writes the pictures and `RoomArt.kt`) are kept with the design files, outside the repository. The shelf holds 14 books and the floor 7 boxes; beyond that the room is full and the texts carry the exact counts.
 

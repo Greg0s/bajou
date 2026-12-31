@@ -53,6 +53,9 @@ class Wall(private val library: MediaLibrary, private val decisions: DecisionSto
     /** The photos after it move up by one frame. */
     suspend fun takeDown(item: MediaItem) = writes.withLock { store.save(photos.first().map { it.key } - item.key) }
 
+    /** Hangs what was on the wall elsewhere, unless the person has already hung something here. */
+    suspend fun restore(keys: List<MediaKey>) = writes.withLock { if (keys.isNotEmpty() && photos.first().isEmpty()) store.save(keys.take(FRAMES)) }
+
     /** The same photo under a new key, after a move. */
     suspend fun follow(old: MediaKey, new: MediaKey) = writes.withLock {
         val hung = store.hung.first()

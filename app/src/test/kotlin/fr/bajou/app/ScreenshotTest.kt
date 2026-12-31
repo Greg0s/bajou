@@ -1,5 +1,6 @@
 package fr.bajou.app
 
+import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,37 +15,59 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import fr.bajou.app.ui.AppTheme
-import fr.bajou.app.ui.FeatureTile
 import fr.bajou.app.ui.EveningTheme
+import fr.bajou.app.ui.FeatureTile
+import fr.bajou.app.ui.FrameActions
+import fr.bajou.app.ui.FramePick
+import fr.bajou.app.ui.HomeScreen
+import fr.bajou.app.ui.HomeState
+import fr.bajou.app.ui.LocalMediaImages
+import fr.bajou.app.ui.LotsScreen
+import fr.bajou.app.ui.NextStep
+import fr.bajou.app.ui.Palette
+import fr.bajou.app.ui.ReviewScreen
+import fr.bajou.app.ui.ReviewState
+import fr.bajou.app.ui.SortScreen
+import fr.bajou.app.ui.SortState
+import fr.bajou.app.ui.VideoBar
+import fr.bajou.app.ui.WelcomeScreen
 import fr.bajou.app.ui.compress.ChoiceState
 import fr.bajou.app.ui.compress.CompressScreen
 import fr.bajou.app.ui.compress.EffectScreen
 import fr.bajou.app.ui.compress.EffectState
+import fr.bajou.app.ui.compress.Freed
+import fr.bajou.app.ui.compress.FreedScreen
 import fr.bajou.app.ui.compress.PickScreen
 import fr.bajou.app.ui.compress.PresetChoice
 import fr.bajou.app.ui.compress.ProScreen
-import fr.bajou.app.ui.compress.Freed
-import fr.bajou.app.ui.compress.FreedScreen
 import fr.bajou.app.ui.compress.ResultScreen
 import fr.bajou.app.ui.compress.Samples
 import fr.bajou.app.ui.compress.WorkingScreen
+import fr.bajou.app.ui.memory.AboutScreen
+import fr.bajou.app.ui.memory.MeetingScreen
+import fr.bajou.app.ui.memory.MemoryScreen
+import fr.bajou.app.ui.memory.MemoryState
+import fr.bajou.app.ui.memory.RememberedScreen
+import fr.bajou.core.backup.Remembered
 import fr.bajou.core.compress.CompressionProgress
 import fr.bajou.core.compress.CompressionSettings
 import fr.bajou.core.compress.ExpectedLoss
@@ -58,37 +81,21 @@ import fr.bajou.core.compress.VideoGoal
 import fr.bajou.core.compress.VideoSettings
 import fr.bajou.core.compress.lightenings
 import fr.bajou.core.compress.plan
-import fr.bajou.core.media.MediaKind
-import java.time.Duration
-import kotlinx.coroutines.runBlocking
-import fr.bajou.app.ui.FrameActions
-import fr.bajou.app.ui.FramePick
-import fr.bajou.app.ui.HomeScreen
-import fr.bajou.app.ui.HomeState
-import fr.bajou.app.ui.LocalMediaImages
-import fr.bajou.app.ui.LotsScreen
-import fr.bajou.app.ui.NextStep
-import fr.bajou.app.ui.ReviewScreen
-import fr.bajou.app.ui.ReviewState
-import fr.bajou.app.ui.Palette
-import fr.bajou.app.ui.SortScreen
-import fr.bajou.app.ui.SortState
-import fr.bajou.app.ui.VideoBar
-import fr.bajou.app.ui.WelcomeScreen
 import fr.bajou.core.media.MediaItem
+import fr.bajou.core.media.MediaKind
 import fr.bajou.core.media.StorageSpace
 import fr.bajou.core.testing.photo
 import fr.bajou.core.testing.video
 import fr.bajou.core.triage.LotId
+import fr.bajou.core.triage.RoomState
 import fr.bajou.core.triage.TriageHistory
 import fr.bajou.core.triage.Verdict
 import fr.bajou.core.triage.overview
+import java.time.Duration
+import java.time.Instant
 import java.time.YearMonth
-import android.view.View
-import androidx.core.graphics.Insets
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import java.time.ZoneOffset
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -135,7 +142,7 @@ class ScreenshotTest {
     )
 
     @Composable private fun Home(history: TriageHistory, wall: List<MediaItem> = emptyList(), partial: Boolean = false, emptyFrame: Boolean = false, pick: FramePick? = null) = HomeScreen(
-        HomeState(overview(library, history, ZoneOffset.UTC), wall, StorageSpace(118_000_000_000, 128_000_000_000), emptyFrame, pick), partial, features, {}, {}, {}, {}, noAction,
+        HomeState(overview(library, history, ZoneOffset.UTC), wall, StorageSpace(118_000_000_000, 128_000_000_000), emptyFrame, pick), partial, features, {}, {}, {}, {}, noAction, {},
     )
     private val noAction = object : FrameActions {
         override fun open(frame: Int) {}
@@ -297,4 +304,17 @@ class ScreenshotTest {
     @Test fun resultOutOfSpace() = check("result-out-of-space") {
         EveningTheme { ResultScreen(halfway.copy(running = false, current = null, outOfSpace = true), 11_400_000_000, after, library.take(1), {}, {}, {}) }
     }
+
+    private val messy = room(someDiscarded)
+    @Composable private fun MemoryPage(state: MemoryState = MemoryState(), room: RoomState = messy, savedAt: Instant? = Instant.parse("2026-08-20T12:00:00Z")) =
+        MemoryScreen(room, library.take(2), state, savedAt, {}, {}, {})
+    @Test fun about() = check("about") { AboutScreen("1.0", messy, library.take(2), {}, {}) }
+    @Test fun memory() = check("memory") { MemoryPage() }
+    @Test fun memoryEveningProblem() = check("memory-evening-problem") { MemoryPage(MemoryState(problem = R.string.memory_too_recent), after) }
+    @Test fun memoryLargeText() = check("memory-large-text", fontScale = 2f) { MemoryPage() }
+    @Test fun meeting() = check("meeting") { MeetingScreen(MemoryState(), {}, {}) }
+    @Test fun remembered() = check("remembered") { EveningTheme { RememberedScreen(Remembered(14, 1_230, 3, 9_000, 12)) {} } }
+    @Test @Config(qualifiers = "fr-w360dp-h740dp-420dpi")
+    fun rememberedLargeText() = check("remembered-large-text", fontScale = 1.5f) { EveningTheme { RememberedScreen(Remembered(14, 1_230, 3, 9_000, 12)) {} } }
+    @Test fun rememberedNothing() = check("remembered-nothing") { EveningTheme { RememberedScreen(Remembered(0, 0, 0, 0, 9_000)) {} } }
 }

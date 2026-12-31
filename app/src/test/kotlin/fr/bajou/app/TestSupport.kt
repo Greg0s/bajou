@@ -6,8 +6,13 @@ import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Shader
+import android.net.Uri
 import fr.bajou.app.ui.SortActions
 import fr.bajou.app.ui.dates.DetailsTools
+import fr.bajou.core.backup.Backup
+import fr.bajou.core.backup.BackupFile
+import fr.bajou.core.backup.MemoryNoteStore
+import fr.bajou.core.backup.MemoryNotes
 import fr.bajou.core.choose.PhotoReader
 import fr.bajou.core.compress.CompressionEngine
 import fr.bajou.core.compress.CompressionJob
@@ -25,6 +30,7 @@ import fr.bajou.core.testing.FakeCompressionEngine
 import fr.bajou.core.testing.FakeCompressionStore
 import fr.bajou.core.testing.FakeDetails
 import fr.bajou.core.testing.FakeFolderStore
+import fr.bajou.core.testing.FakeMemoryNoteStore
 import fr.bajou.core.testing.FakeNotices
 import fr.bajou.core.testing.FakeOriginalReplacer
 import fr.bajou.core.testing.FakeRoutineStore
@@ -36,10 +42,12 @@ import fr.bajou.core.triage.SortMode
 import fr.bajou.core.triage.SortModeStore
 import fr.bajou.core.triage.Verdict
 import fr.bajou.core.triage.WallStore
+import fr.bajou.data.BackupPlace
 import fr.bajou.data.MediaImages
 import fr.bajou.data.MediaRequests
 import fr.bajou.data.compress.CompressionPreview
 import fr.bajou.data.compress.Preview
+import java.io.IOException
 import java.nio.file.Files
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -61,6 +69,14 @@ val drawnImages = MediaImages { item, side ->
     }
 }
 
+/** Keeps the bytes of one file. */
+class FakeBackupPlace : BackupPlace {
+    var file: ByteArray? = null
+    var full = false
+    override suspend fun write(place: Uri, backup: Backup) { if (full) throw IOException("full") else file = BackupFile.write(backup) }
+    override suspend fun read(place: Uri) = BackupFile.read((file ?: throw IOException("gone")).inputStream())
+}
+
 /** For screens that are only looked at. */
 val noSorting = object : SortActions {
     override fun decide(item: MediaItem, verdict: Verdict) {}
@@ -78,6 +94,7 @@ fun testServices(
     routines: RoutineStore = FakeRoutineStore(), access: WriteAccess = FakeWriteAccess(),
     details: FakeDetails = FakeDetails(emptyList()),
     images: MediaImages = drawnImages, photoReader: PhotoReader = PhotoReader.None,
+    notes: MemoryNoteStore = FakeMemoryNoteStore(MemoryNotes(met = true)), backups: BackupPlace = FakeBackupPlace(),
 ): Services {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val folder = Files.createTempDirectory("compression").toFile()
@@ -89,6 +106,6 @@ fun testServices(
     val compression = Compression(compressed, CompressionJob(engine, replacer, compressed, { folder }, scope), replacer, preview, hasAv1 = true) {}
     return Services(
         library, decisions, walls, modes, { StorageSpace(104_000_000_000, 128_000_000_000) }, images, requests, folders, mover,
-        compression, routines, access, FakeNotices(), scope, DetailsTools(details, details), photoReader = photoReader,
+        compression, routines, access, FakeNotices(), scope, DetailsTools(details, details), photoReader = photoReader, notes = notes, backups = backups,
     )
 }

@@ -20,6 +20,9 @@ interface CompressionStore {
     val handled: Flow<Set<MediaKey>>
     suspend fun markHandled(key: MediaKey)
 
+    /** All or nothing. */
+    suspend fun markHandled(keys: Set<MediaKey>)
+
     /** Applies to every preset. It has no effect on videos. */
     val effort: Flow<PhotoEffort>
     suspend fun setEffort(effort: PhotoEffort)

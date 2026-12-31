@@ -43,6 +43,11 @@ class RoomFolderStoreTest {
 
     @Test fun unplans() = assertEquals(emptySet<String>() to mapOf(b to trips), both { it.plan(a, family); it.plan(b, trips); it.unplan(setOf(a)) })
 
+    @Test fun restoringAddsToWhatIsThere() = assertEquals(
+        setOf(family, trips) to mapOf(a to family, b to trips),
+        both { it.add(family); it.plan(a, family); it.restore(setOf(family, trips), mapOf(b to trips)) },
+    )
+
     @Test fun foldersSurviveARestart() = runBlocking {
         RoomFolderStore(context).run { add(family); plan(a, family); close() }
         val reopened = RoomFolderStore(context)

@@ -37,7 +37,7 @@ class SmoothnessTest {
     )
 
     /** The other tests run without animations, which would make this one measure a picture. */
-    @Before fun turnAnimationsOn() = animations("1")
+    @Before fun turnAnimationsOn() { skipTheMeeting(); animations("1") }
     @After fun turnAnimationsOff() = animations("0")
 
     private fun animations(scale: String) {

@@ -7,6 +7,7 @@ What changes for the people who use Bajou, latest version first. The section of 
 - Stroke Bajou by sliding a finger on it. The page does not move under your hand.
 - Touch things in the room as fast as you like: their movements follow one another without a jump.
 - Fixed: the shadow of a photo or a box no longer jumps with it, boxes are no longer cut, and the plant no longer bends the wall.
+- No more nails on the wall where no photo hangs.
 - The app opens on Bajou, who walks to its place in the room. No more white flash or spinning wheel.
 - Home shows how much of the storage photos and videos take.
 - PNG pictures, screenshots and iPhone videos can be made lighter.

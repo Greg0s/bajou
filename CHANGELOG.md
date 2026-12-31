@@ -11,6 +11,7 @@ What changes for the people who use Bajou, latest version first. The section of 
 - The app opens on Bajou, who walks to its place in the room. No more white flash or spinning wheel.
 - Home shows how much of the storage photos and videos take.
 - PNG pictures, screenshots and iPhone videos can be made lighter.
+- When you free the originals of compressed files, Bajou empties its cheeks.
 - Look at the effect of a compression up to 20 times closer.
 - Fixed: compression only offers the settings of the kind of file you chose.
 

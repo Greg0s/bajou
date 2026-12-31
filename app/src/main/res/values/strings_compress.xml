@@ -199,6 +199,8 @@
     <string name="result_full_help">Je garde chaque original 30 jours dans la corbeille, et le téléphone est plein. Libère leur place, puis je continue.</string>
     <string name="result_free">Libérer %1$s maintenant</string>
     <string name="result_continue">Continuer</string>
+    <string name="freed_title">%1$s libérés</string>
+    <string name="freed_text">Tes versions allégées sont bien là. Bajou se sent plus léger, lui aussi.</string>
     <string name="free_title">Supprimer les originaux ?</string>
     <string name="free_text">Les versions allégées restent. Tu ne pourras plus revenir aux originaux.</string>
     <string name="kept_in_trash">%1$s d’originaux dans la corbeille</string>

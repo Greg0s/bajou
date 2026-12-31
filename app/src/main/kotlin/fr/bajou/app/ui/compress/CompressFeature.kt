@@ -49,12 +49,19 @@ fun compress(services: Services) = Feature(
         val room by model.room.collectAsStateWithLifecycle()
         val picking by model.picking.collectAsStateWithLifecycle()
         val kept by model.keptBytes.collectAsStateWithLifecycle()
+        val freed by model.freed.collectAsStateWithLifecycle()
         val ask = rememberSystemQuestion(model::answered)
         // Several questions follow each other when there are more files than Android accepts at once.
         LaunchedEffect(model) { model.questions.collect { ask(services.requests.edit(it)) } }
         EveningTheme {
             val stage: (CompressionProgress?) -> Int = { if (it == null) 0 else if (it.running) 1 else 2 }
-            Scenes(work, key = stage) { progress -> if (progress == null) Scenes(picking to choice, key = { it.first != null }) { (files, choice) -> if (files != null && choice != null) {
+            val leave = { model.closeResult(); navigator.back() }
+            Scenes(freed, key = { it != null }) { gone -> if (gone != null) {
+                // The person has already read the result. They only go back to it to carry on.
+                val close = { if (work.let { it != null && !it.running && !it.outOfSpace }) leave() else model.closeFreed() }
+                BackHandler(onBack = close)
+                FreedScreen(gone, onDone = close)
+            } else Scenes(work, key = stage) { progress -> if (progress == null) Scenes(picking to choice, key = { it.first != null }) { (files, choice) -> if (files != null && choice != null) {
                 BackHandler(onBack = model::cancelPicking)
                 PickScreen(choice.offered, files, model::pick, model::cancelPicking, model::keepPicking)
             } else CompressScreen(
@@ -68,8 +75,8 @@ fun compress(services: Services) = Feature(
             ) }
             else if (progress.running) WorkingScreen(progress, onStop = model::stop, onBack = navigator::back)
             else room?.let { (state, wall) ->
-                ResultScreen(progress, kept, state, wall, onFree = model::free, onContinue = model::closeResult, onDone = { model.closeResult(); navigator.back() })
-            } ?: BlurredRoom { Loading() } }
+                ResultScreen(progress, kept, state, wall, onFree = model::free, onContinue = model::closeResult, onDone = leave)
+            } ?: BlurredRoom { Loading() } } }
         }
     }
     entry<EffectRoute> { route ->

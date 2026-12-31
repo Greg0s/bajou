@@ -68,7 +68,7 @@ fun compressionGain(services: Services): Flow<Long?> =
     combine(candidates(services), services.compression.store.chosen) { items, chosen -> plan(items, chosen.settings).gain }
         .flowOn(Dispatchers.Default)
 
-class CompressViewModel(services: Services, private val ids: Set<Long>?) : ViewModel() {
+class CompressViewModel(private val services: Services, private val ids: Set<Long>?) : ViewModel() {
     private val compression = services.compression
 
     val work = compression.job.state
@@ -95,6 +95,9 @@ class CompressViewModel(services: Services, private val ids: Set<Long>?) : ViewM
 
     /** Weight of the originals still in the trash. */
     val keptBytes = MutableStateFlow(0L)
+
+    /** What was just freed, until the person has seen it. */
+    val freed = MutableStateFlow<Freed?>(null)
 
     /** Groups of files to ask Android about, one after the other. */
     private val pending = Channel<List<MediaItem>>(Channel.CONFLATED)
@@ -129,10 +132,19 @@ class CompressViewModel(services: Services, private val ids: Set<Long>?) : ViewM
 
     fun free() {
         viewModelScope.launch {
-            compression.replacer.deleteKept()
+            val before = services.storage.read()
+            val items = services.library.items.first()
+            val handled = compression.store.handled.first()
+            val bytes = compression.replacer.deleteKept()
+            // Nothing to show when Android refused.
+            if (bytes > 0) freed.value = withContext(Dispatchers.Default) {
+                Freed(bytes, before, items.sumOf { it.sizeBytes }, items.filter { it.key in handled }.take(5))
+            }
             keptBytes.value = compression.replacer.keptBytes()
         }
     }
+
+    fun closeFreed() { freed.value = null }
 
     /** Asks about the plan on screen. The work starts with [answered], or at once when no original changes. */
     fun start() {

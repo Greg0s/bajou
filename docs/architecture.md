@@ -41,7 +41,7 @@ A library can hold 20,000 files, so what is computed from all of them follows tw
 | Bajou's cheeks | how much is left |
 | Frames | photos the person hung (`Wall`) |
 
-New files only add boxes and floor photos: they never take a book or a frame away (`RoomStateTest`).
+New files only add boxes and floor photos: they never take a book or a frame away (`RoomStateTest`). Every screen that shows the room passes this state unchanged, light included: a different room elsewhere looks like a mistake.
 
 `ui/Room.kt` draws the empty room, by day or in the evening, then one picture per thing, each with its own shadow. `ui/RoomArt.kt` and the `room_*` pictures are generated: do not edit them by hand. The Blender sources (`layersW.py` renders, `packW.py` writes the pictures and `RoomArt.kt`) are kept with the design files, outside the repository. The shelf holds 14 books and the floor 7 boxes; beyond that the room is full and the texts carry the exact counts.
 
@@ -53,6 +53,8 @@ The app has to feel like a tidy room: soothing first.
 
 - Durations, curves, page changes and the press of a button live in `ui/Motion.kt`. Use them instead of new values.
 - A tap gets a soft press, nothing more. Falling confetti (`Celebrate` with `big`) are kept for big successes: everything older is sorted, or 1 GB freed at once.
+- Emptying the trash has its own scene, `FreedScreen`: Bajou lets go of the prints it kept in its cheeks and the space comes back on the bar. It counts the bytes Android really freed, and a touch goes straight to its end.
+- Bajou only wears its scarf in the evening room, once everything older is sorted.
 - What comes next is already there before the current thing leaves: the old page stays under the new one, the next photo under the one being sorted.
 - Opening: Android shows Bajou on the color of the wall (`Theme.App`), then `Curtain.kt` takes over at the same place and Bajou goes to its spot in the room. It leaves as soon as the photos are known, and only speaks after 600 ms.
 - Home fits a phone screen without scrolling, system bars included (`homeFitsBetweenTheSystemBars`): keep the details on tiles to one line. Where it cannot fit, `RoomPage` moves the panel over the room.

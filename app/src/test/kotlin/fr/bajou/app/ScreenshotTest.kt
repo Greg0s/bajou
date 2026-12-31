@@ -33,6 +33,8 @@ import fr.bajou.app.ui.compress.EffectState
 import fr.bajou.app.ui.compress.PickScreen
 import fr.bajou.app.ui.compress.PresetChoice
 import fr.bajou.app.ui.compress.ProScreen
+import fr.bajou.app.ui.compress.Freed
+import fr.bajou.app.ui.compress.FreedScreen
 import fr.bajou.app.ui.compress.ResultScreen
 import fr.bajou.app.ui.compress.Samples
 import fr.bajou.app.ui.compress.WorkingScreen
@@ -268,6 +270,14 @@ class ScreenshotTest {
     @Test fun result() = check("result") {
         val end = halfway.copy(done = 1_014, running = false, current = null, skipped = mapOf(SkipReason.AlreadyLight to 31, SkipReason.WouldLose to 2))
         EveningTheme { ResultScreen(end, 11_400_000_000, after, library.take(1), {}, {}, {}) }
+    }
+    private val gone = Freed(11_400_000_000, StorageSpace(118_000_000_000, 128_000_000_000), 51_000_000_000, library.take(5))
+    @Test fun freed() = check("freed") { EveningTheme { FreedScreen(gone) {} } }
+    @Test @Config(qualifiers = "fr-w360dp-h740dp-420dpi")
+    fun freedLargeText() = check("freed-large-text", fontScale = 1.5f) { EveningTheme { FreedScreen(gone) {} } }
+    @Test fun freedHalfway() {
+        compose.mainClock.autoAdvance = false
+        check("freed-halfway", before = { compose.mainClock.advanceTimeBy(1_900) }) { EveningTheme { FreedScreen(gone) {} } }
     }
     @Test fun resultOutOfSpace() = check("result-out-of-space") {
         EveningTheme { ResultScreen(halfway.copy(running = false, current = null, outOfSpace = true), 11_400_000_000, after, library.take(1), {}, {}, {}) }

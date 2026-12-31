@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -55,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import fr.bajou.app.R
 import fr.bajou.app.ui.BlurredRoom
 import fr.bajou.app.ui.Glass
+import fr.bajou.app.ui.GlassSwitch
 import fr.bajou.app.ui.Loading
 import fr.bajou.app.ui.MainButton
 import fr.bajou.app.ui.Motion
@@ -66,6 +68,7 @@ import fr.bajou.app.ui.plural
 import fr.bajou.app.ui.rememberOpening
 import fr.bajou.app.ui.rises
 import fr.bajou.app.ui.springy
+import fr.bajou.core.compress.Originals
 import fr.bajou.core.compress.PhotoEffort
 import fr.bajou.core.compress.Preset
 import fr.bajou.core.media.MediaKind
@@ -90,7 +93,7 @@ internal fun EveningScreen(
 @Composable
 fun CompressScreen(
     state: ChoiceState?, keptBytes: Long, hasAv1: Boolean, onChoose: (Preset) -> Unit, onEffort: (PhotoEffort) -> Unit, onDelete: (Preset) -> Unit,
-    onFree: () -> Unit,    onBack: () -> Unit, onEffect: () -> Unit, onPro: () -> Unit, onStart: () -> Unit, onPick: () -> Unit, onPickAll: () -> Unit,
+    onOriginals: (Originals) -> Unit, onFree: () -> Unit, onBack: () -> Unit, onEffect: () -> Unit, onPro: () -> Unit, onStart: () -> Unit, onPick: () -> Unit, onPickAll: () -> Unit,
 ) {
     if (state == null) return BlurredRoom { Loading() }
     val gain = state.chosen.plan.gain
@@ -99,10 +102,14 @@ fun CompressScreen(
         stringResource(R.string.compress), onBack,
         bottom = {
             if (gain == 0L) Text(stringResource(R.string.compress_nothing), Modifier.fillMaxWidth().padding(16.dp), textAlign = TextAlign.Center)
-            else MainButton(stringResource(R.string.compress_action, formatSize(gain)), onClick = onStart)
+            else MainButton(
+                if (state.originals == Originals.Keep) plural(R.plurals.compress_copies, state.chosen.plan.items.size) else stringResource(R.string.compress_action, formatSize(gain)),
+                onClick = onStart,
+            )
         },
     ) {
         WhichFiles(state, onPick, onPickAll, Modifier.rises(opening))
+        KeepOriginals(state.originals, state.chosen.plan.after, onOriginals, Modifier.rises(opening))
         Column(Modifier.rises(opening).pane().padding(10.dp, 14.dp, 10.dp, 10.dp)) {
             if (state.before > 0) Row(
                 Modifier.padding(6.dp, 0.dp, 6.dp, 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
@@ -161,6 +168,23 @@ private fun Effort(chosen: PhotoEffort, onChoose: (PhotoEffort) -> Unit) = Colum
         stringResource(if (chosen == PhotoEffort.Fast) R.string.effort_fast_why else R.string.effort_thorough_why), Modifier.padding(8.dp, 8.dp, 8.dp, 0.dp),
         color = Glass.Evening.softText, style = MaterialTheme.typography.bodyMedium,
     )
+}
+
+/** Most people leave it off, so it stays small. Off, it still says what happens to the originals. On, it says what that costs. */
+@Composable
+private fun KeepOriginals(chosen: Originals, copies: Long, onChoose: (Originals) -> Unit, modifier: Modifier) = Row(
+    modifier.padding(bottom = 12.dp).fillMaxWidth().pane(corner = 24.dp)
+        .toggleable(chosen == Originals.Keep, role = Role.Switch) { onChoose(if (it) Originals.Keep else Originals.Remove) }.padding(16.dp, 10.dp, 14.dp, 10.dp),
+    Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+) {
+    Column(Modifier.weight(1f)) {
+        Text(stringResource(R.string.originals_keep), style = MaterialTheme.typography.titleMedium)
+        Text(
+            if (chosen == Originals.Remove) stringResource(R.string.originals_removed) else stringResource(R.string.originals_kept, formatSize(copies)),
+            color = Glass.Evening.softText, style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+    GlassSwitch(chosen == Originals.Keep)
 }
 
 @Composable

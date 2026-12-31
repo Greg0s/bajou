@@ -2,6 +2,7 @@ package fr.bajou.core.compress
 
 import fr.bajou.core.media.FilesInUse
 import fr.bajou.core.media.MediaItem
+import fr.bajou.core.media.MediaKey
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -14,7 +15,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Puts a compressed file in place of its original. */
+/** Puts a compressed file in place of its original, or next to it. */
 interface OriginalReplacer {
     /**
      * Keeps the original in the system trash, writes [lighter] in its place, and reads the result back.
@@ -23,6 +24,14 @@ interface OriginalReplacer {
      * @throws SkippedException when the original stays as it was.
      */
     suspend fun replace(item: MediaItem, lighter: File)
+
+    /**
+     * Adds [lighter] as a new file next to [item], with the same date, and reads it back. The original is only read.
+     * Returns what identifies the new file.
+     *
+     * @throws SkippedException when nothing was added.
+     */
+    suspend fun addCopy(item: MediaItem, lighter: File): MediaKey
 
     /** Finishes or undoes a replacement that a crash interrupted. Call it before any other work. */
     suspend fun recover()
@@ -47,6 +56,8 @@ data class CompressionProgress(
     val running: Boolean = true,
     /** The phone is full: the others wait until space is freed. */
     val outOfSpace: Boolean = false,
+    /** With [Originals.Keep], nothing is ever [gained]. */
+    val originals: Originals = Originals.Remove,
 ) {
     val progress get() = if (total == 0) 1f else ((done + currentProgress) / total).coerceIn(0f, 1f)
 }
@@ -61,6 +72,8 @@ class CompressionJob(
     private val inUse: FilesInUse = FilesInUse(),
     /** Called after each replaced file, as Android announces changes late. */
     private val onReplaced: () -> Unit = {},
+    /** Called with the original and its new copy. */
+    private val onCopied: suspend (MediaItem, MediaKey) -> Unit = { _, _ -> },
 ) {
     private val progress = MutableStateFlow<CompressionProgress?>(null)
 
@@ -69,14 +82,14 @@ class CompressionJob(
     private var job: Job? = null
 
     /** Does nothing while another run is going on. */
-    fun start(plan: CompressionPlan, settings: CompressionSettings) {
+    fun start(plan: CompressionPlan, settings: CompressionSettings, originals: Originals = Originals.Remove) {
         if (progress.value?.running == true) return
-        progress.value = CompressionProgress(plan.items.size, plan.gain)
+        progress.value = CompressionProgress(plan.items.size, if (originals == Originals.Keep) 0 else plan.gain, originals = originals)
         job = scope.launch {
             try {
                 val target = File(workFolder().apply { mkdirs() }, "current")
                 replacer.recover()
-                for (item in plan.items) if (!compress(item, settings, target)) break
+                for (item in plan.items) if (!compress(item, settings, originals, target)) break
                 target.delete()
             } finally {
                 progress.update { it?.copy(running = false, current = null, currentProgress = 0f) }
@@ -90,10 +103,10 @@ class CompressionJob(
     fun clear() { progress.update { if (it?.running == true) it else null } }
 
     /** Returns false when it is no use going on. */
-    private suspend fun compress(item: MediaItem, settings: CompressionSettings, target: File): Boolean {
+    private suspend fun compress(item: MediaItem, settings: CompressionSettings, originals: Originals, target: File): Boolean {
         progress.update { it?.copy(current = item, currentProgress = 0f) }
         val skipped = try {
-            inUse.use(item.key) { replace(item, settings, target) } ?: throw SkippedException(SkipReason.Failed, "used by another part of the app")
+            inUse.use(item.key) { finish(item, settings, originals, target) } ?: throw SkippedException(SkipReason.Failed, "used by another part of the app")
             null
         } catch (e: CancellationException) {
             target.delete()
@@ -113,13 +126,21 @@ class CompressionJob(
         return true
     }
 
-    private suspend fun replace(item: MediaItem, settings: CompressionSettings, target: File) {
+    private suspend fun finish(item: MediaItem, settings: CompressionSettings, originals: Originals, target: File) {
         val lighter = engine.compress(item, settings, target) { done -> progress.update { it?.copy(currentProgress = done) } }
         // From here on, stopping in the middle would only mean undoing the work.
         withContext(NonCancellable) {
-            replacer.replace(item, lighter.file)
+            val gained = if (originals == Originals.Keep) {
+                val copy = replacer.addCopy(item, lighter.file)
+                store.markHandled(copy)
+                onCopied(item, copy)
+                0
+            } else {
+                replacer.replace(item, lighter.file)
+                item.sizeBytes - lighter.bytes
+            }
             store.markHandled(item.key)
-            progress.update { it?.copy(gained = it.gained + item.sizeBytes - lighter.bytes, compressed = it.compressed + 1) }
+            progress.update { it?.copy(gained = it.gained + gained, compressed = it.compressed + 1) }
             onReplaced()
         }
     }

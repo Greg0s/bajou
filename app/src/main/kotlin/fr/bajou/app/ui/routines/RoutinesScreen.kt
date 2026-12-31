@@ -19,8 +19,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,7 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -39,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import fr.bajou.app.R
 import fr.bajou.app.ui.BlurredRoom
 import fr.bajou.app.ui.Glass
+import fr.bajou.app.ui.GlassSwitch
 import fr.bajou.app.ui.Loading
 import fr.bajou.app.ui.Motion
 import fr.bajou.app.ui.RoomBackground
@@ -116,14 +114,7 @@ private fun RoutineRow(modifier: Modifier, routine: Routine, on: Boolean, at: We
                 Text(stringResource(routine.label), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(routine.text), color = Glass.Evening.softText, style = MaterialTheme.typography.bodyMedium)
             }
-            // The whole row is the switch.
-            Switch(
-                on, null,
-                colors = SwitchDefaults.colors(
-                    checkedTrackColor = MaterialTheme.colorScheme.primary, checkedThumbColor = Color.White,
-                    uncheckedTrackColor = Glass.Evening.edge, uncheckedThumbColor = Color.White, uncheckedBorderColor = Color.Transparent,
-                ),
-            )
+            GlassSwitch(on)
         }
         if (at != null) AnimatedVisibility(
             on, enter = expandVertically(Motion.out(260)) + fadeIn(Motion.out(260)), exit = shrinkVertically(Motion.out(200)) + fadeOut(Motion.out(140)),

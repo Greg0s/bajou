@@ -28,6 +28,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.bajou.app.ui.AppTheme
 import fr.bajou.app.ui.Navigation
 import fr.bajou.core.compress.Metadata
+import fr.bajou.core.compress.Originals
 import fr.bajou.core.compress.PhotoEffort
 import fr.bajou.core.compress.PhotoGoal
 import fr.bajou.core.compress.SkipReason
@@ -136,6 +137,20 @@ class CompressFlowTest {
         assertEquals(listOf(2), asked)
         assertEquals(emptyList<Any>(), engine.asked)
         compose.onNodeWithText("Alléger, gagner", substring = true).assertExists()
+    }
+
+    @Test fun keepingTheOriginalsAsksNothingAndAddsCopies() {
+        start(2)
+        compose.onNodeWithText("Remplacés, puis 30 jours dans la corbeille").assertExists()
+        tap("Garder les originaux")
+        waitFor("Copies à côté", part = true)
+        tap("Créer 2 copies allégées")
+        waitFor("2 copies créées")
+        assertEquals("no original is touched", emptyList<Int>() to emptyList<Long>(), asked to replacer.replaced)
+        assertEquals(listOf(1L, 2L), replacer.copied.sorted())
+        assertEquals("remembered", Originals.Keep, store.originals.value)
+        tap("Terminer")
+        waitFor("Tout est léger")
     }
 
     @Test fun manyFilesAreAskedByGroups() {

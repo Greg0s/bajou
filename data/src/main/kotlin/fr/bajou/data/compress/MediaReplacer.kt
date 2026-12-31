@@ -15,6 +15,7 @@ import fr.bajou.core.compress.OriginalReplacer
 import fr.bajou.core.compress.SkipReason
 import fr.bajou.core.compress.SkippedException
 import fr.bajou.core.media.MediaItem
+import fr.bajou.core.media.MediaKey
 import fr.bajou.core.media.MediaKind
 import fr.bajou.data.uri
 import java.io.File
@@ -22,6 +23,7 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.security.MessageDigest
+import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -91,19 +93,48 @@ class MediaReplacer(private val context: Context) : OriginalReplacer {
         }
     }
 
-    /** Copies the original next to itself, straight into the trash, and reads the copy back. */
-    private fun keepOriginal(item: MediaItem, row: Row): Uri {
+    override suspend fun addCopy(item: MediaItem, lighter: File) = withContext(Dispatchers.IO) {
+        val row = read(item.uri()) ?: throw SkippedException(SkipReason.Unreadable, "gone")
+        if (row.bytes != item.sizeBytes) throw SkippedException(SkipReason.Failed, "changed meanwhile")
+        if (freeBytes() < lighter.length() + MARGIN) throw SkippedException(SkipReason.NotEnoughSpace, "no room for a copy")
+        val uri = insert(item, row, "${item.name.substringBeforeLast('.')}-bajou.${item.name.substringAfterLast('.')}")
+        try {
+            write(uri) { lighter.inputStream() }
+            if (!hash { resolver.openInputStream(uri) }.contentEquals(hash { lighter.inputStream() })) throw IOException("written copy differs")
+            if (resolver.update(uri, ContentValues().apply { put(MediaColumns.IS_PENDING, 0) }, null, null) != 1) throw IOException("copy refused")
+            // Android gave the file its final name just now.
+            val path = File(read(uri)?.path ?: throw IOException("copy lost"))
+            // Without a date inside the file, the gallery uses this one.
+            if (!restoreTime(path, row.modifiedMillis) && !row.dated) throw SkippedException(SkipReason.WouldLose, "date")
+            MediaScannerConnection.scanFile(context, arrayOf(path.path), null, null)
+            resolver.query(uri, arrayOf(MediaColumns.DISPLAY_NAME, MediaColumns.DATE_ADDED), null, null)!!.use {
+                it.moveToFirst()
+                MediaKey(ContentUris.parseId(uri), it.getString(0), Instant.ofEpochSecond(it.getLong(1)))
+            }
+        } catch (e: Exception) {
+            resolver.delete(uri, null, null)
+            throw e as? SkippedException ?: SkippedException(if (freeBytes() < MARGIN) SkipReason.NotEnoughSpace else SkipReason.Failed, e.toString())
+        }
+    }
+
+    /** A new empty file in the folder of [item], hidden from other apps until it is ready. */
+    private fun insert(item: MediaItem, row: Row, name: String): Uri {
         val video = item.kind == MediaKind.Video
         val collection = if (video) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
         val values = ContentValues().apply {
-            put(MediaColumns.DISPLAY_NAME, item.name)
+            put(MediaColumns.DISPLAY_NAME, name)
             put(MediaColumns.MIME_TYPE, row.type)
             put(MediaColumns.IS_PENDING, 1)
         }
         fun insert(folder: String) = resolver.insert(collection, ContentValues(values).apply { put(MediaColumns.RELATIVE_PATH, folder) })
         // Android only lets apps add pictures under a few top folders.
-        val uri = try { insert(row.folder) } catch (_: IllegalArgumentException) { insert(if (video) "Movies/$FALLBACK" else "Pictures/$FALLBACK") }
-            ?: throw SkippedException(SkipReason.Failed, "no place for the original")
+        return try { insert(row.folder) } catch (_: IllegalArgumentException) { insert(if (video) "Movies/$FALLBACK" else "Pictures/$FALLBACK") }
+            ?: throw SkippedException(SkipReason.Failed, "no place for a new file")
+    }
+
+    /** Copies the original next to itself, straight into the trash, and reads the copy back. */
+    private fun keepOriginal(item: MediaItem, row: Row): Uri {
+        val uri = insert(item, row, item.name)
         try {
             val original = MediaStore.setRequireOriginal(item.uri())
             write(uri) { resolver.openInputStream(original) }

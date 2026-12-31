@@ -50,6 +50,15 @@ enum class PhotoEffort(val weight: Double) {
     Thorough(0.87),
 }
 
+/** What becomes of a file once its lighter version is checked. */
+enum class Originals {
+    /** The lighter version takes its place, and the original spends 30 days in the system trash. */
+    Remove,
+
+    /** The lighter version is a new file next to it. This takes more space, instead of freeing some. */
+    Keep,
+}
+
 /** Null limits keep the size of the original. A limit never enlarges anything. */
 data class PhotoSettings(
     val goal: PhotoGoal = PhotoGoal.Quality(QualityLevel.Optimal),

@@ -63,6 +63,10 @@ class RoomCompressionStoreTest {
         assertEquals(Preset.Light.with(PhotoEffort.Fast), chosen)
     }
 
+    @Test fun theOriginalsGoUnlessToldOtherwise() {
+        both { assertEquals(Originals.Remove, it.originals.first()); it.setOriginals(Originals.Keep); assertEquals(Originals.Keep, it.originals.first()) }
+    }
+
     /** A database written by version 0.3 of the app. */
     @Test fun theFirstDatabaseKeepsItsPresets() = runBlocking {
         val schema = JSONObject(File("schemas/fr.bajou.data.compress.CompressionDatabase/1.json").readText()).getJSONObject("database")

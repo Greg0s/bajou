@@ -2,6 +2,7 @@ package fr.bajou.app.ui.choose
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import fr.bajou.app.ui.roomNow
 import fr.bajou.app.ui.saveForSure
 import fr.bajou.core.choose.ChoiceSession
 import fr.bajou.core.choose.Comparison
@@ -70,7 +71,7 @@ class ChooseViewModel(private val triage: Triage, wall: Wall, private val simila
     /** Verdicts of a series are saved together: an "undo" tapped right after waits for them. */
     private val writes = Mutex()
 
-    private val room = combine(triage.overview, wall.photos) { overview, photos -> overview.room to photos }
+    private val room = roomNow(triage, wall)
 
     val state = combine(found, session, pick, comparison, room) { found, session, pick, comparison, (room, photos) ->
         val series = session.current
@@ -123,7 +124,11 @@ class ChooseViewModel(private val triage: Triage, wall: Wall, private val simila
     fun confirm(pick: Pick) {
         if (!pick.touched) return
         session.value = session.value.finished(pick.series, pick.kept) ?: return
-        save { for (photo in pick.series.photos) triage.decide(photo, if (photo.key in pick.kept) Verdict.Keep else Verdict.Discard) }
+        val (kept, discarded) = pick.series.photos.partition { it.key in pick.kept }
+        save {
+            if (kept.isNotEmpty()) triage.decide(kept, Verdict.Keep)
+            if (discarded.isNotEmpty()) triage.decide(discarded, Verdict.Discard)
+        }
     }
 
     fun later(series: Series) { session.value = session.value.finished(series, null) ?: return }
@@ -132,7 +137,7 @@ class ChooseViewModel(private val triage: Triage, wall: Wall, private val simila
         val last = session.value.done.lastOrNull() ?: return
         pick.value = Pick(last.series, last.kept.orEmpty(), touched = last.kept != null)
         session.value = session.value.undone()
-        if (last.kept != null) save { for (key in last.series.keys) triage.undo(key) }
+        if (last.kept != null) save { triage.undo(last.series.keys) }
     }
 
     private fun save(action: suspend () -> Unit) = saveForSure { writes.withLock { action() } }

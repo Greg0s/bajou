@@ -91,9 +91,9 @@ The Play Store key must never be added to the repository.
 ## Credits
 
 - [mozjpeg](third_party/mozjpeg) and [kvazaar](third_party/kvazaar) encode photos, [YuNet](third_party/yunet) finds faces.
-- The map uses [Natural Earth](https://www.naturalearthdata.com) and [GeoNames](https://www.geonames.org) ([details](third_party/map/NOTICE.txt)).
-- Fonts: Bricolage Grotesque and Figtree ([licenses](third_party/fonts)).
+- The map uses [Natural Earth](https://www.naturalearthdata.com) and [GeoNames](https://www.geonames.org) ([details](third_party/licenses/map.txt)).
+- Fonts: Bricolage Grotesque and Figtree ([licenses](third_party/licenses)).
 
 ## License
 
-No license has been chosen for Bajou yet: its code can be read here, but not reused. Third-party parts keep their own licenses, in [`third_party`](third_party).
+No license has been chosen for Bajou yet: its code can be read here, but not reused. Third-party parts keep their own licenses, in [`third_party/licenses`](third_party/licenses).

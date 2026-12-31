@@ -58,10 +58,12 @@ fun overview(items: List<MediaItem>, history: TriageHistory, zone: ZoneId): Over
     )
 }
 
-/** The month that deciding [item] finishes, or null while other files of that month are unsorted. */
-fun monthCompletedBy(item: MediaItem, items: List<MediaItem>, history: TriageHistory, zone: ZoneId): YearMonth? {
-    val month = item.month(zone)
-    return month.takeIf { items.none { it.key != item.key && it.key !in history.verdicts && it.month(zone) == month } }
+/** The months that deciding all of [chosen] finishes, each with the file that finishes it. A month with another unsorted file is left out. */
+fun monthsCompletedBy(chosen: Collection<MediaItem>, items: List<MediaItem>, history: TriageHistory, zone: ZoneId): Map<YearMonth, MediaKey> {
+    val months = chosen.associate { it.month(zone) to it.key }
+    val keys = chosen.mapTo(HashSet()) { it.key }
+    val open = items.filter { it.key !in keys && it.key !in history.verdicts }.mapTo(HashSet()) { it.month(zone) }
+    return months - open
 }
 
 private val LotId.pass get() = when (this) {

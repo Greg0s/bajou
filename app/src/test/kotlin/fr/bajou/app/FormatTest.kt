@@ -1,7 +1,9 @@
 package fr.bajou.app
 
+import fr.bajou.app.ui.formatLength
 import fr.bajou.app.ui.formatOfMonth
 import fr.bajou.app.ui.formatSize
+import java.time.Duration
 import java.time.YearMonth
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -14,6 +16,9 @@ class FormatTest {
         )
         for ((bytes, text) in expected) assertEquals(text.replace(' ', '\u00A0'), formatSize(bytes))
     }
+
+    @Test fun lengthsReadLikeOnAnyPlayer() =
+        assertEquals(listOf("0:00", "0:42", "12:05", "1:02:03"), listOf(0L, 42, 725, 3_723).map { formatLength(Duration.ofSeconds(it)) })
 
     @Test fun monthsTakeTheRightArticle() {
         val months = (1..12).map { formatOfMonth(YearMonth.of(2026, it)) }

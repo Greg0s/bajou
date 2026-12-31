@@ -19,6 +19,7 @@ import fr.bajou.core.routines.RoutineStore
 import fr.bajou.core.routines.Routines
 import fr.bajou.core.routines.WriteAccess
 import fr.bajou.core.triage.DecisionStore
+import fr.bajou.core.triage.SortModeStore
 import fr.bajou.core.triage.Triage
 import fr.bajou.core.triage.Wall
 import fr.bajou.core.triage.WallStore
@@ -29,6 +30,7 @@ import fr.bajou.data.DevicePhoneStorage
 import fr.bajou.data.DevicePhotoReader
 import fr.bajou.data.DeviceWriteAccess
 import fr.bajou.data.FileRoutineStore
+import fr.bajou.data.FileSortModeStore
 import fr.bajou.data.FileWallStore
 import fr.bajou.data.MediaImages
 import fr.bajou.data.MediaMover
@@ -56,6 +58,7 @@ class Services(
     val library: MediaLibrary,
     decisions: DecisionStore,
     wallStore: WallStore,
+    val sortModes: SortModeStore,
     val storage: PhoneStorage,
     val images: MediaImages,
     val requests: MediaRequests,
@@ -99,7 +102,7 @@ class MainApplication : Application() {
         val details = DeviceDetails(this, library, scope, inUse)
         val images = DeviceMediaImages(this)
         Services(
-            library, RoomDecisionStore(this), FileWallStore(this), DevicePhoneStorage(this), images, DeviceMediaRequests(this),
+            library, RoomDecisionStore(this), FileWallStore(this), FileSortModeStore(this), DevicePhoneStorage(this), images, DeviceMediaRequests(this),
             RoomFolderStore(this), MediaMover(this), compression(library, inUse),
             routineStore, DeviceWriteAccess(this), DeviceNotices(this), scope, DetailsTools(details, details), { clock() },
             DevicePhotoReader(images, PrintStore(this)), inUse,

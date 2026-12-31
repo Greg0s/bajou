@@ -27,6 +27,9 @@ fun interface MediaImages {
     /** The same picture when it is already in memory, so that it shows at once. */
     fun ready(item: MediaItem, side: Int): Bitmap? = null
 
+    /** A photo with all the detail a screen can show, to look at closely. It is not kept in memory. */
+    suspend fun sharpest(item: MediaItem): Bitmap? = load(item, 1600)
+
     /** Parts of a photo, sharp enough to be shown large. Boxes are fractions of the longest side. */
     suspend fun closeUps(item: MediaItem, boxes: List<Box>): List<Bitmap?> {
         val photo = load(item, 1600)
@@ -83,6 +86,9 @@ class DeviceMediaImages internal constructor(private val read: (item: MediaItem,
         }
     }
 
+    /** Left out of the memory kept for the other pictures: it would push them all out. */
+    override suspend fun sharpest(item: MediaItem): Bitmap? = largeSlots.withPermit { withContext(Dispatchers.IO) { read(item, SHARPEST_SIDE, false) } }
+
     /** The photo is read once for all its boxes, which matters in a group. */
     override suspend fun closeUps(item: MediaItem, boxes: List<Box>): List<Bitmap?> {
         val keys = boxes.map { key(item, it) }
@@ -99,6 +105,8 @@ class DeviceMediaImages internal constructor(private val read: (item: MediaItem,
     private companion object {
         const val THUMBNAIL_SIDE = 512
         const val LARGE_SIDE = 3072
+        /** What every graphics chip can draw in one piece. A 12 megapixel photo is read whole. */
+        const val SHARPEST_SIDE = 4096
 
         fun decode(resolver: ContentResolver, item: MediaItem, side: Int, software: Boolean): Bitmap? = try {
             if (item.kind == MediaKind.Video || side <= THUMBNAIL_SIDE) resolver.loadThumbnail(item.uri(), Size(side, side), null)

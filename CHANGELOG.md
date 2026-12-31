@@ -7,6 +7,7 @@ What changes for the people who use Bajou, latest version first. The section of 
 - Sort a whole month at a glance: touch what you want to discard, and keep the rest in one go once you have seen it all. Sorting one by one is still there, and Bajou remembers the way you used last.
 - Look closer while sorting: zoom with two fingers or a double tap.
 - Videos play inside Bajou, without sound until you ask for it.
+- HEIC photos, the format of iPhones, can be made lighter. They keep their date, place and HDR.
 
 ## 0.3.11 - 2026-12-31
 

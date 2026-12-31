@@ -31,6 +31,7 @@ import com.github.takahirom.roborazzi.captureScreenRoboImage
 import fr.bajou.app.routines.RoutineScheduler
 import fr.bajou.app.ui.AppTheme
 import fr.bajou.app.ui.EveningTheme
+import fr.bajou.app.ui.LocalEmptyFrame
 import fr.bajou.app.ui.LocalMediaImages
 import fr.bajou.app.ui.Navigation
 import fr.bajou.app.ui.routines.RoutinesScreen
@@ -186,6 +187,11 @@ class RoutinesTest {
     )
 
     @Test fun screen() = check("routines") { RoutinesScreen(state, { _, _ -> }, {}, {}) }
+    @Test fun screenShowsTheSameRoomAsHome() = check("routines-messy") {
+        CompositionLocalProvider(LocalEmptyFrame provides true) {
+            RoutinesScreen(state.copy(room = RoomState(books = 2, boxes = 5, arrivals = 4, lit = false, Cheeks.Full), wall = listOf(photo(1))), { _, _ -> }, {}, {})
+        }
+    }
     @Test fun screenLargeText() = check("routines-large-text", 2f) { RoutinesScreen(state.copy(on = emptySet(), noSpace = true), { _, _ -> }, {}, {}) }
 
     private fun checkTimeDialog(name: String) {

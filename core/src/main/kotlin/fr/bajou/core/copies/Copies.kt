@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.transformLatest
 
@@ -34,10 +35,16 @@ interface CopyReader {
     }
 }
 
-/** Groups the person wants to keep whole, with the number of copies they had seen. */
+/** Groups to leave alone, with the number of copies they had: the person keeps them all, or a full reading showed a difference. */
 interface CopyStore {
     val accepted: Flow<Map<Fingerprint, Int>>
     suspend fun accept(groups: Map<Fingerprint, Int>)
+
+    /** Remembers nothing, for tests about something else. */
+    object None : CopyStore {
+        override val accepted = flowOf(emptyMap<Fingerprint, Int>())
+        override suspend fun accept(groups: Map<Fingerprint, Int>) = Unit
+    }
 }
 
 /** The same file in several places. [items] starts with the one worth keeping. */
@@ -103,7 +110,7 @@ class Copies(
                     if (verdicts[copy.key] == Verdict.Keep && verdicts[reference.key] == null) triage.decide(reference, Verdict.Keep)
                     triage.decide(copy, Verdict.Discard)
                     discarded++
-                }
+                } else store.accept(mapOf(group.fingerprint to group.items.size))
                 onProgress(++done)
             }
         }

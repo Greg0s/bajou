@@ -86,6 +86,8 @@ class CopiesTest {
         contents[2] = "edited"
         assertEquals(CopiesSettled(0, 1), finder.settle(listOf(CopyChoice(group, setOf(camera.key)))))
         assertEquals(emptyMap<Any, Any>(), decisions.history.value.verdicts)
+        contents[2] = "same"
+        assertEquals("not offered as a copy again", emptyList<Any>(), finder.all())
     }
 
     @Test fun copiesKeptOnPurposeComeBackOnlyWithANewOne() = runBlocking {

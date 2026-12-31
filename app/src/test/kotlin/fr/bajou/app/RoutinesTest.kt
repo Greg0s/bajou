@@ -186,6 +186,9 @@ class RoutinesTest {
     )
 
     @Test fun screen() = check("routines") { RoutinesScreen(state, { _, _ -> }, {}, {}) }
+    @Test fun screenShowsTheSameRoomAsHome() = check("routines-messy") {
+        RoutinesScreen(state.copy(room = RoomState(books = 0, boxes = 5, arrivals = 4, lit = false, Cheeks.Full), wall = emptyList()), { _, _ -> }, {}, {})
+    }
     @Test fun screenLargeText() = check("routines-large-text", 2f) { RoutinesScreen(state.copy(on = emptySet(), noSpace = true), { _, _ -> }, {}, {}) }
 
     private fun checkTimeDialog(name: String) {

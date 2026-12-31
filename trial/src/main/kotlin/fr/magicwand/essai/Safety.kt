@@ -116,13 +116,13 @@ class SafetyActivity : ComponentActivity() {
             val outcome = try { engine.compress(item, CompressionSettings.Optimal, target) {}.detail } catch (e: SkippedException) { "skipped, ${e.reason}: ${e.message}" }
             log("${item.name}: $outcome, ${SystemClock.elapsedRealtime() - start} ms in all")
             if (target.length() == 0L) continue
+            // Left for the computer before anything slow, to see what a refusal was about.
+            withContext(Dispatchers.IO) { target.copyTo(File(getExternalFilesDir(null), "safety/${item.name}"), overwrite = true) }
             for ((name, moments, byNumber) in listOf(Triple("5 by time", VideoFrames.FEW, false), Triple("5 by number", VideoFrames.FEW, true), Triple("15 by number", VideoFrames.MANY, true))) {
                 val from = SystemClock.elapsedRealtime()
                 val found = withContext(Dispatchers.IO) { check.compare(item.uri(), Uri.fromFile(target), moments, byNumber) }
                 log("  $name, ${SystemClock.elapsedRealtime() - from} ms: ${found.entries.joinToString { "%.2f=%.3f".format(it.key, it.value) }}")
             }
-            // Left for the computer, to see what a refusal was about.
-            withContext(Dispatchers.IO) { target.copyTo(File(getExternalFilesDir(null), "safety/${item.name}"), overwrite = true) }
             target.delete()
         }
     }

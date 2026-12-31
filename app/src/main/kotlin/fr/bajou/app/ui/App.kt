@@ -36,7 +36,8 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import fr.bajou.app.Services
-import fr.bajou.app.ui.memory.AboutRoute
+import fr.bajou.app.ui.about.AboutRoute
+import fr.bajou.app.ui.about.aboutScreens
 import fr.bajou.app.ui.memory.Meeting
 import fr.bajou.app.ui.memory.memoryScreens
 import fr.bajou.app.ui.routines.UnlockForNights
@@ -138,6 +139,7 @@ fun Navigation(services: Services, partialAccess: Boolean, onReady: () -> Unit =
                         },
                     )
                 }
+                aboutScreens(services, navigator)
                 memoryScreens(services, navigator)
                 for (feature in features) feature.screens(this, navigator)
             },

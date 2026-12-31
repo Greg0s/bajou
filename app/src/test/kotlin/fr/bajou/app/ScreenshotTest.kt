@@ -12,6 +12,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -62,7 +63,11 @@ import fr.bajou.app.ui.compress.ProScreen
 import fr.bajou.app.ui.compress.ResultScreen
 import fr.bajou.app.ui.compress.Samples
 import fr.bajou.app.ui.compress.WorkingScreen
-import fr.bajou.app.ui.memory.AboutScreen
+import fr.bajou.app.ui.about.AboutScreen
+import fr.bajou.app.ui.about.LicenseScreen
+import fr.bajou.app.ui.about.LicensesScreen
+import fr.bajou.app.ui.about.PrivacyScreen
+import fr.bajou.app.ui.about.Work
 import fr.bajou.app.ui.memory.MeetingScreen
 import fr.bajou.app.ui.memory.MemoryScreen
 import fr.bajou.app.ui.memory.MemoryState
@@ -316,7 +321,12 @@ class ScreenshotTest {
     private val messy = room(someDiscarded)
     @Composable private fun MemoryPage(state: MemoryState = MemoryState(), room: RoomState = messy, savedAt: Instant? = Instant.parse("2026-08-20T12:00:00Z")) =
         MemoryScreen(room, library.take(2), state, savedAt, {}, {}, {})
-    @Test fun about() = check("about") { AboutScreen("1.0", messy, library.take(2), {}, {}) }
+    @Composable private fun About(noMailApp: Boolean = false) = AboutScreen("1.0", messy, library.take(2), noMailApp, {}, {}, {}, {}, {})
+    @Test fun about() = check("about") { About() }
+    @Test fun aboutLargeText() = check("about-large-text", fontScale = 2f) { About(noMailApp = true) }
+    @Test fun privacy() = check("privacy") { EveningTheme { PrivacyScreen {} } }
+    @Test fun licenses() = check("licenses") { EveningTheme { LicensesScreen({}, {}) } }
+    @Test fun license() = check("license") { EveningTheme { LicenseScreen(Work.MozJpeg, Work.MozJpeg.license(LocalContext.current), {}) } }
     @Test fun memory() = check("memory") { MemoryPage() }
     @Test fun memoryEveningProblem() = check("memory-evening-problem") { MemoryPage(MemoryState(problem = R.string.memory_too_recent), after) }
     @Test fun memoryLargeText() = check("memory-large-text", fontScale = 2f) { MemoryPage() }

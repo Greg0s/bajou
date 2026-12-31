@@ -8,7 +8,7 @@ import kotlin.math.min
 import kotlin.math.sqrt
 
 /**
- * The YuNet face detector (Shiqi Yu, BSD license, see `third_party/yunet`), computed here in plain Kotlin.
+ * The YuNet face detector (Shiqi Yu, BSD license, see `third_party/licenses`), computed here in plain Kotlin.
  *
  * It is small enough not to need an inference library. Those weigh several megabytes, and the usual ones ask for
  * internet access to send usage data, which this app refuses.

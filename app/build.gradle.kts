@@ -13,8 +13,8 @@ android {
         applicationId = "fr.bajou.app"
         minSdk = 31
         targetSdk = 36
-        versionCode = 16
-        versionName = "0.3.12"
+        versionCode = 17
+        versionName = "0.3.13"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // mozjpeg is built for these. No phone with Android 12 needs another one.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
@@ -41,6 +41,8 @@ android {
     // The test APK is downloaded by hand on a phone: compressed code halves it. The Play Store does its own packaging.
     packaging { dex { useLegacyPackaging = true } }
     buildFeatures { compose = true }
+    // The page "Licences" shows these files as they are.
+    sourceSets.getByName("main") { assets.directories += "../third_party/licenses" }
     testOptions {
         // A second process pays for its start; more of them do not on the 4 cores of GitHub's machines.
         unitTests.all { it.maxParallelForks = 2 }

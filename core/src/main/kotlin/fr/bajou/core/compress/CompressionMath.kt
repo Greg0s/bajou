@@ -92,7 +92,7 @@ fun estimate(item: MediaItem, settings: CompressionSettings): Estimate {
     return if (worthIt(item.sizeBytes, guess.bytes)) guess else Estimate(item.sizeBytes, ExpectedLoss.None)
 }
 
-/** What is left of a PNG. Large ones, with photos in them, gain more than plain text. Measured on 44 screenshots. */
+/** What is left of a PNG. Large ones, with photos in them, gain more than plain text. Measured on 41 screenshots. */
 private fun pngWeight(level: QualityLevel) = when (level) {
     QualityLevel.Low -> 0.45
     QualityLevel.Light -> 0.55

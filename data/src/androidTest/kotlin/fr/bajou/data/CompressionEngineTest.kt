@@ -10,6 +10,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import fr.bajou.core.JpegContainer
 import fr.bajou.core.compress.*
+import fr.bajou.core.details.ArraySource
+import fr.bajou.core.details.DetailsFile
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKind
 import fr.bajou.data.compress.DeviceCompressionEngine
@@ -127,6 +129,16 @@ class CompressionEngineTest {
         video(VideoSettings(codec = VideoCodec.Hevc))
         assertNotNull(read(MediaMetadataRetriever.METADATA_KEY_LOCATION))
         assertEquals("yes", read(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO))
+    }
+
+    @Test fun anIPhoneVideoKeepsWhatItSaysOfItself() {
+        compress(addMedia("iphone.mov", MediaKind.Video), CompressionSettings(video = VideoSettings(codec = VideoCodec.Hevc)))
+        val labels = DetailsFile.contents(ArraySource(target.readBytes())).labels.associate { it.name to String(it.value) }
+        assertEquals("+43.4806-001.5569+012.000/", labels["com.apple.quicktime.location.ISO6709"])
+        assertEquals("2026-08-12T12:00:00+0200", labels["com.apple.quicktime.creationdate"])
+        assertEquals("iPhone 15", labels["com.apple.quicktime.model"])
+        assertNotNull("Android finds the place too", read(MediaMetadataRetriever.METADATA_KEY_LOCATION))
+        assertTrue(read(MediaMetadataRetriever.METADATA_KEY_DATE)!!.startsWith("20260812"))
     }
 
     @Test fun videoSmallerSlowerAndSilent() {

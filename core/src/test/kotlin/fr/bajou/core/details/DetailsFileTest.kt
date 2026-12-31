@@ -50,6 +50,16 @@ class DetailsFileTest {
         for (name in listOf("bare.jpg", "photo.png")) assertEquals(name, Details(null, null), read(name, file(name)))
     }
 
+    @Test fun `lists what a video says of itself`() {
+        val contents = DetailsFile.contents(ArraySource(file("iphone.mov")))
+        assertEquals(1 to 0, contents.pictureTracks to contents.soundTracks)
+        val labels = contents.labels.filter { it.type == VideoLabel.TEXT }.associate { it.name to String(it.value) }
+        assertEquals("Apple", labels["com.apple.quicktime.make"])
+        assertEquals("2026-08-12T12:00:00+0200", labels["com.apple.quicktime.creationdate"])
+        assertEquals("+43.4806-001.5569+012.000/", labels["com.apple.quicktime.location.ISO6709"])
+        assertEquals(0, DetailsFile.contents(ArraySource(file("end.mp4"))).labels.size)
+    }
+
     @Test fun `writes a date and a place in every format, as often as needed`() {
         for (name in all) {
             var bytes = edited(name, both)

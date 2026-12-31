@@ -23,6 +23,28 @@ internal object Mp4Details {
         return Details(date?.let { DateTaken(it.atOffset(ZoneOffset.UTC).toLocalDateTime(), it) }, place(moov))
     }
 
+    fun contents(source: ByteSource): VideoContents {
+        val moov = moov(source, topLevel(source))
+        val top = children(moov, HEADER)
+        val kinds = top.filter { it.type == "trak" }.map { track ->
+            fun inside(box: Box, type: String) = children(moov, box.start.toInt() + HEADER, box.end).firstOrNull { it.type == type }
+            inside(track, "mdia")?.let { inside(it, "hdlr") }?.takeIf { it.size >= 20 }?.let { type(moov, it.start.toInt() + 16) }
+        }
+        val labels = ArrayList<VideoLabel>()
+        for (box in top + top.filter { it.type == "udta" }.flatMap { children(moov, it.start.toInt() + HEADER, it.end) }) if (box.type == "meta") {
+            val meta = moov.copyOfRange(box.start.toInt(), box.end)
+            val names = appleNames(meta) ?: continue
+            val list = children(meta, listStart(meta)).firstOrNull { it.type == "ilst" } ?: continue
+            for (item in children(meta, list.start.toInt() + HEADER, list.end)) {
+                val name = names.getOrNull(get32(meta, item.start.toInt() + 4).toInt() - 1) ?: continue
+                val data = children(meta, item.start.toInt() + HEADER, item.end).firstOrNull { it.type == "data" && it.size >= 16 } ?: continue
+                val at = data.start.toInt()
+                labels += VideoLabel(name, get32(meta, at + 8).toInt(), meta.copyOfRange(at + 16, data.end))
+            }
+        }
+        return VideoContents(labels, kinds.count { it == "vide" }, kinds.count { it == "soun" })
+    }
+
     fun edit(source: ByteSource, change: DetailsChange): FileEdit {
         val boxes = topLevel(source)
         val at = boxes.indexOfFirst { it.type == "moov" }

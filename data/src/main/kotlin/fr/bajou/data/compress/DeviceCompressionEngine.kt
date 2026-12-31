@@ -11,6 +11,7 @@ import fr.bajou.core.compress.PhotoSettings
 import fr.bajou.core.compress.PngPhoto
 import fr.bajou.core.compress.SkipReason
 import fr.bajou.core.compress.SkippedException
+import fr.bajou.core.details.SkippedFileException
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKind
 import fr.bajou.data.uri
@@ -86,6 +87,8 @@ class DeviceCompressionEngine(private val context: Context) : CompressionEngine,
     } catch (e: SkippedException) {
         throw e
     } catch (e: UnsupportedJpegException) {
+        throw SkippedException(SkipReason.UnsupportedFormat, e.message.orEmpty())
+    } catch (e: SkippedFileException) {
         throw SkippedException(SkipReason.UnsupportedFormat, e.message.orEmpty())
     } catch (e: UnsupportedOperationException) {
         throw SkippedException(SkipReason.NoPlaceAccess, e.toString())

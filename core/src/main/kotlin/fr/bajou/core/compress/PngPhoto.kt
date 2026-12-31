@@ -6,6 +6,7 @@ import fr.bajou.core.details.DetailsChange
 import fr.bajou.core.details.ExifBlock
 import fr.bajou.core.details.blankXmp
 import java.io.ByteArrayOutputStream
+import java.util.stream.Collectors
 import java.util.zip.CRC32
 import java.util.zip.DataFormatException
 import java.util.zip.Deflater
@@ -43,7 +44,11 @@ class PngPhoto private constructor(private val header: Header, private val chunk
     fun lighten(tolerance: Int, thorough: Boolean, metadata: Metadata = Metadata.Keep): ByteArray {
         val opaque = withoutUselessAlpha()
         val ways = if (thorough) Way.entries else listOf(Way.Plain, Way.Smallest)
-        val body = ways.map { deflate(opaque.filtered(opaque.allowed(tolerance), it), if (thorough) 9 else 6) }.minBy { it.size }
+        val allowed = opaque.allowed(tolerance)
+        fun written(way: Way) = deflate(opaque.filtered(allowed, way), if (thorough) 9 else 6)
+        // Each way holds one more copy of the picture: all at once only for the size of a screen.
+        val tries = if (opaque.pixels.size <= SCREEN_BYTES) ways.parallelStream().map(::written).collect(Collectors.toList()) else ways.map(::written)
+        val body = tries.minBy { it.size }
         val out = ByteArrayOutputStream(body.size + 1000)
         out.write(SIGNATURE)
         write(out, Chunk("IHDR", opaque.header.bytes()))
@@ -186,6 +191,9 @@ class PngPhoto private constructor(private val header: Header, private val chunk
 
         /** What the picture needs to look right, HDR included. */
         private val PICTURE = setOf("PLTE", "IDAT", "tRNS", "cHRM", "gAMA", "iCCP", "sBIT", "sRGB", "cICP", "mDCV", "cLLI", "bKGD", "pHYs", "gmAP", "gdAT")
+
+        /** The largest phone screens. */
+        private const val SCREEN_BYTES = 16_000_000
 
         /** Larger pictures do not fit in the memory of an app. */
         private const val MAX_BYTES = 200_000_000L

@@ -27,7 +27,7 @@ interface CompressionStore {
     val effort: Flow<PhotoEffort>
     suspend fun setEffort(effort: PhotoEffort)
 
-    /** Only for what the person starts: routines are there to free space, and always replace the originals. */
+    /** Applies to everything. While the originals are kept, nights stay paused: they are there to free space. */
     val originals: Flow<Originals>
     suspend fun setOriginals(originals: Originals)
 

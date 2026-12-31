@@ -22,6 +22,8 @@
         <item quantity="other">Dernière nuit : %1$s fichiers allégés, %2$s gagnés.</item>
     </plurals>
     <string name="routines_no_space">Les nuits sont en pause : il reste peu de place. Libère les originaux gardés, dans Alléger.</string>
+    <string name="routines_keeping">Les nuits sont en pause : tu as choisi de garder les originaux, donc alléger prendrait de la place au lieu d’en libérer.</string>
+    <string name="routines_never_replaced">Rien n’est jamais jeté automatiquement. Tes originaux restent où ils sont, avec une copie légère à côté.</string>
     <string name="routines_never_discard">Rien n’est jamais jeté automatiquement. Les originaux allégés restent 30 jours dans la corbeille.</string>
 
     <string name="ask_media_title">Laisser Bajou travailler seul ?</string>
@@ -39,6 +41,10 @@
     <plurals name="notice_fresh">
         <item quantity="one">%1$s fichier, %2$s à gagner. Touche pour alléger.</item>
         <item quantity="other">%1$s fichiers, %2$s à gagner. Touche pour alléger.</item>
+    </plurals>
+    <plurals name="notice_fresh_copies">
+        <item quantity="one">%1$s fichier. Touche pour ajouter une copie légère, l’original reste.</item>
+        <item quantity="other">%1$s fichiers. Touche pour ajouter des copies légères, les originaux restent.</item>
     </plurals>
     <string name="notice_night_title">Les nuits sont en pause</string>
     <plurals name="notice_night_access">

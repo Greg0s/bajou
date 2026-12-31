@@ -64,6 +64,7 @@ data class RoutinesState(
     val on: Set<Routine>,
     val lastNight: NightReport?, val noSpace: Boolean,
     val weeklyAt: WeeklyTime = WeeklyTime(),
+    val keepsOriginals: Boolean = false,
 )
 
 @Composable
@@ -85,14 +86,15 @@ private fun Routines(state: RoutinesState, onTurn: (Routine, Boolean) -> Unit, o
                 ) {
                     for (routine in Routine.entries) RoutineRow(Modifier.rises(opening, 1 + routine.ordinal), routine, routine in state.on, state.weeklyAt.takeIf { routine == Routine.Weekly }, { choosing = true }) { onTurn(routine, it) }
                     Column(Modifier.padding(8.dp, 4.dp), Arrangement.spacedBy(8.dp)) {
-                        if (state.noSpace) Text(stringResource(R.string.routines_no_space), style = MaterialTheme.typography.titleSmall)
+                        if (state.keepsOriginals && Routine.Night in state.on) Text(stringResource(R.string.routines_keeping), style = MaterialTheme.typography.titleSmall)
+                        else if (state.noSpace) Text(stringResource(R.string.routines_no_space), style = MaterialTheme.typography.titleSmall)
                         else state.lastNight?.let {
                             Text(
                                 pluralStringResource(R.plurals.routines_last_night, it.compressed, formatCount(it.compressed), formatSize(it.gained)),
                                 style = MaterialTheme.typography.titleSmall,
                             )
                         }
-                        Text(stringResource(R.string.routines_never_discard), color = glass.softText, style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(if (state.keepsOriginals) R.string.routines_never_replaced else R.string.routines_never_discard), color = glass.softText, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             },

@@ -132,15 +132,17 @@ fun EntryProviderScope<NavKey>.memoryScreens(services: Services, navigator: Navi
 fun Meeting(services: Services, onReady: () -> Unit = {}, app: @Composable () -> Unit) {
     val notes by services.memory.notes.collectAsStateWithLifecycle()
     val first by produceState(if (notes.met) false else null) { value = services.memory.firstMeeting() }
-    if (first == false) return app()
     val model = viewModel { MemoryViewModel(services) }
     val state by model.state.collectAsStateWithLifecycle()
     if (first == null) return
-    LaunchedEffect(Unit) { onReady() }
     val pickers = rememberPickers(model)
+    // The app is shown from this single place, met or not: Android gives back the screen left open only to the same place.
     // The backup is known as soon as it is read, but the person still has to see what came back.
-    val stage = if (state.remembered != null) 1 else if (notes.met && !state.busy) 2 else 0
-    if (stage < 2) SystemBarIcons(light = isSystemInDarkTheme() || stage == 1)
+    val stage = if (state.remembered != null) 1 else if (first == false || notes.met && !state.busy) 2 else 0
+    if (stage < 2) {
+        LaunchedEffect(Unit) { onReady() }
+        SystemBarIcons(light = isSystemInDarkTheme() || stage == 1)
+    }
     Scenes(stage to state, key = { it.first }) { (stage, state) ->
         when (stage) {
             0 -> MeetingScreen(state, onStart = services.memory::meet, onRestore = pickers.open)

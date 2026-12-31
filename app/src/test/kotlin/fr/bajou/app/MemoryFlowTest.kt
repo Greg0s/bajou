@@ -10,6 +10,7 @@ import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -117,6 +118,18 @@ class MemoryFlowTest {
         tap("Reprendre ma mémoire")
         tap("Commencer")
         waitFor("3 éléments")
+    }
+
+    @Test fun theScreenLeftOpenComesBackAfterAFirstMeeting() {
+        val services = services(FakeDecisionStore())
+        val phone = StateRestorationTester(compose)
+        phone.setContent { AppTheme { Meeting(services) { Navigation(services, false) {} } } }
+        tap("Commencer")
+        waitFor("3 éléments")
+        compose.onNodeWithContentDescription("À propos").performClick()
+        waitFor("Mémoire de Bajou")
+        phone.emulateSavedInstanceStateRestore()
+        waitFor("Mémoire de Bajou")
     }
 
     @Test fun someoneWhoAlreadyUsesBajouIsNotAsked() {

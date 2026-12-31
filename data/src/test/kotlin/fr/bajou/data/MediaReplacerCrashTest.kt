@@ -34,7 +34,7 @@ class MediaReplacerCrashTest {
 
     /** The photo library of a phone, reduced to what a replacement asks. */
     class Library : ContentProvider() {
-        class Entry(val file: File, var trashed: Boolean = false, var pending: Boolean = false, var locked: Boolean = false)
+        class Entry(val file: File, var trashed: Boolean = false, var pending: Boolean = false, var locked: Boolean = false, var undated: Boolean = false)
 
         val entries = sortedMapOf<Long, Entry>()
 
@@ -60,7 +60,8 @@ class MediaReplacerCrashTest {
                     addRow(columns.map {
                         when (it) {
                             MediaColumns._ID -> key
-                            MediaColumns.DATA -> entry.file.path
+                            MediaColumns.DATA -> if (entry.locked) "/refused" else entry.file.path
+                            MediaColumns.DATE_TAKEN -> if (entry.undated) 0L else 1_700_000_000_000L
                             MediaColumns.SIZE -> entry.file.length()
                             MediaColumns.RELATIVE_PATH -> "DCIM/Camera/"
                             MediaColumns.MIME_TYPE -> "image/jpeg"
@@ -151,6 +152,18 @@ class MediaReplacerCrashTest {
         assertTrue("$it, then allowed", isWhole(content()))
         assertFalse("$it, then allowed", note.exists())
         assertTrue("$it: no second copy in the gallery", library.entries.values.count { entry -> !entry.trashed && !entry.pending } == 1)
+    }
+
+    /** Seen on a Pixel 9: the agreement goes with the app, and the date of the file could no longer be given back. */
+    @Test fun aPhotoWithoutADateInsideNeverLosesTheOneOfItsFile() = atEveryMoment {
+        library.entries.getValue(1).run { locked = true; undated = true; file.setLastModified(1_800_000_000_000) }
+        val untouched = content().contentEquals(original)
+        runBlocking { replacer.recover() }
+        assertTrue("$it: said", untouched || note.exists())
+        library.entries.getValue(1).locked = false
+        runBlocking { replacer.recover() }
+        assertTrue(it, isWhole(content()))
+        if (!untouched) assertEquals(it, 1_700_000_000L, library.entries.getValue(1).file.lastModified() / 1000)
     }
 
     @Test fun aRepairCutShortIsDoneAgain() = atEveryMoment { moment ->

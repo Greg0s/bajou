@@ -112,7 +112,7 @@ class CompressFlowTest {
         waitFor("Tout est léger")
     }
 
-    /** Android forgets the agreements of the person when the phone restarts. */
+    /** Android forgets the agreements of the person when the app is stopped by force or the phone restarts. */
     @Test fun aFileCutShortIsRepairedOnceThePersonAgrees() {
         replacer.broken = photo(1)
         replacer.allowed = false

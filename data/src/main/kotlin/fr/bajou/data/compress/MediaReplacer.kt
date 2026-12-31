@@ -69,6 +69,8 @@ class MediaReplacer(private val context: Context) : OriginalReplacer {
         try {
             note.writeSynced("${item.uri()}\n$kept\n${row.modifiedMillis}\n${wanted.toHexString()}")
             write(item.uri()) { lighter.inputStream() }
+            // At once: Android no longer allows it if the app stops during the check.
+            restoreTime(path, row.modifiedMillis)
             if (!hash { resolver.openInputStream(item.uri()) }.contentEquals(wanted)) throw IOException("written file differs")
         } catch (e: Exception) {
             putBack(item.uri(), kept, row.modifiedMillis)
@@ -88,10 +90,9 @@ class MediaReplacer(private val context: Context) : OriginalReplacer {
         if (lines.size < 3 || lines.size == 4 && lines[3].length != HASH_LETTERS) { note.delete(); return }
         val uri = Uri.parse(lines[0])
         val finished = lines.size == 4 && lines[3] == hashOrNull(uri)?.toHexString()
-        if (!finished) return putBack(uri, Uri.parse(lines[1]), lines[2].toLong())
-        // Everything was written: only the end was missing.
-        read(uri)?.let { restoreTime(File(it.path), lines[2].toLong()) }
-        note.delete()
+        // Everything was written: only the end was missing. Without a date inside the file, the one of the file must follow.
+        if (finished && read(uri)?.let { restoreTime(File(it.path), lines[2].toLong()) || it.dated } == true) note.delete()
+        else putBack(uri, Uri.parse(lines[1]), lines[2].toLong())
     }
 
     override suspend fun unrepaired(): MediaItem? = alone {

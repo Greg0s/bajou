@@ -207,7 +207,7 @@
     <string name="kept_free">Libérer</string>
 
     <string name="cut_title">Un fichier à réparer</string>
-    <string name="cut_text">Le téléphone s’est arrêté pendant que Bajou allégeait %1$s, qui est peut-être abîmé. L’original est à l’abri dans ta galerie : Bajou peut le remettre à sa place.</string>
+    <string name="cut_text">Bajou a été arrêté pendant qu’il allégeait %1$s, qui est peut-être abîmé. L’original est à l’abri dans ta galerie : Bajou peut le remettre à sa place.</string>
     <string name="cut_repair">Réparer</string>
     <string name="cut_later">Plus tard</string>
 </resources>

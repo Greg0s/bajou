@@ -19,7 +19,7 @@ import fr.bajou.core.media.MediaItem
 import kotlinx.coroutines.launch
 
 /**
- * After the phone restarted, Android no longer lets the app repair a file whose replacement was cut short.
+ * Once the app was stopped by force or the phone restarted, Android no longer lets it repair a file whose replacement was cut short.
  * Tells the person and asks them, each time they come back to the app until it is done.
  */
 @Composable

@@ -37,7 +37,7 @@ interface OriginalReplacer {
     suspend fun recover()
 
     /**
-     * The file that [recover] could not repair, because Android wants to hear the person first, as after the phone restarted.
+     * The file that [recover] could not repair, because Android wants to hear the person first, as after the app was stopped by force or the phone restarted.
      * Its original is back in the gallery, next to it. Null when everything is in order.
      */
     suspend fun unrepaired(): MediaItem?

@@ -100,16 +100,25 @@ private fun pngWeight(level: QualityLevel) = when (level) {
     QualityLevel.Max -> 0.85
 }
 
-/** Limits on the picture size are for photos: smaller screenshots would be hard to read. */
-private fun estimatePng(item: MediaItem, settings: PhotoSettings): Estimate {
+/** What is left of a HEIC photo, already lighter than a JPEG. At Optimal, 7 photos of 5 cameras kept 0.59 to 0.80 of theirs. */
+private fun heicWeight(level: QualityLevel) = when (level) {
+    QualityLevel.Low -> 0.4
+    QualityLevel.Light -> 0.5
+    QualityLevel.Optimal -> 0.7
+    QualityLevel.Max -> 1.0
+}
+
+/** For formats that keep their size in pixels: smaller screenshots would be hard to read, and HEIC photos are cut in fixed tiles. */
+private fun estimateSameSize(item: MediaItem, settings: PhotoSettings, weight: (QualityLevel) -> Double): Estimate {
     val goal = settings.goal
-    if (goal is PhotoGoal.Weight) return Estimate(min(goal.bytes, item.sizeBytes), lossAt(goal.bytes / (item.sizeBytes * pngWeight(QualityLevel.Optimal))))
+    if (goal is PhotoGoal.Weight) return Estimate(min(goal.bytes, item.sizeBytes), lossAt(goal.bytes / (item.sizeBytes * weight(QualityLevel.Optimal))))
     val level = (goal as? PhotoGoal.Quality)?.level ?: QualityLevel.Optimal
-    return Estimate((item.sizeBytes * pngWeight(level)).toLong(), lossAt(levelWeight(level)))
+    return Estimate((item.sizeBytes * weight(level)).toLong(), lossAt(levelWeight(level)))
 }
 
 private fun estimatePhoto(item: MediaItem, settings: PhotoSettings): Estimate {
-    if (item.extension == "png") return estimatePng(item, settings)
+    if (item.extension == "png") return estimateSameSize(item, settings, ::pngWeight)
+    if (item.extension == "heic") return estimateSameSize(item, settings, ::heicWeight)
     val (width, height) = limitPhoto(item.width, item.height, settings.maxMegapixels) ?: (item.width to item.height)
     val optimal = width.toDouble() * height * BYTES_PER_PIXEL * settings.effort.weight
     val motion = if (settings.keepMotion && settings.metadata != Metadata.None) item.motionBytes else 0

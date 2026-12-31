@@ -7,6 +7,7 @@ import android.provider.MediaStore
 import fr.bajou.core.UnsupportedJpegException
 import fr.bajou.core.compress.CompressionEngine
 import fr.bajou.core.compress.CompressionSettings
+import fr.bajou.core.compress.HeicPhoto
 import fr.bajou.core.compress.PhotoSettings
 import fr.bajou.core.compress.PngPhoto
 import fr.bajou.core.compress.SkipReason
@@ -34,6 +35,7 @@ fun interface CompressionPreview {
 class DeviceCompressionEngine(private val context: Context) : CompressionEngine, CompressionPreview {
     private val photos = PhotoCompressor()
     private val pngs = PngCompressor()
+    private val heics = HeicCompressor()
     private val videos = VideoCompressor(context)
 
     override suspend fun compress(item: MediaItem, settings: CompressionSettings, target: File, progress: (Float) -> Unit) = explained(target) {
@@ -58,8 +60,11 @@ class DeviceCompressionEngine(private val context: Context) : CompressionEngine,
     }
 
     /** The content decides: some apps save JPEG pictures under a PNG name. */
-    private fun compress(original: ByteArray, settings: PhotoSettings, target: File) =
-        if (PngPhoto.isPng(original)) pngs.compress(original, settings, target) else photos.compress(original, settings, target)
+    private fun compress(original: ByteArray, settings: PhotoSettings, target: File) = when {
+        PngPhoto.isPng(original) -> pngs.compress(original, settings, target)
+        HeicPhoto.isHeic(original) -> heics.compress(original, settings, target)
+        else -> photos.compress(original, settings, target)
+    }
 
     /** The same photo before and after, both upright. */
     private fun preview(original: ByteArray, settings: PhotoSettings, target: File): Preview {

@@ -86,9 +86,9 @@ class CompressionJobTest {
 
     @Test fun `the plan keeps what is worth it, best gain first`() {
         val small = photo(5, bytes = 300_000)
-        val heic = photo(6).copy(name = "IMG_6.HEIC")
+        val raw = photo(6).copy(name = "IMG_6.DNG")
         val film = video(7).copy(duration = Duration.ofSeconds(20), width = 1920, height = 1080)
-        val plan = plan(compressible(files + small + heic + film, setOf(files[0].key), emptyMap()), CompressionSettings.Optimal)
+        val plan = plan(compressible(files + small + raw + film, setOf(files[0].key), emptyMap()), CompressionSettings.Optimal)
         assertEquals(listOf(7L, 2L, 3L, 4L), plan.items.map { it.id })
         assertEquals(212_000_000L, plan.before)
         assertTrue(plan.gain in 180_000_000..plan.before)

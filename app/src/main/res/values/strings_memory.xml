@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="about">À propos</string>
-    <string name="about_version">Bajou %1$s</string>
     <string name="memory_title">Mémoire de Bajou</string>
     <string name="memory_row">La garder, ou la reprendre</string>
     <string name="memory_why">Pour ne rien refaire</string>

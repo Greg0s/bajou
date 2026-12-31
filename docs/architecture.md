@@ -32,6 +32,8 @@ A library can hold 20,000 files, so what is computed from all of them follows tw
 - Never on the main thread. A flow collected by a screen runs there unless it ends with `flowOn(Dispatchers.Default)`.
 - Once for everyone. `Triage.overview` and `Filing.folders` are shared between the screens. The shared state can be a moment late: code that decides from it reads the store again.
 
+Saving a decision makes all of this run again: save many decisions with one `Triage.decide(items, verdict)`, never in a loop.
+
 ## The room
 
 `RoomState` (`core`) says what the room shows, from the same files as everything else:
@@ -183,9 +185,10 @@ With `MANAGE_MEDIA` on, Android also stops confirming the other requests of the 
 - **Room 3** with the system's SQLite. Schemas are committed in `data/schemas`; any change needs a migration and its test.
 - **No dependency injection library**: `Services` is one small class. Reconsider Hilt when many scopes appear.
 - **No image library**: thumbnails come from Android, and `MediaImages` is easy to replace.
-- **Faces without a library**: ML Kit sends usage data to Google and ONNX Runtime asks for internet access, both against the privacy rule. The network is small enough for plain Kotlin, tested against the original's answers. `third_party/yunet` holds its license and the conversion script.
-- **mozjpeg already built**: its compiled files are in `data/src/main/jniLibs`, so that nobody needs the NDK. `third_party/mozjpeg` holds its license, its only C file and the script that rebuilds everything from the published sources. It was preferred to jpegli, measured on the same photos with less gain. AVIF gained no more than mozjpeg, and opens in fewer places.
+- **Faces without a library**: ML Kit sends usage data to Google and ONNX Runtime asks for internet access, both against the privacy rule. The network is small enough for plain Kotlin, tested against the original's answers. `third_party/yunet` holds the conversion script.
+- **mozjpeg already built**: its compiled files are in `data/src/main/jniLibs`, so that nobody needs the NDK. `third_party/mozjpeg` holds its only C file and the script that rebuilds everything from the published sources. It was preferred to jpegli, measured on the same photos with less gain. AVIF gained no more than mozjpeg, and opens in fewer places.
 - **kvazaar rather than the phone's H.265 encoder**: phones differ, and the one that Android ships everywhere (libhevc) damaged fine details in our tests, whatever the quality asked. kvazaar is as light as x265 on the same photos, and its license allows it here. H.265 is covered by patents: check what they ask for before the Play Store.
 - **No WorkManager**: routines use Android's `JobScheduler` and `AlarmManager` directly. WorkManager adds the network state permission, which the privacy rule refuses.
 - **Haze** blurs the room behind the glass panes.
-- **Look**: colors, glass and type live in `ui/Theme.kt`, the room in `ui/Room.kt`, texts and the name in `strings.xml`, pictures in `drawable-nodpi`. Font licenses are in `third_party/fonts`.
+- **Look**: colors, glass and type live in `ui/Theme.kt`, the room in `ui/Room.kt`, texts and the name in `strings.xml`, pictures in `drawable-nodpi`.
+- **Licenses shown in the app**: `third_party/licenses` is bundled as it is, and the page "Licences" (`ui/about`) opens each text, as most of them ask. Something new from others needs its file there and its line in `Work`: `AboutFlowTest` fails when one is missing.

@@ -51,6 +51,13 @@ import dev.chrisbanes.haze.rememberHazeState
 import fr.bajou.app.R
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.triage.RoomState
+import fr.bajou.core.triage.Triage
+import fr.bajou.core.triage.Wall
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+
+/** The room as it is now, with the photos of its wall, for the screens that only show it behind something else. */
+fun roomNow(triage: Triage, wall: Wall): Flow<Pair<RoomState, List<MediaItem>>> = combine(triage.overview, wall.photos) { overview, photos -> overview.room to photos }
 
 /** How many rooms are on screen. The icons of the system bars follow it, so no screen has to declare its own. */
 val LocalRoomsOnScreen = staticCompositionLocalOf { mutableIntStateOf(0) }

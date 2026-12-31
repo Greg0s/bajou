@@ -11,8 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -28,19 +26,18 @@ import fr.bajou.app.ui.Loading
 import fr.bajou.app.ui.Navigator
 import fr.bajou.app.ui.Scenes
 import fr.bajou.app.ui.SystemBarIcons
+import fr.bajou.app.ui.roomNow
 import fr.bajou.core.backup.BackupFile
 import fr.bajou.core.backup.Remembered
 import java.io.IOException
 import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
-@Serializable data object AboutRoute : NavKey
 @Serializable data object MemoryRoute : NavKey
 
 /** [problem] is a sentence, [remembered] what a file has just given back. */
@@ -50,8 +47,7 @@ class MemoryViewModel(private val services: Services) : ViewModel() {
     val state = MutableStateFlow(MemoryState())
 
     /** The room behind the page. Null while the library is being read. */
-    val room = combine(services.triage.overview, services.wall.photos) { overview, wall -> overview.room to wall }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val room = roomNow(services.triage, services.wall).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun save(place: Uri) = work {
         val backup = services.memory.gather()
@@ -101,15 +97,6 @@ private fun rememberPickers(model: MemoryViewModel): Pickers {
 }
 
 fun EntryProviderScope<NavKey>.memoryScreens(services: Services, navigator: Navigator) {
-    entry<AboutRoute> {
-        val model = viewModel { MemoryViewModel(services) }
-        val room by model.room.collectAsStateWithLifecycle()
-        val context = LocalContext.current
-        val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
-        room?.let { (room, wall) ->
-            AboutScreen(version, room, wall, onMemory = { navigator.open(MemoryRoute) }, onBack = navigator::back)
-        } ?: BlurredRoom { Loading() }
-    }
     entry<MemoryRoute> {
         val model = viewModel { MemoryViewModel(services) }
         val state by model.state.collectAsStateWithLifecycle()

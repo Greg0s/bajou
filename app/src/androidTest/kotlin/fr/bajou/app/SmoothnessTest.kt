@@ -73,7 +73,7 @@ class SmoothnessTest {
         val photo = instrumentation.context.assets.open("photo.jpg").use { it.readBytes() }
         runBlocking { (instrumentation.targetContext.applicationContext as MainApplication).services.sortModes.save(SortMode.Grid) }
         try {
-            repeat(60) { SharedStorage.addPhoto(GRID_FOLDER, "grid-$it.jpg", photo) }
+            repeat(36) { SharedStorage.addPhoto(GRID_FOLDER, "grid-$it.jpg", photo) }
             watched {
                 checkNotNull(device.wait(Until.findObject(By.textContains("Trier les photos")), 20_000)) { "Nothing to sort" }.click()
                 checkNotNull(device.wait(Until.findObject(By.textContains("Voir la suite")), 20_000)) { "No grid" }

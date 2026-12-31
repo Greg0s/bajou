@@ -27,6 +27,8 @@ data class MediaItem(
     val width: Int = 0,
     val height: Int = 0,
     val duration: Duration = Duration.ZERO,
+    /** Last time the content changed. */
+    val modifiedAt: Instant = addedAt,
 ) {
     val key = MediaKey(id, name, addedAt)
 

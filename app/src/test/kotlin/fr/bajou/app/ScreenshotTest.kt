@@ -77,6 +77,7 @@ import fr.bajou.core.compress.CompressionProgress
 import fr.bajou.core.compress.CompressionSettings
 import fr.bajou.core.compress.ExpectedLoss
 import fr.bajou.core.compress.Metadata
+import fr.bajou.core.compress.Originals
 import fr.bajou.core.compress.PhotoGoal
 import fr.bajou.core.compress.PhotoSettings
 import fr.bajou.core.compress.Preset
@@ -140,8 +141,8 @@ class ScreenshotTest {
     /** As many tiles as the app will have, with the longest texts. Two features bring their own label and icon later. */
     private val features = listOf(
         FeatureTile(R.string.compress, R.drawable.ic_shrink, 11_600_000_000, "11,6 Go à gagner") {},
-        FeatureTile(R.string.app_name, R.drawable.ic_photo, 0L, "Rien en double") {},
-        FeatureTile(R.string.app_name, R.drawable.ic_photo, null, null) {},
+        FeatureTile(R.string.choose_tile, R.drawable.ic_choose, 14L, "214 copies") {},
+        FeatureTile(R.string.dates_title, R.drawable.ic_place, null, null) {},
         FeatureTile(R.string.folders_title, R.drawable.ic_folder, 128L, "128 à ranger") {},
         FeatureTile(R.string.routines, R.drawable.ic_clock, 1L, "Aucune active") {},
     )
@@ -260,19 +261,22 @@ class ScreenshotTest {
     private val films = List(3) { video(it + 300L, bytes = 480_000_000L * (it + 1)).copy(width = 3840, height = 2160, duration = Duration.ofSeconds(60L * (it + 1))) }
 
     private val offered = lightenings(library + films.map { it.copy(id = it.id + 100) }, CompressionSettings.Optimal)
-    private fun choice(chosen: Preset, picked: Boolean = false): ChoiceState {
+    private fun choice(chosen: Preset, picked: Boolean = false, originals: Originals = Originals.Remove): ChoiceState {
         val choices = (Preset.builtIn + mine).map { PresetChoice(it, plan(if (picked) library.take(12) else library.take(24) + films, it.settings)) }
-        return ChoiceState(choices, choices.first { it.preset == chosen }, choices.flatMapTo(HashSet()) { it.plan.items }.sumOf { it.sizeBytes }, offered, picked)
+        return ChoiceState(choices, choices.first { it.preset == chosen }, choices.flatMapTo(HashSet()) { it.plan.items }.sumOf { it.sizeBytes }, offered, picked, originals = originals)
     }
 
-    @Composable private fun Compress(chosen: Preset = Preset.Optimal, kept: Long = 0, picked: Boolean = false) =
-        EveningTheme { CompressScreen(choice(chosen, picked), kept, hasAv1 = true, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}) }
+    @Composable private fun Compress(chosen: Preset = Preset.Optimal, kept: Long = 0, picked: Boolean = false, originals: Originals = Originals.Remove) =
+        EveningTheme { CompressScreen(choice(chosen, picked, originals), kept, hasAv1 = true, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}) }
     @Composable private fun Pro(settings: CompressionSettings, kind: MediaKind) =
         EveningTheme { ProScreen(settings, Samples(), hasAv1 = true, {}, {}, {}, {}, startWith = kind) }
     private val halfway = CompressionProgress(1_014, 11_600_000_000, done = 640, gained = 7_400_000_000, compressed = 600, current = films[0], currentProgress = 0.4f)
 
+    private val copying = halfway.copy(expectedGain = 0, gained = 0, originals = Originals.Keep)
+
     @Test fun compress() = check("compress") { Compress(kept = 2_100_000_000) }
     @Test fun compressPicked() = check("compress-picked") { Compress(picked = true) }
+    @Test fun compressKeepOriginals() = check("compress-keep-originals") { Compress(originals = Originals.Keep) }
     @Test fun pick() = check("pick") { Pick() }
     @Test fun pickLargeText() = check("pick-large-text", fontScale = 2f) { Pick() }
     @Test fun pickUnfolded() = check("pick-unfolded", before = { compose.onNodeWithText("Août 2026").performClick() }) { Pick() }
@@ -294,6 +298,10 @@ class ScreenshotTest {
         EveningTheme { EffectScreen(state, R.string.effect_keep, {}, {}, {}, {}) }
     }
     @Test fun working() = check("working") { EveningTheme { WorkingScreen(halfway, {}, {}) } }
+    @Test fun workingCopies() = check("working-copies") { EveningTheme { WorkingScreen(copying, {}, {}) } }
+    @Test fun resultCopies() = check("result-copies") {
+        EveningTheme { ResultScreen(copying.copy(running = false, current = null), 2_100_000_000, after, library.take(1), {}, {}, {}) }
+    }
     @Test fun result() = check("result") {
         val end = halfway.copy(done = 1_014, running = false, current = null, skipped = mapOf(SkipReason.AlreadyLight to 31, SkipReason.WouldLose to 2))
         EveningTheme { ResultScreen(end, 11_400_000_000, after, library.take(1), {}, {}, {}) }

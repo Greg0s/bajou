@@ -14,6 +14,7 @@ import androidx.room3.RoomDatabase
 import fr.bajou.core.compress.CompressionSettings
 import fr.bajou.core.compress.CompressionStore
 import fr.bajou.core.compress.Metadata
+import fr.bajou.core.compress.Originals
 import fr.bajou.core.compress.PhotoEffort
 import fr.bajou.core.compress.PhotoGoal
 import fr.bajou.core.compress.PhotoSettings
@@ -54,6 +55,10 @@ internal data class ChoiceRow(@PrimaryKey val only: Int, val presetId: Long)
 @Entity(tableName = "effort")
 internal data class EffortRow(@PrimaryKey val only: Int, val effort: String)
 
+/** A single row. */
+@Entity(tableName = "originals")
+internal data class OriginalsRow(@PrimaryKey val only: Int, val originals: String)
+
 private fun CompressionSettings.columns() = SettingsColumns(
     (photo.goal as? PhotoGoal.Quality)?.level?.name, (photo.goal as? PhotoGoal.Weight)?.bytes, (photo.goal as? PhotoGoal.Jpeg)?.value,
     photo.maxMegapixels, photo.keepHdr, photo.keepMotion, photo.metadata.name,
@@ -84,11 +89,13 @@ internal interface CompressionDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun choose(row: ChoiceRow)
     @Query("SELECT effort FROM effort") fun effort(): Flow<List<String>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun setEffort(row: EffortRow)
+    @Query("SELECT originals FROM originals") fun originals(): Flow<List<String>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun setOriginals(row: OriginalsRow)
 }
 
 @Database(
-    entities = [HandledRow::class, PresetRow::class, ChoiceRow::class, EffortRow::class], version = 2,
-    autoMigrations = [AutoMigration(1, 2)],
+    entities = [HandledRow::class, PresetRow::class, ChoiceRow::class, EffortRow::class, OriginalsRow::class], version = 3,
+    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3)],
 )
 internal abstract class CompressionDatabase : RoomDatabase() {
     abstract fun compression(): CompressionDao
@@ -106,6 +113,9 @@ class RoomCompressionStore(context: Context, name: String? = "compression.db") :
 
     override val effort = dao.effort().map { rows -> rows.firstOrNull()?.let(PhotoEffort::valueOf) ?: PhotoEffort.Thorough }
     override suspend fun setEffort(effort: PhotoEffort) = dao.setEffort(EffortRow(0, effort.name))
+
+    override val originals = dao.originals().map { rows -> rows.firstOrNull()?.let(Originals::valueOf) ?: Originals.Remove }
+    override suspend fun setOriginals(originals: Originals) = dao.setOriginals(OriginalsRow(0, originals.name))
 
     override val presets = combine(dao.presets(), effort) { rows, effort ->
         (Preset.builtIn + rows.map { Preset(it.id, it.name, it.settings.settings()) }).map { it.with(effort) }

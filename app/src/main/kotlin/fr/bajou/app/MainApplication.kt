@@ -9,6 +9,9 @@ import fr.bajou.core.backup.MemoryNoteStore
 import fr.bajou.core.choose.PhotoReader
 import fr.bajou.core.compress.CompressionJob
 import fr.bajou.core.compress.VideoCodec
+import fr.bajou.core.copies.Copies
+import fr.bajou.core.copies.CopyReader
+import fr.bajou.core.copies.CopyStore
 import fr.bajou.core.folders.FileMover
 import fr.bajou.core.folders.Filing
 import fr.bajou.core.folders.FolderStore
@@ -23,10 +26,12 @@ import fr.bajou.core.routines.WriteAccess
 import fr.bajou.core.triage.DecisionStore
 import fr.bajou.core.triage.SortModeStore
 import fr.bajou.core.triage.Triage
+import fr.bajou.core.triage.Verdict
 import fr.bajou.core.triage.Wall
 import fr.bajou.core.triage.WallStore
 import fr.bajou.data.BackupPlace
 import fr.bajou.data.DeviceBackupPlace
+import fr.bajou.data.DeviceCopyReader
 import fr.bajou.data.DeviceDetails
 import fr.bajou.data.DeviceMediaImages
 import fr.bajou.data.DeviceMediaRequests
@@ -42,6 +47,7 @@ import fr.bajou.data.MediaMover
 import fr.bajou.data.MediaRequests
 import fr.bajou.data.MediaStoreLibrary
 import fr.bajou.data.PrintStore
+import fr.bajou.data.RoomCopyStore
 import fr.bajou.data.RoomDecisionStore
 import fr.bajou.data.RoomFolderStore
 import fr.bajou.data.compress.DeviceCompressionEngine
@@ -82,6 +88,8 @@ class Services(
     notes: MemoryNoteStore,
     /** Where the person keeps the backups. */
     val backups: BackupPlace,
+    copyReader: CopyReader = CopyReader.None,
+    copyStore: CopyStore = CopyStore.None,
 ) {
     val triage = Triage(library, decisions, background)
     val wall = Wall(library, decisions, wallStore)
@@ -94,6 +102,7 @@ class Services(
         },
         background,
     )
+    val copies = Copies(library, triage, folders.folders, wallStore.hung, copyReader, copyStore, background)
     val routines = Routines(library, triage, compression.store, compression.job, storage, access, routineStore, notices, now)
     val memory = Memory(library, decisions, triage, wall, compression.store, folders, sortModes, routines, notes, now)
 }
@@ -107,14 +116,16 @@ class MainApplication : Application() {
 
     val services by lazy {
         val library = MediaStoreLibrary(this, scope)
+        val decisions = RoomDecisionStore(this)
         val inUse = FilesInUse { DeviceDetails.halfWritten(this) }
         val details = DeviceDetails(this, library, scope, inUse)
         val images = DeviceMediaImages(this)
+        val copies = RoomCopyStore(this)
         Services(
-            library, RoomDecisionStore(this), FileWallStore(this), FileSortModeStore(this), DevicePhoneStorage(this), images, DeviceMediaRequests(this),
-            RoomFolderStore(this), MediaMover(this), compression(library, inUse),
+            library, decisions, FileWallStore(this), FileSortModeStore(this), DevicePhoneStorage(this), images, DeviceMediaRequests(this),
+            RoomFolderStore(this), MediaMover(this), compression(library, decisions, inUse),
             routineStore, DeviceWriteAccess(this), DeviceNotices(this), scope, DetailsTools(details, details), { clock() },
-            DevicePhotoReader(images, PrintStore(this)), inUse, FileMemoryNoteStore(this), DeviceBackupPlace(this),
+            DevicePhotoReader(images, PrintStore(this)), inUse, FileMemoryNoteStore(this), DeviceBackupPlace(this), DeviceCopyReader(this, copies), copies,
         )
     }
 
@@ -127,11 +138,14 @@ class MainApplication : Application() {
         scope.launch { routineStore.memory.map { it.active to it.weeklyAt }.distinctUntilChanged().collect { (active, at) -> scheduler.match(active, at) } }
     }
 
-    private fun compression(library: MediaLibrary, inUse: FilesInUse): Compression {
+    private fun compression(library: MediaLibrary, decisions: DecisionStore, inUse: FilesInUse): Compression {
         val engine = DeviceCompressionEngine(this)
         val store = RoomCompressionStore(this)
         val replacer = MediaReplacer(this)
-        val job = CompressionJob(engine, replacer, store, { File(cacheDir, "compression") }, scope, inUse, library::refresh)
+        val job = CompressionJob(engine, replacer, store, { File(cacheDir, "compression") }, scope, inUse, library::refresh) { original, copy ->
+            // What was kept once does not have to be sorted again.
+            if (decisions.history.first().verdicts[original.key] == Verdict.Keep) decisions.decide(copy, Verdict.Keep, completes = null)
+        }
         // A crash in the middle of a replacement must not wait for the next run to be repaired.
         scope.launch { replacer.recover() }
         return Compression(store, job, replacer, engine, hasHardwareEncoder(VideoCodec.Av1)) { CompressionService.start(this) }

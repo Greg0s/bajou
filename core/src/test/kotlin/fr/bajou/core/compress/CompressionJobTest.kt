@@ -1,6 +1,7 @@
 package fr.bajou.core.compress
 
 import fr.bajou.core.media.FilesInUse
+import fr.bajou.core.media.MediaKey
 import fr.bajou.core.testing.FakeCompressionEngine
 import fr.bajou.core.testing.FakeCompressionStore
 import fr.bajou.core.testing.FakeOriginalReplacer
@@ -55,6 +56,17 @@ class CompressionJobTest {
         assertEquals("offered again later", setOf(files[0].key, files[3].key), store.handled.value)
         writing.complete(Unit); runCurrent()
         assertNotNull(inUse.use(files[1].key) {})
+    }
+
+    @Test fun `keeping the originals adds copies that are not offered again`() = runTest {
+        val copies = ArrayList<Pair<Long, MediaKey>>()
+        val job = CompressionJob(engine, replacer, store, { folder.root }, backgroundScope) { original, copy -> copies += original.id to copy }
+        job.start(plan, CompressionSettings.Optimal, Originals.Keep); runCurrent()
+        val end = job.state.value!!
+        assertEquals("nothing is freed", listOf(4L, 0L, 0L), listOf(end.compressed.toLong(), end.gained, end.expectedGain))
+        assertEquals(emptyList<Long>() to listOf(1L, 2L, 3L, 4L), replacer.replaced to replacer.copied)
+        assertEquals(files.map { it.id }, copies.map { it.first })
+        assertEquals(files.map { it.key }.toSet() + copies.map { it.second }, store.handled.value)
     }
 
     @Test fun `stopping leaves the current file alone`() = runTest {

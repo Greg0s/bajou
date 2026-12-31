@@ -99,6 +99,7 @@ internal fun ContentResolver.mediaItems(id: Long? = null): List<MediaItem> {
                 width = c.getInt(8),
                 height = c.getInt(9),
                 duration = Duration.ofMillis(c.getLong(10)),
+                modifiedAt = Instant.ofEpochSecond(c.getLong(6)),
             )
         }
     }

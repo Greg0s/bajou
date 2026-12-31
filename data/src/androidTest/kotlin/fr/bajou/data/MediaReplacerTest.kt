@@ -72,6 +72,23 @@ class MediaReplacerTest {
 
     @Test fun replacesAnIPhoneVideoAndKeepsItsPlaceInTheLibrary() = check("iphone.mov", MediaKind.Video)
 
+    @Test fun aCopyGoesNextToAnOriginalThatStays() = runBlocking {
+        val item = addMedia("photo.jpg", MediaKind.Photo)
+        val original = bytes(item.uri())
+        scan(column(item, MediaColumns.DATA)!!)
+        DeviceCompressionEngine(context).compress(item, CompressionSettings.Light, lighter)
+        val copy = replacer.addCopy(item, lighter)
+
+        Thread.sleep(2_000) // Android indexes the new file on its own.
+        val added = item.copy(id = copy.id)
+        assertEquals(item.name.replace(".jpg", "-bajou.jpg"), copy.name)
+        assertArrayEquals(original, bytes(item.uri()))
+        assertArrayEquals(lighter.readBytes(), bytes(added.uri()))
+        for (name in listOf(MediaColumns.RELATIVE_PATH, MediaColumns.DATE_TAKEN, MediaColumns.DATE_MODIFIED)) assertEquals(name, column(item, name), column(added, name))
+        assertEquals(copy.addedAt.epochSecond.toString(), column(added, MediaColumns.DATE_ADDED))
+        assertEquals("nothing in the trash", 0L, replacer.keptBytes())
+    }
+
     /** The app died while writing: the file on the phone is broken, the note is still there. */
     @Test fun aCrashBringsTheOriginalBack() = runBlocking {
         val item = addMedia("photo.jpg", MediaKind.Photo)

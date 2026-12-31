@@ -95,6 +95,15 @@ A feature is a tile on the home screen and the screens behind it. Several are bu
 
 `SelectableTile`, `MediaPicture`, `ScreenHeader`, `MainButton`, `BlurredRoom` and `Modifier.glass` cover most screens.
 
+## How copies are found
+
+A copy is a file with exactly the same bytes as another, anywhere in the library, sorted or not. A photo that a messaging app compressed again is not one.
+
+1. `Copies.found` groups the files by weight, which the index already gives. Only files that weigh the same are opened.
+2. `fingerprint()` reads at most 192 KB of each: both ends and four parts in between. `CopyDatabase` keeps the result until the file changes.
+3. `keepFirst` proposes the copy to keep. The person can keep another one, or several: that group is then left alone until a new copy arrives.
+4. `Copies.settle()` compares each copy whole with one that stays, then marks it to discard. Files only leave through the review screen, like any other.
+
 ## How near-identical photos are compared
 
 1. `SimilarPhotos.found` groups the photos still to sort: first by time (`sittings`), then by look (`Thumbprint`, 16 × 16 colors, saved in `PrintDatabase`). Only photos taken within a minute of each other are ever read.
@@ -111,7 +120,7 @@ The thresholds lean the same way: when in doubt, a face is shown.
 3. Anything unusual ends in a `SkippedException` with a reason. A file left alone is always better than a damaged one.
 
 4. `CompressionJob` runs a plan file after file in the application's scope, and `CompressionService` keeps the app alive meanwhile. Anything that compresses on its own, routines included, must go through this job: two runs at once could touch the same file.
-5. `MediaReplacer` first copies the original into the system trash and reads the copy back, then rewrites the file in place and reads it back too. A note on disk covers the rewriting: after a crash, the original is put back at the next start.
+5. `MediaReplacer` first copies the original into the system trash and reads the copy back, then rewrites the file in place and reads it back too. A note on disk covers the rewriting: after a crash, the original is put back at the next start. With `Originals.Keep`, `addCopy()` adds the lighter version next to the original instead, as `name-bajou.jpg`: Android has nothing to ask, and neither file is offered again. Routines always replace, as they are there to free space.
 6. `CompressionStore` remembers the files already handled, which are never offered again, the person's presets, and how long the phone may work on a photo (`PhotoEffort`), which applies to every preset.
 
 Photos: the main picture is encoded again, every other byte is copied (`JpegContainer`). What the person asks to remove is blanked in place, so that no offset inside the file moves. Videos: Media3 with the phone's hardware encoder; the sound is copied unless asked otherwise. A `.mov` file keeps its name, but its content becomes MP4, which every player reads the same way. What iPhones write about the place, the time zone and the camera (`VideoLabel`) is copied and checked, as Android itself does not read it. The thresholds of `QualityLevel` come from measurements on a Pixel 9, do not change them without new ones.

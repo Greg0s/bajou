@@ -19,6 +19,8 @@ import fr.bajou.core.compress.CompressionJob
 import fr.bajou.core.compress.CompressionStore
 import fr.bajou.core.compress.OriginalReplacer
 import fr.bajou.core.compress.SkippedException
+import fr.bajou.core.copies.CopyReader
+import fr.bajou.core.copies.CopyStore
 import fr.bajou.core.folders.FileMover
 import fr.bajou.core.folders.FolderStore
 import fr.bajou.core.media.MediaItem
@@ -28,6 +30,7 @@ import fr.bajou.core.routines.RoutineStore
 import fr.bajou.core.routines.WriteAccess
 import fr.bajou.core.testing.FakeCompressionEngine
 import fr.bajou.core.testing.FakeCompressionStore
+import fr.bajou.core.testing.FakeCopyStore
 import fr.bajou.core.testing.FakeDetails
 import fr.bajou.core.testing.FakeFolderStore
 import fr.bajou.core.testing.FakeMemoryNoteStore
@@ -95,6 +98,7 @@ fun testServices(
     details: FakeDetails = FakeDetails(emptyList()),
     images: MediaImages = drawnImages, photoReader: PhotoReader = PhotoReader.None,
     notes: MemoryNoteStore = FakeMemoryNoteStore(MemoryNotes(met = true)), backups: BackupPlace = FakeBackupPlace(),
+    copyReader: CopyReader = CopyReader.None, copyStore: CopyStore = FakeCopyStore(),
 ): Services {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val folder = Files.createTempDirectory("compression").toFile()
@@ -106,6 +110,6 @@ fun testServices(
     val compression = Compression(compressed, CompressionJob(engine, replacer, compressed, { folder }, scope), replacer, preview, hasAv1 = true) {}
     return Services(
         library, decisions, walls, modes, { StorageSpace(104_000_000_000, 128_000_000_000) }, images, requests, folders, mover,
-        compression, routines, access, FakeNotices(), scope, DetailsTools(details, details), photoReader = photoReader, notes = notes, backups = backups,
+        compression, routines, access, FakeNotices(), scope, DetailsTools(details, details), photoReader = photoReader, notes = notes, backups = backups, copyReader = copyReader, copyStore = copyStore,
     )
 }

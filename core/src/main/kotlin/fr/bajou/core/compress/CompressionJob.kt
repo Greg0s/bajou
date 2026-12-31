@@ -36,6 +36,12 @@ interface OriginalReplacer {
     /** Finishes or undoes a replacement that a crash interrupted. Call it before any other work. */
     suspend fun recover()
 
+    /**
+     * The file that [recover] could not repair, because Android wants to hear the person first, as after the phone restarted.
+     * Its original is back in the gallery, next to it. Null when everything is in order.
+     */
+    suspend fun unrepaired(): MediaItem?
+
     /** Weight of the originals still in the trash. */
     suspend fun keptBytes(): Long
 
@@ -89,6 +95,8 @@ class CompressionJob(
             try {
                 val target = File(workFolder().apply { mkdirs() }, "current")
                 replacer.recover()
+                // Nothing can be replaced before that file is repaired: the app asks about it when it opens.
+                if (originals == Originals.Remove && replacer.unrepaired() != null) return@launch
                 for (item in plan.items) if (!compress(item, settings, originals, target)) break
                 target.delete()
             } finally {

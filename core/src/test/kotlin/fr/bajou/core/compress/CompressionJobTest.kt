@@ -9,6 +9,7 @@ import fr.bajou.core.testing.photo
 import fr.bajou.core.testing.video
 import java.time.Duration
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -67,6 +68,14 @@ class CompressionJobTest {
         assertEquals(emptyList<Long>() to listOf(1L, 2L, 3L, 4L), replacer.replaced to replacer.copied)
         assertEquals(files.map { it.id }, copies.map { it.first })
         assertEquals(files.map { it.key }.toSet() + copies.map { it.second }, store.handled.value)
+    }
+
+    @Test fun `a file still to repair comes first`() = runTest {
+        replacer.broken = photo(9)
+        val job = job()
+        job.start(plan(listOf(photo(1)), CompressionSettings.Optimal), CompressionSettings.Optimal)
+        job.state.first { it?.running == false }
+        assertEquals(emptyList<Any>(), engine.asked)
     }
 
     @Test fun `stopping leaves the current file alone`() = runTest {

@@ -74,6 +74,15 @@ The app has to feel like a tidy room: soothing first.
 
 New folders go in `Pictures/`, the only place besides `DCIM/` where Android accepts both photos and videos.
 
+## How the backup works
+
+1. `Memory.gather()` reads every store into a `Backup`: decisions, sorted months, compressed files, folders, presets, routines, frames. No photo, and no place where one was taken. `BackupFile` turns it into a small compressed text file, whose name and place the person picks in Android's own screen.
+2. `BackupPlace` reads the file again before calling it saved, and refuses a file cut short or damaged as a whole.
+3. `Memory.restore()` finds the files again by their key after a reinstall, and by name, size and date on another phone. In doubt a file is left to sort. What was decided here since wins, and doing it twice changes nothing.
+4. `Meeting` offers it once, on the very first opening.
+
+Something new to remember goes in `Backup`, `Memory` and `BackupFile`, on a line of its own: older versions skip the lines they do not know. Android's own backup stays off: it would go through an account.
+
 ## Adding a feature
 
 A feature is a tile on the home screen and the screens behind it. Several are built at the same time, so each one stays in its own files:

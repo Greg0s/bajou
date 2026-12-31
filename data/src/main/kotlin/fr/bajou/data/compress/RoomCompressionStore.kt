@@ -80,7 +80,8 @@ private fun SettingsColumns.settings() = CompressionSettings(
 @Dao
 internal interface CompressionDao {
     @Query("SELECT * FROM handled") fun handled(): Flow<List<HandledRow>>
-    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun markHandled(row: HandledRow)
+    /** In one transaction, like any insert of several rows. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun markHandled(rows: List<HandledRow>)
     @Query("SELECT * FROM preset ORDER BY id") fun presets(): Flow<List<PresetRow>>
     @Insert suspend fun save(row: PresetRow): Long
     @Query("DELETE FROM preset WHERE id = :id") suspend fun deletePreset(id: Long)
@@ -107,7 +108,8 @@ class RoomCompressionStore(context: Context, name: String? = "compression.db") :
 
     override val handled = dao.handled().map { rows -> rows.mapTo(HashSet()) { mediaKey(it.mediaId, it.name, it.addedAtMillis) } }
         .flowOn(Dispatchers.Default)
-    override suspend fun markHandled(key: MediaKey) = dao.markHandled(HandledRow(key.id, key.name, key.addedAt.toEpochMilli()))
+    override suspend fun markHandled(key: MediaKey) = markHandled(setOf(key))
+    override suspend fun markHandled(keys: Set<MediaKey>) = dao.markHandled(keys.map { HandledRow(it.id, it.name, it.addedAt.toEpochMilli()) })
 
     override val effort = dao.effort().map { rows -> rows.firstOrNull()?.let(PhotoEffort::valueOf) ?: PhotoEffort.Thorough }
     override suspend fun setEffort(effort: PhotoEffort) = dao.setEffort(EffortRow(0, effort.name))

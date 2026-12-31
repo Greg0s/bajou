@@ -24,6 +24,9 @@ interface DecisionStore {
     suspend fun undo(keys: Collection<MediaKey>)
     suspend fun undo(key: MediaKey) = undo(listOf(key))
 
+    /** Brings back decisions and sorted months saved elsewhere, all or nothing. Undoing one of the decisions does not reopen a month. */
+    suspend fun restore(verdicts: Map<MediaKey, Verdict>, months: Set<YearMonth>)
+
     /** Drops decisions about files that left the library. Sorted months stay sorted. */
     suspend fun forget(keys: Set<MediaKey>)
 }

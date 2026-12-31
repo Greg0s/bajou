@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="about">À propos</string>
+    <string name="about_version">Bajou %1$s</string>
+    <string name="memory_title">Mémoire de Bajou</string>
+    <string name="memory_row">La garder, ou la reprendre</string>
+    <string name="memory_why">Pour ne rien refaire</string>
+    <string name="memory_text">Tes mois triés, tes fichiers allégés, tes dossiers et tes réglages tiennent dans un petit fichier. Garde-le avant de changer de téléphone ou de réinstaller Bajou.</string>
+    <string name="memory_save">Enregistrer ma mémoire</string>
+    <string name="memory_restore">Reprendre ma mémoire</string>
+    <string name="memory_restore_row">Depuis un fichier déjà enregistré</string>
+    <string name="memory_no_photo">Le fichier ne contient aucune photo.</string>
+    <string name="memory_saved_today">Enregistrée aujourd’hui. Le fichier ne contient aucune photo.</string>
+    <string name="memory_saved_on">Enregistrée le %1$s. Le fichier ne contient aucune photo.</string>
+    <string name="memory_file">Bajou %1$s.bajou</string>
+    <string name="memory_not_saved">Je n’ai pas pu écrire ce fichier. Essaie un autre endroit.</string>
+    <string name="memory_not_opened">Je n’ai pas pu ouvrir ce fichier. Essaie de le copier sur ce téléphone.</string>
+    <string name="memory_other_file">Ce fichier n’est pas une mémoire de Bajou.</string>
+    <string name="memory_damaged">Ce fichier est abîmé, je n’ai rien repris. Essaie avec un autre.</string>
+    <string name="memory_too_recent">Ce fichier vient d’une version plus récente. Mets Bajou à jour, puis réessaie.</string>
+    <string name="meeting_title">Tu connais déjà Bajou ?</string>
+    <string name="meeting_text">Si tu as gardé un fichier de mémoire, il reprend là où vous en étiez.</string>
+    <string name="meeting_start">Commencer</string>
+    <string name="restored_title">Je me souviens de tout</string>
+    <string name="restored_nothing">Je ne reconnais rien ici</string>
+    <plurals name="restored_months">
+        <item quantity="one">%1$s mois déjà trié</item>
+        <item quantity="other">%1$s mois déjà triés</item>
+    </plurals>
+    <plurals name="restored_handled">
+        <item quantity="one">%1$s fichier déjà allégé</item>
+        <item quantity="other">%1$s fichiers déjà allégés</item>
+    </plurals>
+    <plurals name="restored_folders">
+        <item quantity="one">%1$s dossier</item>
+        <item quantity="other">%1$s dossiers</item>
+    </plurals>
+    <string name="restored_settings">Tes réglages et tes routines</string>
+    <plurals name="restored_missing">
+        <item quantity="one">%1$s fichier n’est plus sur ce téléphone, ou n’est pas reconnu : je le laisse de côté.</item>
+        <item quantity="other">%1$s fichiers ne sont plus sur ce téléphone, ou ne sont pas reconnus : je les laisse de côté.</item>
+    </plurals>
+</resources>

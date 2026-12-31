@@ -19,6 +19,7 @@ class FakeCompressionStore : CompressionStore {
     private var nextId = 1L
 
     override suspend fun markHandled(key: MediaKey) = handled.update { it + key }
+    override suspend fun markHandled(keys: Set<MediaKey>) = handled.update { it + keys }
     override suspend fun savePreset(name: String, settings: CompressionSettings): Long =
         nextId++.also { id -> mine.update { it + Preset(id, name, settings) } }
     override suspend fun deletePreset(id: Long) = mine.update { all -> all.filter { it.id != id } }

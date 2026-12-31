@@ -5,6 +5,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import org.junit.rules.ExternalResource
 
+fun skipTheMeeting() = (InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as MainApplication).services.memory.meet()
+
 /**
  * Keeps screenshots, with a small copy that CI prints in the job log.
  * Android would list them as new photos to sort: they are written once the test is over, in a folder that it must ignore.
@@ -18,6 +20,9 @@ class Captures : ExternalResource() {
 
     /** Shows what was on screen when [step] failed. */
     fun <T> ifItFails(name: String, step: () -> T): T = try { step() } catch (e: Throwable) { take("$name-failed"); throw e }
+
+    /** The question of the first opening would hide the home screen. */
+    override fun before() = skipTheMeeting()
 
     override fun after() {
         val folder = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File) ?: return

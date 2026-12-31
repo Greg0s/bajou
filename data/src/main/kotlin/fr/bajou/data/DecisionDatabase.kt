@@ -23,9 +23,11 @@ import kotlinx.coroutines.flow.flowOn
 @Entity(tableName = "decision")
 internal data class DecisionRow(@PrimaryKey val mediaId: Long, val name: String, val addedAtMillis: Long, val verdict: String)
 
-/** [completedBy] is the file whose decision finished the month, so that undoing it reopens the month. */
+/** [completedBy] is the file whose decision finished the month, so that undoing it reopens the month. [NOBODY] for a month that was restored. */
 @Entity(tableName = "sorted_month")
 internal data class SortedMonthRow(@PrimaryKey val month: String, val completedBy: Long)
+
+private const val NOBODY = -1L
 
 @Dao
 internal abstract class DecisionDao {
@@ -75,6 +77,9 @@ class RoomDecisionStore(context: Context, name: String? = "decisions.db") : Deci
         keys.map { DecisionRow(it.id, it.name, it.addedAt.toEpochMilli(), verdict.name) },
         completes.map { (month, key) -> SortedMonthRow(month.toString(), key.id) },
     )
+
+    override suspend fun restore(verdicts: Map<MediaKey, Verdict>, months: Set<YearMonth>) =
+        dao.decide(verdicts.map { (key, verdict) -> DecisionRow(key.id, key.name, key.addedAt.toEpochMilli(), verdict.name) }, months.map { SortedMonthRow(it.toString(), NOBODY) })
 
     override suspend fun undo(keys: Collection<MediaKey>) = dao.undo(keys)
     override suspend fun forget(keys: Set<MediaKey>) = dao.forget(keys)

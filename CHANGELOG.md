@@ -2,6 +2,13 @@
 
 What changes for the people who use Bajou, latest version first. The section of a version becomes the text of its [release](https://github.com/Greg0s/bajou/releases).
 
+## 0.3.14 - 2026-12-31
+
+- If Bajou is stopped while it makes a file lighter, it says which file it was the next time you open it, and puts the original back once you agree.
+- Night routines respect your choice to keep the originals: they pause and say why. The notification about new photos then offers light copies.
+- Sorting out many copies at once is saved right away.
+- Screenshots are made lighter about twice as fast with "Soigné", for the same result.
+
 ## 0.3.13 - 2026-12-31
 
 - Find the same photo or video kept in several folders: Bajou shows where each copy is, suggests which one to keep, and compares them whole before anything goes to the trash. The tile is now called "Doublons".

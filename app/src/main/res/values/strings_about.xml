@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="about">À propos</string>
+    <string name="about_version">Bajou %1$s</string>
+    <string name="about_promise">Tes photos restent chez toi</string>
+    <string name="about_promise_text">Bajou n’a pas accès à Internet. Rien ne quitte ton téléphone : ni compte, ni publicité, ni statistiques.</string>
+    <string name="about_privacy">Confidentialité</string>
+    <string name="about_privacy_row">Ce que Bajou lit, et pourquoi</string>
+    <string name="about_write">Nous écrire</string>
+    <string name="about_write_row">Une question, un souci, une idée</string>
+    <string name="about_licenses">Licences</string>
+    <string name="about_licenses_row">Les projets libres qui aident Bajou</string>
+    <string name="about_address" translatable="false">mintymoon.app@gmail.com</string>
+    <!-- Shown in place of the row when the phone has no mail app. -->
+    <string name="about_write_to">Écris à %1$s</string>
+
+    <string name="privacy_short">En bref</string>
+    <string name="privacy_short_text">Bajou ne collecte et n’envoie aucune donnée. Il n’a pas l’autorisation d’accéder à Internet.</string>
+    <string name="privacy_reads">Ce que Bajou lit</string>
+    <string name="privacy_reads_text">Tes photos et tes vidéos, leur date et leur lieu, pour les trier, les alléger et les ranger. Tout est lu sur ton téléphone.</string>
+    <string name="privacy_faces">Les visages</string>
+    <string name="privacy_faces_text">Pour comparer des photos presque identiques, Bajou repère les visages. Il ne reconnaît personne et n’en garde aucune trace.</string>
+    <string name="privacy_keeps">Ce que Bajou retient</string>
+    <string name="privacy_keeps_text">Tes choix de tri, tes dossiers, tes réglages et les lieux de tes photos. Désinstaller Bajou efface cette mémoire, jamais tes photos.</string>
+    <string name="privacy_backup">Le fichier de mémoire</string>
+    <string name="privacy_backup_text">Si tu l’enregistres, il contient le nom, la date et la taille de tes fichiers, tes choix et tes réglages, sans photo ni lieu. Il n’est pas chiffré, et c’est toi qui choisis où il va.</string>
+    <string name="privacy_trash">Tes originaux</string>
+    <string name="privacy_trash_text">Les photos jetées restent 30 jours dans la corbeille d’Android. Les originaux allégés aussi, sauf si tu choisis de ne pas les garder.</string>
+    <string name="privacy_write">Si tu nous écris</string>
+    <string name="privacy_write_text">Ton message sert seulement à te répondre. Il est supprimé un an au plus tard après notre dernier échange. Pour toute question : %1$s.</string>
+
+    <string name="work_mozjpeg">Allège les photos. Ce logiciel repose en partie sur le travail de l’Independent JPEG Group. Licences IJG et BSD.</string>
+    <string name="work_kvazaar">Allège les photos HEIC. Université de Tampere. Licence BSD.</string>
+    <string name="work_yunet">Repère les visages. Shiqi Yu. Licence BSD.</string>
+    <string name="work_map_name">GeoNames et Natural Earth</string>
+    <string name="work_map">Villes et carte du monde. Licence CC BY 4.0 et domaine public.</string>
+    <string name="work_font">Une police de l’application. Licence SIL OFL 1.1.</string>
+    <string name="work_android_name">Bibliothèques Android</string>
+    <string name="work_android">AndroidX, Jetpack Compose, Media3, Kotlin, Guava et Haze. Licence Apache 2.0.</string>
+</resources>

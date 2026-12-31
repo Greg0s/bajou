@@ -32,22 +32,22 @@ internal abstract class DecisionDao {
     @Query("SELECT * FROM decision") abstract fun decisions(): Flow<List<DecisionRow>>
     @Query("SELECT month FROM sorted_month") abstract fun sortedMonths(): Flow<List<String>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE) protected abstract suspend fun save(row: DecisionRow)
-    @Insert(onConflict = OnConflictStrategy.IGNORE) protected abstract suspend fun saveMonth(row: SortedMonthRow)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) protected abstract suspend fun save(rows: List<DecisionRow>)
+    @Insert(onConflict = OnConflictStrategy.IGNORE) protected abstract suspend fun saveMonths(rows: List<SortedMonthRow>)
     @Query("DELETE FROM decision WHERE mediaId = :id AND name = :name AND addedAtMillis = :addedAt")
     protected abstract suspend fun delete(id: Long, name: String, addedAt: Long)
     @Query("DELETE FROM sorted_month WHERE completedBy = :id") protected abstract suspend fun reopenMonths(id: Long)
 
     @Transaction
-    open suspend fun decide(row: DecisionRow, month: String?) {
-        save(row)
-        if (month != null) saveMonth(SortedMonthRow(month, row.mediaId))
+    open suspend fun decide(rows: List<DecisionRow>, months: List<SortedMonthRow>) {
+        save(rows)
+        saveMonths(months)
     }
 
     @Transaction
-    open suspend fun undo(key: MediaKey) {
-        delete(key.id, key.name, key.addedAt.toEpochMilli())
-        reopenMonths(key.id)
+    open suspend fun undo(keys: Collection<MediaKey>) = keys.forEach {
+        delete(it.id, it.name, it.addedAt.toEpochMilli())
+        reopenMonths(it.id)
     }
 
     @Transaction
@@ -71,10 +71,12 @@ class RoomDecisionStore(context: Context, name: String? = "decisions.db") : Deci
         )
     }.flowOn(Dispatchers.Default)
 
-    override suspend fun decide(key: MediaKey, verdict: Verdict, completes: YearMonth?) =
-        dao.decide(DecisionRow(key.id, key.name, key.addedAt.toEpochMilli(), verdict.name), completes?.toString())
+    override suspend fun decide(keys: Collection<MediaKey>, verdict: Verdict, completes: Map<YearMonth, MediaKey>) = dao.decide(
+        keys.map { DecisionRow(it.id, it.name, it.addedAt.toEpochMilli(), verdict.name) },
+        completes.map { (month, key) -> SortedMonthRow(month.toString(), key.id) },
+    )
 
-    override suspend fun undo(key: MediaKey) = dao.undo(key)
+    override suspend fun undo(keys: Collection<MediaKey>) = dao.undo(keys)
     override suspend fun forget(keys: Set<MediaKey>) = dao.forget(keys)
 
     fun close() = database.close()

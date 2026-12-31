@@ -70,6 +70,8 @@ class MediaReplacerTest {
     @Test fun replacesAScreenshotAndKeepsItsPlaceInTheLibrary() = check("screenshot.png", MediaKind.Photo)
     @Test fun replacesAVideoAndKeepsItsPlaceInTheLibrary() = check("video.mp4", MediaKind.Video)
 
+    @Test fun replacesAnIPhoneVideoAndKeepsItsPlaceInTheLibrary() = check("iphone.mov", MediaKind.Video)
+
     /** The app died while writing: the file on the phone is broken, the note is still there. */
     @Test fun aCrashBringsTheOriginalBack() = runBlocking {
         val item = addMedia("photo.jpg", MediaKind.Photo)

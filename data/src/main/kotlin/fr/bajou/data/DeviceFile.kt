@@ -39,6 +39,8 @@ internal class DeviceFile(private val descriptor: ParcelFileDescriptor) : Editab
         /** To read. Fails, rather than hiding the place, without the location permission. */
         fun open(resolver: ContentResolver, item: MediaItem) = DeviceFile(descriptor(resolver, MediaStore.setRequireOriginal(item.uri()), "r"))
 
+        fun open(resolver: ContentResolver, uri: Uri) = DeviceFile(descriptor(resolver, uri, "r"))
+
         /** To write. The person's agreement covers the plain address only: Android refuses the one used to read. */
         fun openToWrite(resolver: ContentResolver, item: MediaItem) = DeviceFile(descriptor(resolver, item.uri(), "rw"))
 

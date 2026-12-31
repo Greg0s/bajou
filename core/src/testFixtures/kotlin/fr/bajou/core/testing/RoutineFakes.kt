@@ -24,6 +24,6 @@ class FakeWriteAccess(override var silent: Boolean = true) : WriteAccess {
 class FakeNotices : Notices {
     val shown = ArrayList<String>()
     override fun somethingToSort(count: Int) { shown += "sort $count" }
-    override fun freshFiles(count: Int, gain: Long) { shown += "fresh $count" }
+    override fun freshFiles(count: Int, gain: Long?) { shown += if (gain == null) "copies of $count" else "fresh $count" }
     override fun nightBlocked(block: NightBlock, count: Int) { shown += "$block $count" }
 }

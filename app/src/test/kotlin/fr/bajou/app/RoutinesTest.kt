@@ -192,6 +192,7 @@ class RoutinesTest {
             RoutinesScreen(state.copy(room = RoomState(books = 2, boxes = 5, arrivals = 4, lit = false, Cheeks.Full), wall = listOf(photo(1))), { _, _ -> }, {}, {})
         }
     }
+    @Test fun screenWhileTheOriginalsAreKept() = check("routines-keeping") { RoutinesScreen(state.copy(keepsOriginals = true), { _, _ -> }, {}, {}) }
     @Test fun screenLargeText() = check("routines-large-text", 2f) { RoutinesScreen(state.copy(on = emptySet(), noSpace = true), { _, _ -> }, {}, {}) }
 
     private fun checkTimeDialog(name: String) {

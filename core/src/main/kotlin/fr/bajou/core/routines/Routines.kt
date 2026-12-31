@@ -4,6 +4,7 @@ import fr.bajou.core.compress.CompressionJob
 import fr.bajou.core.compress.CompressionPlan
 import fr.bajou.core.compress.CompressionSettings
 import fr.bajou.core.compress.CompressionStore
+import fr.bajou.core.compress.Originals
 import fr.bajou.core.compress.compressible
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKey
@@ -54,7 +55,8 @@ interface WriteAccess {
 /** Notifications. A new one replaces the previous one of the same kind. */
 interface Notices {
     fun somethingToSort(count: Int)
-    fun freshFiles(count: Int, gain: Long)
+    /** [gain] is null when lighter copies would be added, since that frees nothing. */
+    fun freshFiles(count: Int, gain: Long?)
     fun nightBlocked(block: NightBlock, count: Int)
 }
 
@@ -86,6 +88,9 @@ class Routines(
 
     fun remindAt(at: WeeklyTime) = store.update { it.copy(weeklyAt = at) }
 
+    /** Nights are there to free space. When the originals stay, they would only fill the phone while nobody looks. */
+    private suspend fun keepsOriginals() = compression.originals.first() == Originals.Keep
+
     private suspend fun settings() = compression.chosen.first().settings
 
     private suspend fun candidates() =
@@ -96,7 +101,7 @@ class Routines(
      * Empty unless the request goes unnoticed.
      */
     suspend fun toUnlock(max: Int): List<MediaItem> {
-        if (Routine.Night !in memory.value.active || !access.silent) return emptyList()
+        if (Routine.Night !in memory.value.active || !access.silent || keepsOriginals()) return emptyList()
         val wanted = filesForNights(candidates(), settings(), now()).take(max)
         val missing = wanted - access.allowed(wanted).let { allowed -> wanted.filter { it.key in allowed }.toSet() }
         return missing.filter { requested.add(it.key) }
@@ -104,7 +109,7 @@ class Routines(
 
     /** Returns once the work is over, or stopped by `CompressionJob.stop`. */
     suspend fun night() {
-        if (Routine.Night !in memory.value.active || job.state.value?.running == true) return
+        if (Routine.Night !in memory.value.active || job.state.value?.running == true || keepsOriginals()) return
         val settings = settings()
         val ready = nightPlan(candidates(), settings, now()).items
         if (ready.isEmpty()) return store.update { it.copy(block = null) }
@@ -140,7 +145,7 @@ class Routines(
         val latest = plan.items.maxOfOrNull { it.addedAt } ?: return
         if (latest <= memory.value.offeredUntil) return
         store.update { it.copy(offeredUntil = latest) }
-        notices.freshFiles(plan.items.size, plan.gain)
+        notices.freshFiles(plan.items.size, plan.gain.takeUnless { keepsOriginals() })
     }
 
     /** What the notification offers, and the setting to use. */

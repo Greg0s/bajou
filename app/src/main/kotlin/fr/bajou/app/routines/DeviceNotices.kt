@@ -25,8 +25,10 @@ class DeviceNotices(private val context: Context) : Notices {
     override fun somethingToSort(count: Int) =
         show(SORT, R.string.notice_sort_title, plural(R.plurals.notice_sort, count), MainActivity::class.java, NotificationManager.IMPORTANCE_DEFAULT)
 
-    override fun freshFiles(count: Int, gain: Long) =
-        show(FRESH, R.string.notice_fresh_title, plural(R.plurals.notice_fresh, count, formatSize(gain)), LightenActivity::class.java)
+    override fun freshFiles(count: Int, gain: Long?) = show(
+        FRESH, R.string.notice_fresh_title,
+        if (gain == null) plural(R.plurals.notice_fresh_copies, count) else plural(R.plurals.notice_fresh, count, formatSize(gain)), LightenActivity::class.java,
+    )
 
     override fun nightBlocked(block: NightBlock, count: Int) = show(
         NIGHT, R.string.notice_night_title,

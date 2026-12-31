@@ -9,8 +9,10 @@ import androidx.lifecycle.lifecycleScope
 import fr.bajou.app.MainApplication
 import fr.bajou.core.compress.CompressionPlan
 import fr.bajou.core.compress.CompressionSettings
+import fr.bajou.core.compress.Originals
 import fr.bajou.core.compress.plan
 import fr.bajou.data.MediaRequests
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -36,6 +38,11 @@ class LightenActivity : ComponentActivity() {
             val (all, settings) = services.routines.fresh()
             val files = all.items.take(MediaRequests.MAX_ITEMS)
             if (files.isEmpty() || services.compression.job.state.value?.running == true) return@launch finish()
+            if (services.compression.store.originals.first() == Originals.Keep) {
+                // No original changes: Android has nothing to ask.
+                services.compression.start(plan(files, settings), settings, Originals.Keep)
+                return@launch finish()
+            }
             offer = plan(files, settings) to settings
             question.launch(IntentSenderRequest.Builder(services.requests.edit(files)).build())
         }

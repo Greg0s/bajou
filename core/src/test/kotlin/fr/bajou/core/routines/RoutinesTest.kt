@@ -2,6 +2,7 @@ package fr.bajou.core.routines
 
 import fr.bajou.core.compress.CompressionJob
 import fr.bajou.core.compress.CompressionSettings
+import fr.bajou.core.compress.Originals
 import fr.bajou.core.compress.Preset
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.StorageSpace
@@ -55,6 +56,24 @@ class RoutinesTest {
         assertEquals(NightReport(now, 2, 7_500_000), store.memory.value.lastNight)
         assertNull("no result screen in the morning", job.state.value)
         assertEquals(emptyList<String>(), notices.shown)
+    }
+
+    @Test fun `someone who keeps the originals never finds them replaced in the morning`() = runTest {
+        compression.setOriginals(Originals.Keep)
+        val routines = routines(Routine.Night, Routine.RightAfter)
+        routines.night()
+        assertEquals(emptyList<Any>(), engine.asked)
+        access.open.clear()
+        assertEquals("no access asked for nothing", emptyList<MediaItem>(), routines.toUnlock(10))
+        now += Duration.ofHours(1)
+        library.add(photo(9, "2026-12-30").copy(addedAt = now))
+        routines.filesChanged()
+        assertEquals(listOf("copies of 1"), notices.shown)
+
+        access.open += 1L..100L
+        compression.setOriginals(Originals.Remove)
+        routines.night()
+        assertEquals("nights go on by themselves", listOf(2L, 1L, 3L), replacer.replaced)
     }
 
     @Test fun `nothing runs while switched off`() = runTest {

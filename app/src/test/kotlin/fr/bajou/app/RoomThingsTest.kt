@@ -15,7 +15,6 @@ import fr.bajou.app.ui.RoomPictures
 import fr.bajou.app.ui.Spot
 import fr.bajou.app.ui.dayRoom
 import fr.bajou.app.ui.eveningRoom
-import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -61,13 +60,14 @@ class RoomThingsTest {
         for (art in rooms) {
             val photo = art.photos.last()
             val shade = photo.shade!!
+            val bare = draw(art, null, photos = art.photos.size - 1)
             val still = draw(art, null)
             val jumping = draw(art, photo)
-            // Under the photo, where it was: the rug is now bare, still darkened by the shadow.
+            // Just below where the photo was. Its shadow gets lighter with the height, but it is still there.
             val x = (photo.x + picture(photo).width / 2).toInt()
             val y = (photo.y + picture(photo).height + 4).toInt()
             assertTrue(y < shade.y + 2 * picture(shade).height)
-            assertTrue("the shadow left with the photo", abs(light(still, x, y) - light(jumping, x, y)) < 25)
+            assertTrue("the shadow left with the photo", light(bare, x, y) - light(jumping, x, y) >= (light(bare, x, y) - light(still, x, y)) / 2)
         }
     }
 
@@ -96,12 +96,12 @@ class RoomThingsTest {
     private fun Bitmap.pixels() = IntArray(width * height).also { getPixels(it, 0, width, 0, 0, width, height) }
 
     /** The room with its photos on the rug, when what was [touched] is the furthest from its place. */
-    private fun draw(art: RoomArt, touched: Any?): Bitmap {
+    private fun draw(art: RoomArt, touched: Any?, photos: Int = art.photos.size): Bitmap {
         val life = RoomLife().apply { advance(0.05f); touch(touched ?: "nothing", 0f); repeat(35) { advance(0.01f) } }
         fun none() = Appearing(emptyList(), 0) { 0f }
-        val photos = Appearing(art.photos, art.photos.size) { art.photos.size.toFloat() }
+        val onRug = Appearing(art.photos, photos) { photos.toFloat() }
         return Bitmap.createBitmap(art.width.toInt(), 1760, Bitmap.Config.ARGB_8888).also {
-            RoomPainter(art, resources).paint(Canvas(it), life, none(), none(), photos, emptyList(), art.bajou.values.first())
+            RoomPainter(art, resources).paint(Canvas(it), life, none(), none(), onRug, emptyList(), art.bajou.values.first())
         }
     }
 }

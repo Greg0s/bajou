@@ -9,15 +9,26 @@ import fr.bajou.core.testing.FakeDecisionStore
 import fr.bajou.core.testing.FakeMediaLibrary
 import fr.bajou.core.testing.photo
 import fr.bajou.core.testing.video
+import fr.bajou.core.triage.DecisionStore
 import fr.bajou.core.triage.Triage
 import fr.bajou.core.triage.Verdict
+import java.time.YearMonth
 import java.time.ZoneOffset
 import kotlin.random.Random
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TestTimeSource
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
+
+private class CountedWrites(private val store: DecisionStore) : DecisionStore by store {
+    var count = 0
+    override suspend fun decide(keys: Collection<MediaKey>, verdict: Verdict, completes: Map<YearMonth, MediaKey>) { count++; store.decide(keys, verdict, completes) }
+}
 
 class CopiesTest {
     /** What each file holds, by id. Files with the same size and no entry are different. */
@@ -97,6 +108,42 @@ class CopiesTest {
         before.settle(listOf(CopyChoice(group, setOf(camera.key, filed.key))))
         assertEquals(emptyList<Any>(), before.all())
         assertEquals(listOf(listOf(1L, 3L, 2L)), copies(camera, filed, received).all())
+    }
+
+    /** Pairs of the same photo: 1 and 1001, 2 and 1002... */
+    private fun pairs(count: Int) = (1L..count).flatMap { listOf(photo(it, bytes = 100 + it), photo(1000 + it, bytes = 100 + it)) }
+        .onEach { contents[it.id] = "pair ${it.id % 1000}" }
+
+    private fun choicesOf(items: List<MediaItem>) = items.chunked(2).map { CopyChoice(CopyGroup(Fingerprint("${it[0].id}"), it), setOf(it[0].key)) }
+
+    @Test fun hundredsOfCopiesAreSavedTogether() = runBlocking {
+        val items = pairs(300)
+        val writes = CountedWrites(decisions)
+        val library = FakeMediaLibrary(*items.toTypedArray())
+        val finder = Copies(library, Triage(library, writes) { ZoneOffset.UTC }, mine, wall, reader, store, clock = TestTimeSource())
+        assertEquals(CopiesSettled(300, 0), finder.settle(choicesOf(items)))
+        assertEquals(1, writes.count)
+        assertEquals(300, decisions.history.value.verdicts.size)
+    }
+
+    @Test fun aLongComparisonIsSavedOnTheWay() = runBlocking {
+        val items = pairs(4)
+        val time = TestTimeSource()
+        val slow = object : CopyReader by reader {
+            override suspend fun identical(a: MediaItem, b: MediaItem) = reader.identical(a, b).also { time += 600.milliseconds }
+        }
+        val library = FakeMediaLibrary(*items.toTypedArray())
+        val finder = Copies(library, Triage(library, decisions) { ZoneOffset.UTC }, mine, wall, slow, store, clock = time)
+        val saved = mutableListOf<Int>()
+        finder.settle(choicesOf(items)) { saved += decisions.history.value.verdicts.size }
+        assertEquals(listOf(0, 2, 2, 4), saved)
+    }
+
+    @Test fun stoppingHalfwaySavesWhatWasCompared() = runBlocking {
+        val items = pairs(5)
+        val finder = copies(*items.toTypedArray())
+        launch { finder.settle(choicesOf(items)) { done -> if (done == 3) throw CancellationException() } }.join()
+        assertEquals(mapOf(1001L to Verdict.Discard, 1002L to Verdict.Discard, 1003L to Verdict.Discard), decisions.history.value.verdicts.mapKeys { it.key.id })
     }
 
     @Test fun oneCopyAlwaysStays() {

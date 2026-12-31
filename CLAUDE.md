@@ -23,6 +23,7 @@ Android app (Kotlin, Jetpack Compose, Media3) that sorts and compresses a person
 - `./gradlew pixelDebugAndroidTest` needs KVM. GitHub Actions runs it on every push and prints the results in the job log.
 - Fix a bug by first adding a test that fails because of it.
 - On a phone plugged in by USB, `adb shell am start -n fr.magicwand.essai/.BenchActivity` measures every setting on the phone's `magicwand-test` folders. Results land in `Android/data/fr.magicwand.essai/files/bench`; `report.txt` ends with `DONE`.
+- `SafetyActivity` does the same for what rewrites files: it replaces copies placed in `Pictures/bajou-check` and edits their date and place. Its comment gives the commands. `trial/compare.py` then compares each file with its original on the computer.
 - Video encoder speed and quality can only be judged on a real phone, from the app's shared report on a release build.
 
 ## Git

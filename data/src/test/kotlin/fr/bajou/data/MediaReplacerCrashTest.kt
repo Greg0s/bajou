@@ -34,7 +34,7 @@ class MediaReplacerCrashTest {
 
     /** The photo library of a phone, reduced to what a replacement asks. */
     class Library : ContentProvider() {
-        class Entry(val file: File, var trashed: Boolean = false, var locked: Boolean = false)
+        class Entry(val file: File, var trashed: Boolean = false, var pending: Boolean = false, var locked: Boolean = false, var undated: Boolean = false)
 
         val entries = sortedMapOf<Long, Entry>()
 
@@ -60,7 +60,8 @@ class MediaReplacerCrashTest {
                     addRow(columns.map {
                         when (it) {
                             MediaColumns._ID -> key
-                            MediaColumns.DATA -> entry.file.path
+                            MediaColumns.DATA -> if (entry.locked) "/refused" else entry.file.path
+                            MediaColumns.DATE_TAKEN -> if (entry.undated) 0L else 1_700_000_000_000L
                             MediaColumns.SIZE -> entry.file.length()
                             MediaColumns.RELATIVE_PATH -> "DCIM/Camera/"
                             MediaColumns.MIME_TYPE -> "image/jpeg"
@@ -74,12 +75,13 @@ class MediaReplacerCrashTest {
         override fun query(uri: Uri, columns: Array<String>?, where: String?, args: Array<String>?, order: String?) = query(uri, columns, null, null)
         override fun insert(uri: Uri, values: ContentValues?): Uri = call {
             val id = entries.lastKey() + 1
-            entries[id] = Entry(File(context!!.filesDir, "media-$id").apply { createNewFile() })
+            entries[id] = Entry(File(context!!.filesDir, "media-$id").apply { createNewFile() }, pending = true)
             ContentUris.withAppendedId(uri, id)
         }
         override fun update(uri: Uri, values: ContentValues?, where: String?, args: Array<String>?) = call {
             val entry = entries[ContentUris.parseId(uri)]
             values!!.getAsInteger(MediaColumns.IS_TRASHED)?.let { entry?.trashed = it == 1 }
+            values.getAsInteger(MediaColumns.IS_PENDING)?.let { entry?.pending = it == 1 }
             if (entry == null) 0 else 1
         }
         override fun delete(uri: Uri, where: String?, args: Array<String>?) = call { if (entries.remove(ContentUris.parseId(uri))?.file?.delete() == true) 1 else 0 }
@@ -144,6 +146,24 @@ class MediaReplacerCrashTest {
         library.entries.getValue(1).locked = true // As after the phone restarted.
         runBlocking { replacer.recover() }
         assertTrue(it, isWhole(content()) || library.entries.values.any { entry -> !entry.trashed && entry.file.readBytes().contentEquals(original) })
+
+        library.entries.getValue(1).locked = false // The person agreed.
+        runBlocking { replacer.recover() }
+        assertTrue("$it, then allowed", isWhole(content()))
+        assertFalse("$it, then allowed", note.exists())
+        assertTrue("$it: no second copy in the gallery", library.entries.values.count { entry -> !entry.trashed && !entry.pending } == 1)
+    }
+
+    /** Seen on a Pixel 9: the agreement goes with the app, and the date of the file could no longer be given back. */
+    @Test fun aPhotoWithoutADateInsideNeverLosesTheOneOfItsFile() = atEveryMoment {
+        library.entries.getValue(1).run { locked = true; undated = true; file.setLastModified(1_800_000_000_000) }
+        val untouched = content().contentEquals(original)
+        runBlocking { replacer.recover() }
+        assertTrue("$it: said", untouched || note.exists())
+        library.entries.getValue(1).locked = false
+        runBlocking { replacer.recover() }
+        assertTrue(it, isWhole(content()))
+        if (!untouched) assertEquals(it, 1_700_000_000L, library.entries.getValue(1).file.lastModified() / 1000)
     }
 
     @Test fun aRepairCutShortIsDoneAgain() = atEveryMoment { moment ->

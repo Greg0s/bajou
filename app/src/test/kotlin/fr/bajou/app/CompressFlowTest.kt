@@ -25,6 +25,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.text.AnnotatedString
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.RoborazziOptions
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import fr.bajou.app.ui.AppTheme
 import fr.bajou.app.ui.Navigation
 import fr.bajou.core.compress.Metadata
@@ -108,6 +110,24 @@ class CompressFlowTest {
         assertEquals(0L, replacer.kept)
         finishTheScene()
         waitFor("Tout est léger")
+    }
+
+    /** Android forgets the agreements of the person when the app is stopped by force or the phone restarts. */
+    @Test fun aFileCutShortIsRepairedOnceThePersonAgrees() {
+        replacer.broken = photo(1)
+        replacer.allowed = false
+        val requests = object : MediaRequests {
+            override fun trash(items: List<MediaItem>) = error("nothing to throw away")
+            override fun edit(items: List<MediaItem>) = PendingIntent.getActivity(compose.activity, 0, Intent(), PendingIntent.FLAG_IMMUTABLE).intentSender.also { asked += items.size; replacer.allowed = true }
+        }
+        val services = testServices(FakeMediaLibrary(photo(1)), FakeDecisionStore(), requests, store, engine, replacer)
+        compose.setContent { CompositionLocalProvider(LocalActivityResultRegistryOwner provides system) { AppTheme { Navigation(services, false) {} } } }
+        waitFor("Un fichier à réparer")
+        captureScreenRoboImage("src/test/screenshots/compress-cut.png", RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.002f)))
+        tap("Réparer")
+        compose.waitUntil(PATIENCE) { replacer.broken == null }
+        assertEquals("Android asks about this file only", listOf(1), asked)
+        compose.onNodeWithText("Un fichier à réparer").assertDoesNotExist()
     }
 
     private fun finishTheScene() {

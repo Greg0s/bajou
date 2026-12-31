@@ -13,6 +13,9 @@ curl -sSfL "https://codeload.github.com/ultravideo/kvazaar/tar.gz/refs/tags/v$ve
 echo "$checksum  $work/source.tar.gz" | sha256sum -c --quiet
 tar xzf "$work/source.tar.gz" -C "$work"
 src=$work/kvazaar-$version/src
+# Closing an encoder frees locks that were never made. Android stops the app the second time.
+sed -i '/^  kvz_close_rdcost_outfiles();$/d' "$src/encoder.c"
+if grep -q kvz_close_rdcost_outfiles "$src/encoder.c"; then echo "kvazaar changed: check how an encoder is closed" >&2; exit 1; fi
 
 # build <Android ABI> <clang target>
 build() {

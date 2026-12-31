@@ -1,5 +1,7 @@
 package fr.bajou.core.testing
 
+import fr.bajou.core.copies.CopyStore
+import fr.bajou.core.copies.Fingerprint
 import fr.bajou.core.folders.FileMover
 import fr.bajou.core.folders.FolderStore
 import fr.bajou.core.folders.sameFolder
@@ -100,6 +102,11 @@ class FakeSortModeStore(start: SortMode = SortMode.Grid) : SortModeStore {
 class FakeWallStore : WallStore {
     override val hung = MutableStateFlow(emptyList<MediaKey>())
     override suspend fun save(hung: List<MediaKey>) { this.hung.value = hung }
+}
+
+class FakeCopyStore : CopyStore {
+    override val accepted = MutableStateFlow(emptyMap<Fingerprint, Int>())
+    override suspend fun accept(groups: Map<Fingerprint, Int>) = accepted.update { it + groups }
 }
 
 fun photo(id: Long, day: String = "2026-08-12", bytes: Long = 4_000_000, folder: String = "DCIM/Camera/") =

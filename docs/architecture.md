@@ -95,6 +95,15 @@ A feature is a tile on the home screen and the screens behind it. Several are bu
 
 `SelectableTile`, `MediaPicture`, `ScreenHeader`, `MainButton`, `BlurredRoom` and `Modifier.glass` cover most screens.
 
+## How copies are found
+
+A copy is a file with exactly the same bytes as another, anywhere in the library, sorted or not. A photo that a messaging app compressed again is not one.
+
+1. `Copies.found` groups the files by weight, which the index already gives. Only files that weigh the same are opened.
+2. `fingerprint()` reads at most 192 KB of each: both ends and four parts in between. `CopyDatabase` keeps the result until the file changes.
+3. `keepFirst` proposes the copy to keep. The person can keep another one, or several: that group is then left alone until a new copy arrives.
+4. `Copies.settle()` compares each copy whole with one that stays, then marks it to discard. Files only leave through the review screen, like any other.
+
 ## How near-identical photos are compared
 
 1. `SimilarPhotos.found` groups the photos still to sort: first by time (`sittings`), then by look (`Thumbprint`, 16 × 16 colors, saved in `PrintDatabase`). Only photos taken within a minute of each other are ever read.

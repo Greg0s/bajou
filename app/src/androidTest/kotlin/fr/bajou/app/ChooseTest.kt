@@ -41,8 +41,8 @@ class ChooseTest {
         addPhotos(Pictures.solo)
         addPhotos(Pictures.family)
         ActivityScenario.launch(MainActivity::class.java).use {
-            waitFor("Choisir")
-            screen.onNodeWithText("Choisir").performScrollTo().performClick()
+            waitFor("Doublons")
+            screen.onNodeWithText("Doublons").performScrollTo().performClick()
             // Both series were added within a few seconds: either can come first.
             repeat(2) {
                 screen.waitUntilAtLeastOneExists(hasContentDescription("Photo 1"), 30_000)

@@ -65,7 +65,7 @@ class ChooseFlowTest {
     @Test fun keepsSeveralUndoesAndReviews() {
         start()
         waitFor("2 séries")
-        compose.onNodeWithText("Choisir").performScrollTo().performClick()
+        compose.onNodeWithText("Doublons").performScrollTo().performClick()
         waitFor("Le même visage sur 5 photos")
         compose.onNodeWithText("1 / 2").assertExists()
         compose.onNodeWithText("Touche les photos à garder").assertIsNotEnabled()
@@ -100,7 +100,7 @@ class ChooseFlowTest {
     @Test fun laterDecidesNothing() {
         start()
         waitFor("2 séries")
-        compose.onNodeWithText("Choisir").performScrollTo().performClick()
+        compose.onNodeWithText("Doublons").performScrollTo().performClick()
         waitFor("Le même visage"); tap("Plus tard")
         waitFor("Une ligne par personne"); tap("Plus tard")
         waitFor("2 séries t’attendent")
@@ -110,7 +110,7 @@ class ChooseFlowTest {
     @Test fun holdingShowsTheWholePhotoWithoutChoosingIt() {
         start()
         waitFor("2 séries")
-        compose.onNodeWithText("Choisir").performScrollTo().performClick()
+        compose.onNodeWithText("Doublons").performScrollTo().performClick()
         waitFor("Le même visage")
         choice(2).performTouchInput { longClick() }
         compose.waitUntil(PATIENCE) { compose.onAllNodes(hasText("Photo 2")).fetchSemanticsNodes().isNotEmpty() }

@@ -136,8 +136,8 @@ class ScreenshotTest {
     /** As many tiles as the app will have, with the longest texts. Two features bring their own label and icon later. */
     private val features = listOf(
         FeatureTile(R.string.compress, R.drawable.ic_shrink, 11_600_000_000, "11,6 Go à gagner") {},
-        FeatureTile(R.string.app_name, R.drawable.ic_photo, 0L, "Rien en double") {},
-        FeatureTile(R.string.app_name, R.drawable.ic_photo, null, null) {},
+        FeatureTile(R.string.choose_tile, R.drawable.ic_choose, 14L, "214 copies") {},
+        FeatureTile(R.string.dates_title, R.drawable.ic_place, null, null) {},
         FeatureTile(R.string.folders_title, R.drawable.ic_folder, 128L, "128 à ranger") {},
         FeatureTile(R.string.routines, R.drawable.ic_clock, 1L, "Aucune active") {},
     )

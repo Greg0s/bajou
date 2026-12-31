@@ -2,6 +2,16 @@
 
 What changes for the people who use Bajou, latest version first. The section of a version becomes the text of its [release](https://github.com/Greg0s/bajou/releases).
 
+## 0.3.11 - 2026-12-31
+
+- Stroke Bajou by sliding a finger on it. The page does not move under your hand.
+- Touch things in the room as fast as you like: their movements follow one another without a jump.
+- Fixed: the shadow of a photo or a box no longer jumps with it, boxes are no longer cut, and the plant no longer bends the wall.
+- The app opens on Bajou, who walks to its place in the room. No more white flash or spinning wheel.
+- PNG pictures and screenshots can be made lighter.
+- Look at the effect of a compression up to 20 times closer.
+- Fixed: compression only offers the settings of the kind of file you chose.
+
 ## 0.3.10 - 2026-12-31
 
 - Fixed: the screen flashed for an instant each time a photo left the pile while sorting.

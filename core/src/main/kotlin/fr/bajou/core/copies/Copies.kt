@@ -9,9 +9,12 @@ import fr.bajou.core.media.MediaLibrary
 import fr.bajou.core.sharedIn
 import fr.bajou.core.triage.Triage
 import fr.bajou.core.triage.Verdict
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -19,6 +22,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.withContext
 
 /** Reads files to compare them. Never writes. */
 interface CopyReader {
@@ -74,6 +78,7 @@ class Copies(
     private val library: MediaLibrary, private val triage: Triage, folders: Flow<Set<String>>, hung: Flow<List<MediaKey>>,
     private val reader: CopyReader, private val store: CopyStore,
     scope: CoroutineScope? = null,
+    private val clock: TimeSource = TimeSource.Monotonic,
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
     val found: Flow<CopiesFound> = combine(library.items, triage.overview, folders, hung, store.accepted) { items, overview, mine, wall, accepted ->
@@ -95,28 +100,49 @@ class Copies(
     /**
      * Marks the copies the person does not keep. Each one is compared whole with a copy that stays, right now: what was seen earlier is
      * not proof enough. Nothing leaves the phone before the review screen.
+     *
+     * Saving means reading the whole library again, so what was compared is saved every second and not copy by copy. Stopping halfway
+     * saves it too, and leaves the other copies for the next time.
      */
     suspend fun settle(choices: List<CopyChoice>, onProgress: (done: Int) -> Unit = {}): CopiesSettled {
         store.accept(choices.filter { it.kept.size > 1 }.associate { it.group.fingerprint to it.kept.size })
         val verdicts = triage.overview.first().verdicts
+        val staying = LinkedHashSet<MediaItem>()
+        val leaving = mutableListOf<MediaItem>()
+        var saved = clock.markNow()
+        suspend fun save() {
+            // What stays goes first: a photo already decided is never without its decision.
+            if (staying.isNotEmpty()) triage.decide(staying, Verdict.Keep)
+            if (leaving.isNotEmpty()) triage.decide(leaving, Verdict.Discard)
+            staying.clear()
+            leaving.clear()
+            saved = clock.markNow()
+        }
         var done = 0
         var discarded = 0
-        for ((group, kept) in choices) {
-            val (staying, leaving) = group.items.partition { it.key in kept }
-            val reference = staying.first()
-            for (copy in leaving) {
-                if (reader.identical(reference, copy)) {
-                    // The one that stays takes over what was decided about the photo.
-                    if (verdicts[copy.key] == Verdict.Keep && verdicts[reference.key] == null) triage.decide(reference, Verdict.Keep)
-                    triage.decide(copy, Verdict.Discard)
-                    discarded++
-                } else store.accept(mapOf(group.fingerprint to group.items.size))
-                onProgress(++done)
+        try {
+            for ((group, kept) in choices) {
+                val reference = group.items.first { it.key in kept }
+                for (copy in group.items) {
+                    if (copy.key in kept) continue
+                    if (reader.identical(reference, copy)) {
+                        // The one that stays takes over what was decided about the photo.
+                        if (verdicts[copy.key] == Verdict.Keep && verdicts[reference.key] == null) staying += reference
+                        leaving += copy
+                        discarded++
+                    } else store.accept(mapOf(group.fingerprint to group.items.size))
+                    if (saved.elapsedNow() >= SAVE_EVERY) save()
+                    onProgress(++done)
+                }
             }
+        } finally {
+            withContext(NonCancellable) { save() }
         }
         return CopiesSettled(discarded, done - discarded)
     }
 }
+
+private val SAVE_EVERY = 1.seconds
 
 /** Files that could be the same, by size. */
 internal fun sameSize(items: List<MediaItem>): List<List<MediaItem>> =

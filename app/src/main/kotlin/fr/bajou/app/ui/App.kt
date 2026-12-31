@@ -38,6 +38,7 @@ import androidx.navigation3.ui.NavDisplay
 import fr.bajou.app.Services
 import fr.bajou.app.ui.about.AboutRoute
 import fr.bajou.app.ui.about.aboutScreens
+import fr.bajou.app.ui.compress.RepairCutReplacement
 import fr.bajou.app.ui.memory.Meeting
 import fr.bajou.app.ui.memory.memoryScreens
 import fr.bajou.app.ui.routines.UnlockForNights
@@ -88,6 +89,7 @@ fun Navigation(services: Services, partialAccess: Boolean, onReady: () -> Unit =
     val rooms = remember { mutableIntStateOf(0) }
     SystemBarIcons(light = isSystemInDarkTheme() || rooms.intValue > 0)
     UnlockForNights(services)
+    RepairCutReplacement(services)
     val sparks = remember { Sparks() }
     val emptyFrame by services.wall.hasRoom.collectAsStateWithLifecycle(false)
     CompositionLocalProvider(LocalMediaImages provides services.images, LocalRoomsOnScreen provides rooms, LocalSparks provides sparks, LocalEmptyFrame provides emptyFrame) {

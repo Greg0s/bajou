@@ -16,9 +16,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
-import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
 import fr.bajou.core.media.MediaItem
 import fr.bajou.data.MediaMover
 import fr.bajou.data.uri
@@ -68,7 +66,6 @@ class MoveTest {
     private fun waitFor(text: String) = captures.ifItFails("move") { screen.waitUntilAtLeastOneExists(hasText(text), 20_000) }
     private fun tap(text: String) { waitFor(text); screen.onNodeWithText(text).performClick() }
     private fun scrollAndTap(text: String) { waitFor(text); screen.onNodeWithText(text).performScrollTo().performClick() }
-    private fun answerSystem(button: String) = checkNotNull(device.wait(Until.findObject(By.res("android:id/$button")), 20_000)) { "No system question" }.click()
 
     /** The other tests count the files of the phone. */
     @After fun cleanUp() = SharedStorage.deleteFolders("Android/media/fr.bajou.movetest/", "Pictures/Bajou-test/", "DCIM/Bajou-test/")
@@ -90,13 +87,13 @@ class MoveTest {
             tap("Tout choisir"); captures.take("app-7-folder")
             tap("Ranger 2 éléments ailleurs")
             tap("Bajou-test")
-            answerSystem("button2")
+            device.answerSystem("button2")
             waitFor("Ranger 2 éléments ailleurs")
             assertEquals("refused by the person", before.toSet(), photos().toSet())
 
             tap("Ranger 2 éléments ailleurs")
             tap("Bajou-test")
-            answerSystem("button1")
+            device.answerSystem("button1")
             waitFor("2 éléments sont rangés."); captures.take("app-8-moved")
         }
 

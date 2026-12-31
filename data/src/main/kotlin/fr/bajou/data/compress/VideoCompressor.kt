@@ -7,6 +7,7 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.os.ParcelFileDescriptor
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.Effect
@@ -42,6 +43,7 @@ import fr.bajou.core.compress.soundBitrate
 import fr.bajou.core.compress.videoBitrate
 import fr.bajou.core.compress.worthIt
 import fr.bajou.core.details.DetailsFile
+import fr.bajou.core.details.ExtraTracks
 import fr.bajou.core.details.VideoContents
 import fr.bajou.core.details.VideoLabel
 import fr.bajou.core.media.MediaKind
@@ -66,6 +68,8 @@ internal class VideoCompressor(private val context: Context) {
         val width: Int, val height: Int, val durationMs: Long, val fps: Double, val date: String?,
         val place: Pair<Float, Float>?, val hdr: Boolean, val soundBitrate: Int?,
         val contents: VideoContents,
+        /** Weight of the tracks that are neither picture nor sound. */
+        val extraBytes: Long,
     )
 
     /** What the encoder is asked for. */
@@ -130,7 +134,7 @@ internal class VideoCompressor(private val context: Context) {
             // Encoders overshoot, more so on short or busy scenes. Two sizes tell how this one reacts to the bitrate.
             var last = 0L to 0L
             repeat(3) {
-                val size = target.length()
+                val size = target.length() + before.extraBytes
                 if (size <= goal.bytes) return@repeat
                 val slope = (size - last.second).toDouble() / (request.bitrate - last.first)
                 val corrected = request.bitrate - (size - goal.bytes * 0.97) / slope.coerceAtLeast(before.durationMs / 80_000.0)
@@ -139,10 +143,15 @@ internal class VideoCompressor(private val context: Context) {
                 request = Request(corrected.toInt(), request.codec, request.shortSide, request.maxFps, request.sound, request.place, request.labels)
                 export = export(source, target, request, progress = progress)
             }
-            if (target.length() > goal.bytes) skip(SkipReason.WeightTooLow, "${target.length()} bytes instead of ${goal.bytes}")
+            if (target.length() + before.extraBytes > goal.bytes) skip(SkipReason.WeightTooLow, "${target.length()} bytes instead of ${goal.bytes}")
         }
 
         return withContext(Dispatchers.IO) {
+            // Media3 leaves out what is neither picture nor sound, such as the movements of the phone.
+            DeviceFile.open(context.contentResolver, source).use { original ->
+                DeviceFile(ParcelFileDescriptor.open(target, ParcelFileDescriptor.MODE_READ_WRITE)).use { ExtraTracks.copy(original, it) }
+                DeviceFile.open(context.contentResolver, Uri.fromFile(target)).use { if (!ExtraTracks.same(original, it)) skip(SkipReason.WouldLose, "extra tracks") }
+            }
             val written = Uri.fromFile(target)
             val after = info(written)
             difference(before, after, plan.width, plan.height, request.maxFps, request.sound)?.let { skip(SkipReason.WouldLose, it) }
@@ -223,7 +232,9 @@ internal class VideoCompressor(private val context: Context) {
             if (width == 0 || height == 0 || duration == 0L) skip(SkipReason.Unreadable, "no video track")
             val upright = number(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION) % 180 == 0L
             val tracks = tracks(uri)
-            val (contents, details) = DeviceFile.open(context.contentResolver, uri).use { DetailsFile.contents(it) to DetailsFile.read(it, MediaKind.Video) }
+            val (contents, details, extraBytes) = DeviceFile.open(context.contentResolver, uri).use {
+                Triple(DetailsFile.contents(it), DetailsFile.read(it, MediaKind.Video), ExtraTracks.bytes(it))
+            }
             return Info(
                 if (upright) width else height, if (upright) height else width, duration,
                 if (frames > 0) frames * 1000.0 / duration else 30.0,
@@ -232,7 +243,7 @@ internal class VideoCompressor(private val context: Context) {
                 r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_LOCATION)?.let(::parsePlace)
                     // Android does not read the place where iPhones write it.
                     ?: details.place?.let { it.latitude.toFloat() to it.longitude.toFloat() },
-                tracks.first, tracks.second, contents,
+                tracks.first, tracks.second, contents, extraBytes,
             )
         } finally {
             r.release()

@@ -14,7 +14,7 @@ import java.util.Locale
  * the file and the former one becomes an empty box, so that a video of several gigabytes needs a few kilobytes of writing.
  */
 internal object Mp4Details {
-    private class Box(val type: String, val start: Long, val size: Long)
+    class Box(val type: String, val start: Long, val size: Long)
 
     fun read(source: ByteSource): Details {
         val moov = moov(source, topLevel(source))
@@ -121,7 +121,7 @@ internal object Mp4Details {
 
     private fun withoutTimes(header: ByteArray) = header.also { putTime(it, 0, 0) }.toList()
 
-    private fun topLevel(source: ByteSource): List<Box> {
+    fun topLevel(source: ByteSource): List<Box> {
         val boxes = ArrayList<Box>()
         var at = 0L
         while (at < source.size) {
@@ -140,7 +140,7 @@ internal object Mp4Details {
         return boxes
     }
 
-    private fun moov(source: ByteSource, boxes: List<Box>): ByteArray {
+    fun moov(source: ByteSource, boxes: List<Box>): ByteArray {
         val box = boxes.singleOrNull { it.type == "moov" } ?: unsupported("video without an index")
         if (box.size > MAX_INDEX) unsupported("video index too large")
         val bytes = source.read(box.start, box.size.toInt())
@@ -148,9 +148,9 @@ internal object Mp4Details {
         return bytes
     }
 
-    private val Box.end get() = (start + size).toInt()
+    val Box.end get() = (start + size).toInt()
 
-    private fun children(b: ByteArray, from: Int, to: Int = b.size): List<Box> {
+    fun children(b: ByteArray, from: Int, to: Int = b.size): List<Box> {
         val boxes = ArrayList<Box>()
         var at = from
         // Some files end a list with four zero bytes.
@@ -300,17 +300,17 @@ internal object Mp4Details {
     private fun parseLocation(text: String): GeoPoint? =
         LOCATION.find(text)?.let { GeoPoint.orNull(it.groupValues[1].toDouble(), it.groupValues[2].toDouble()) }
 
-    private fun box(type: String, content: ByteArray) = ByteArray(HEADER + content.size).also {
+    fun box(type: String, content: ByteArray) = ByteArray(HEADER + content.size).also {
         write32(it, 0, it.size)
         type.toByteArray(Charsets.ISO_8859_1).copyInto(it, 4)
         content.copyInto(it, HEADER)
     }
 
-    private fun type(b: ByteArray, at: Int) = String(b, at, 4, Charsets.ISO_8859_1)
-    private fun get32(b: ByteArray, i: Int): Long = (0..3).fold(0L) { v, k -> (v shl 8) or (b[i + k].toLong() and 0xFF) }
-    private fun write32(b: ByteArray, i: Int, v: Int) { for (k in 0..3) b[i + k] = (v ushr (24 - 8 * k)).toByte() }
+    fun type(b: ByteArray, at: Int) = String(b, at, 4, Charsets.ISO_8859_1)
+    fun get32(b: ByteArray, i: Int): Long = (0..3).fold(0L) { v, k -> (v shl 8) or (b[i + k].toLong() and 0xFF) }
+    fun write32(b: ByteArray, i: Int, v: Int) { for (k in 0..3) b[i + k] = (v ushr (24 - 8 * k)).toByte() }
 
-    private const val HEADER = 8
+    const val HEADER = 8
     private const val MAX_INDEX = 64_000_000L
     /** Seconds between 1904, where video dates start, and 1970. */
     private const val EPOCH_1904 = 2_082_844_800L

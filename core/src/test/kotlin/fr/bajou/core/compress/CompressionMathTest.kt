@@ -51,6 +51,14 @@ class CompressionMathTest {
         assertEquals(ExpectedLoss.Strong, estimate(item, pro).loss)
     }
 
+    @Test fun `a screenshot follows its own estimate`() {
+        val item = photo(1, bytes = 1_000_000).copy(name = "Screenshot_1.PNG", width = 1080, height = 2424)
+        assertEquals(650_000L, estimate(item, CompressionSettings.Optimal).bytes)
+        assertEquals(850_000L, estimate(item, CompressionSettings(PhotoSettings(PhotoGoal.Quality(QualityLevel.Max)))).bytes)
+        assertEquals(500_000L, estimate(item, CompressionSettings(PhotoSettings(PhotoGoal.Weight(500_000)))).bytes)
+        assertEquals("already light enough", 1_000_000L, estimate(item, CompressionSettings(PhotoSettings(PhotoGoal.Weight(2_000_000)))).bytes)
+    }
+
     @Test fun `a video estimate uses its duration`() {
         val item = video(1, bytes = 73_000_000).copy(width = 3840, height = 2160, duration = Duration.ofSeconds(13))
         assertEquals(20_000_000.0, estimate(item, CompressionSettings.Optimal).bytes.toDouble(), 2e6)

@@ -95,6 +95,21 @@ class CompressionEngineTest {
         assertHdr(false)
     }
 
+    @Test fun aScreenshotStaysAPngAndLooksTheSame() {
+        val item = addMedia("screenshot.png", MediaKind.Photo)
+        val before = bytes(item).let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+        for (effort in PhotoEffort.entries) {
+            compress(item, CompressionSettings(PhotoSettings(effort = effort)))
+            assertTrue(PngPhoto.isPng(target.readBytes()))
+            val after = BitmapFactory.decodeFile(target.path)
+            assertEquals(before.width to before.height, after.width to after.height)
+            for (y in 0 until before.height step 7) for (x in 0 until before.width step 7) for (shift in listOf(0, 8, 16)) {
+                val moved = (before.getPixel(x, y) shr shift and 0xFF) - (after.getPixel(x, y) shr shift and 0xFF)
+                assertTrue("$x $y moved by $moved", moved in -2..2)
+            }
+        }
+    }
+
     @Test fun photoReachesTheWantedWeight() {
         val item = addMedia("photo.jpg", MediaKind.Photo)
         val wanted = item.sizeBytes * 6 / 10
@@ -129,7 +144,7 @@ class CompressionEngineTest {
     }
 
     @Test fun previewsShowTheSamePictureTwice() = runBlocking {
-        for ((asset, kind) in listOf("photo.jpg" to MediaKind.Photo, "video.mp4" to MediaKind.Video)) {
+        for ((asset, kind) in listOf("photo.jpg" to MediaKind.Photo, "screenshot.png" to MediaKind.Photo, "video.mp4" to MediaKind.Video)) {
             val item = addMedia(asset, kind)
             val settings = CompressionSettings(video = VideoSettings(codec = VideoCodec.Hevc))
             val preview = engine.load(item, settings)

@@ -100,6 +100,8 @@ The thresholds lean the same way: when in doubt, a face is shown.
 
 Photos: the main picture is encoded again, every other byte is copied (`JpegContainer`). What the person asks to remove is blanked in place, so that no offset inside the file moves. Videos: Media3 with the phone's hardware encoder; the sound is copied unless asked otherwise. The thresholds of `QualityLevel` come from measurements on a Pixel 9, do not change them without new ones.
 
+PNG pictures, mostly screenshots, stay PNG (`PngPhoto`, plain Kotlin). JPEG would blur text, and a palette of 256 colors shows bands in photos. Instead, each color may move by a few steps out of 255 (`QualityLevel.tolerance`) where that makes the description of the picture repeat itself. Plain areas do not move at all, and the result is compared with the original pixel by pixel. The limit on the picture size does not apply to them.
+
 Two encoders write JPEG pictures, and the person chooses: the phone's own (`PhotoEffort.Fast`), or mozjpeg (`Thorough`), lighter and slower for the same quality. Each one has its own quality scale and its own thresholds (`JpegEncoder.fidelity`).
 
 ## Dates and places

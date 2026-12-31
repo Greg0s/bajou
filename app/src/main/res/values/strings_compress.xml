@@ -135,7 +135,8 @@
     <string name="detail_motion">animation</string>
     <string name="detail_nothing">seulement l’image</string>
 
-    <string name="effect_zoom">Zoom 3×</string>
+    <string name="effect_zoom">Zoom %1$s×</string>
+    <string name="effect_closer">Zoomer davantage</string>
     <string name="effect_other">Autre exemple</string>
     <string name="effect_original">Originale</string>
     <string name="effect_lighter">Allégée</string>

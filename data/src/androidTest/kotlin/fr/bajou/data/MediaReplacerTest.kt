@@ -67,6 +67,7 @@ class MediaReplacerTest {
     }
 
     @Test fun replacesAPhotoAndKeepsItsPlaceInTheLibrary() = check("photo.jpg", MediaKind.Photo)
+    @Test fun replacesAScreenshotAndKeepsItsPlaceInTheLibrary() = check("screenshot.png", MediaKind.Photo)
     @Test fun replacesAVideoAndKeepsItsPlaceInTheLibrary() = check("video.mp4", MediaKind.Video)
 
     /** The app died while writing: the file on the phone is broken, the note is still there. */

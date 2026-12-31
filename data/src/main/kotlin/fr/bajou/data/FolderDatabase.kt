@@ -34,6 +34,12 @@ internal abstract class FolderDao {
     protected abstract suspend fun deletePlan(id: Long, name: String, addedAt: Long)
 
     @Transaction
+    open suspend fun restore(folders: List<FolderRow>, plans: List<PlannedMoveRow>) {
+        folders.forEach { add(it) }
+        plans.forEach { plan(it) }
+    }
+
+    @Transaction
     open suspend fun remove(path: String) {
         deleteFolder(path)
         deletePlansFor(path)
@@ -61,7 +67,10 @@ class RoomFolderStore(context: Context, name: String? = "folders.db") : FolderSt
 
     override suspend fun add(folder: String) = dao.add(FolderRow(folder))
     override suspend fun remove(folder: String) = dao.remove(folder)
-    override suspend fun plan(key: MediaKey, folder: String) = dao.plan(PlannedMoveRow(key.id, key.name, key.addedAt.toEpochMilli(), folder))
+    override suspend fun restore(folders: Set<String>, plans: Map<MediaKey, String>) =
+        dao.restore(folders.map(::FolderRow), plans.map { (key, folder) -> row(key, folder) })
+    override suspend fun plan(key: MediaKey, folder: String) = dao.plan(row(key, folder))
+    private fun row(key: MediaKey, folder: String) = PlannedMoveRow(key.id, key.name, key.addedAt.toEpochMilli(), folder)
     override suspend fun unplan(keys: Set<MediaKey>) = dao.unplan(keys)
 
     fun close() = database.close()

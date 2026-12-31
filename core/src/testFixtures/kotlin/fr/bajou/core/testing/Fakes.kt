@@ -50,6 +50,12 @@ class FakeDecisionStore : DecisionStore {
         history.update { it.copy(verdicts = it.verdicts - key, sortedMonths = completedBy.keys.toSet()) }
     }
 
+    override suspend fun restore(verdicts: Map<MediaKey, Verdict>, months: Set<YearMonth>) {
+        for (month in months) completedBy.putIfAbsent(month, nobody)
+        history.update { it.copy(verdicts = it.verdicts + verdicts, sortedMonths = completedBy.keys.toSet()) }
+    }
+    private val nobody = photo(-1).key
+
     override suspend fun forget(keys: Set<MediaKey>) = history.update { it.copy(verdicts = it.verdicts - keys) }
 }
 
@@ -59,6 +65,10 @@ class FakeFolderStore(vararg folders: String) : FolderStore {
     override val plans = MutableStateFlow(emptyMap<MediaKey, String>())
 
     override suspend fun add(folder: String) = folders.update { it + folder }
+    override suspend fun restore(folders: Set<String>, plans: Map<MediaKey, String>) {
+        this.folders.update { it + folders }
+        this.plans.update { it + plans }
+    }
     override suspend fun remove(folder: String) {
         folders.update { it - folder }
         plans.update { plans -> plans.filterValues { it != folder } }

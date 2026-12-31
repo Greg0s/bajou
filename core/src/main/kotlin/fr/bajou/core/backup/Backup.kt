@@ -2,6 +2,7 @@ package fr.bajou.core.backup
 
 import fr.bajou.core.compress.CompressionSettings
 import fr.bajou.core.compress.PhotoEffort
+import fr.bajou.core.compress.Preset
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKey
 import fr.bajou.core.routines.Routine
@@ -16,7 +17,9 @@ import java.time.YearMonth
  * new keys, so the date and the size are there to recognize it.
  */
 data class SavedFile(
-    val key: MediaKey, val takenAt: Instant, val sizeBytes: Long,
+    val key: MediaKey,
+    /** With a negative [sizeBytes], the app did not see the file when it made the backup: only the key can find it again. */
+    val takenAt: Instant, val sizeBytes: Long,
     val verdict: Verdict? = null,
     /** Already compressed, or not worth it. */
     val handled: Boolean = false,
@@ -35,6 +38,8 @@ data class Backup(
     val sortedMonths: Set<YearMonth> = emptySet(),
     val folders: Set<String> = emptySet(),
     val presets: List<SavedPreset> = emptyList(),
+    /** Rank of the chosen one in [presets], or the negative id of a built-in one. */
+    val chosen: Int = Preset.Optimal.id.toInt(),
     val effort: PhotoEffort = PhotoEffort.Thorough,
     val routines: Set<Routine> = emptySet(),
     val weeklyAt: WeeklyTime = WeeklyTime(),
@@ -71,7 +76,7 @@ fun Backup.restoreOn(items: List<MediaItem>, decided: Map<MediaKey, Verdict> = e
     val taken = here.values.mapTo(HashSet()) { it.key }
     val lookalikes = items.filter { it.key !in taken }.groupBy { it.name to it.sizeBytes }
     val sure = HashSet<SavedFile>(here.keys)
-    for ((look, saved) in lost.groupBy { it.key.name to it.sizeBytes }) {
+    for ((look, saved) in lost.filter { it.sizeBytes >= 0 }.groupBy { it.key.name to it.sizeBytes }) {
         val item = lookalikes[look]?.singleOrNull() ?: continue
         val file = saved.singleOrNull() ?: continue
         val apart = Duration.between(file.takenAt, item.takenAt).abs()
@@ -91,6 +96,6 @@ fun Backup.restoreOn(items: List<MediaItem>, decided: Map<MediaKey, Verdict> = e
         plans = here.mapNotNull { (saved, item) -> saved.plan?.takeIf { verdicts[item.key] == Verdict.Keep }?.let { item.key to it } }.toMap(),
         wall = here.filterKeys { it.frame != null }.entries.sortedBy { it.key.frame }.map { it.value.key },
         found = here.size,
-        missing = files.size - here.size,
+        missing = files.count { it.sizeBytes >= 0 && it !in here },
     )
 }

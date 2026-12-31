@@ -4,6 +4,7 @@ import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKey
 import fr.bajou.core.media.MediaLibrary
 import fr.bajou.core.sharedIn
+import java.time.YearMonth
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +38,8 @@ class Triage(
     }
 
     suspend fun undo(key: MediaKey) = writes.withLock { store.undo(key) }
+
+    suspend fun restore(verdicts: Map<MediaKey, Verdict>, months: Set<YearMonth>) = writes.withLock { store.restore(verdicts, months) }
 
     /** For files that are no longer under [keys], such as a renamed one. */
     suspend fun forget(keys: Set<MediaKey>) = writes.withLock { store.forget(keys) }

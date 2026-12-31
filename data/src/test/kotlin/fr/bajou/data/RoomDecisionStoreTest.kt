@@ -53,6 +53,16 @@ class RoomDecisionStoreTest {
         assertEquals(TriageHistory(sortedMonths = setOf(august)), history)
     }
 
+    @Test fun restoredMonthsStaySortedWhateverIsUndone() {
+        val july = YearMonth.of(2026, 7)
+        val history = both {
+            it.decide(a, Verdict.Discard, august)
+            it.restore(mapOf(b to Verdict.Keep), setOf(july, august))
+            it.undo(b)
+        }
+        assertEquals(TriageHistory(mapOf(a to Verdict.Discard), setOf(july, august)), history)
+    }
+
     @Test fun decisionsSurviveARestart() = runBlocking {
         RoomDecisionStore(context).run { decide(a, Verdict.Discard, august); close() }
         val reopened = RoomDecisionStore(context)

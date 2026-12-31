@@ -44,6 +44,7 @@ object BackupFile {
             backup.sortedMonths.sorted().forEach { add(listOf("month", it)) }
             backup.folders.sorted().forEach { add(listOf("folder", it)) }
             backup.presets.forEach { add(listOf("preset", it.name) + fields(it.settings)) }
+            add(listOf("chosen", backup.chosen))
             add(listOf("effort", backup.effort.name))
             backup.routines.sorted().forEach { add(listOf("routine", it.name)) }
             add(listOf("weekly", backup.weeklyAt.day.value, backup.weeklyAt.time.toSecondOfDay() / 60))
@@ -94,6 +95,7 @@ object BackupFile {
                     "month" -> months += YearMonth.parse(f[1])
                     "folder" -> folders += f[1]
                     "preset" -> presets += SavedPreset(f[1], settings(f.drop(2)))
+                    "chosen" -> backup = backup.copy(chosen = f[1].toInt())
                     "effort" -> backup = backup.copy(effort = PhotoEffort.valueOf(f[1]))
                     "routine" -> Routine.entries.firstOrNull { it.name == f[1] }?.let { routines += it }
                     "weekly" -> backup = backup.copy(weeklyAt = WeeklyTime(DayOfWeek.of(f[1].toInt()), LocalTime.ofSecondOfDay(f[2].toLong() * 60)))

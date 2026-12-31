@@ -66,7 +66,16 @@ class SafetyActivity : ComponentActivity() {
         val items = library.items.first().filter { it.folder == FOLDER }.sortedBy { it.name }
         log("${items.size} files, note left: ${File(filesDir, "replacing").exists()}")
         when (step) {
-            "recover" -> { replacer.recover(); log("note left: ${File(filesDir, "replacing").exists()}") }
+            "recover" -> {
+                replacer.recover()
+                // Android takes the access back when the app is stopped by force: ask for it again, as the real app does.
+                replacer.unrepaired()?.let { broken ->
+                    log("not repaired without asking: ${broken.name}, ${row(broken)}")
+                    question.launch(IntentSenderRequest.Builder(DeviceMediaRequests(this).edit(listOf(broken))).build())
+                    if (answer.await()) replacer.recover() else log("refused by Android")
+                }
+                log("note left: ${File(filesDir, "replacing").exists()}")
+            }
             "free" -> log("${replacer.deleteKept()} bytes freed")
             "frames" -> frames(items.filter { it.kind == MediaKind.Video }, ::log)
             else -> if (items.isEmpty()) log("nothing to do: Android has not indexed the copies yet") else {

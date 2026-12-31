@@ -67,6 +67,13 @@
     <string name="effort_thorough">Soigné</string>
     <string name="effort_fast_why">2 à 3 fois plus rapide, mais des photos un peu plus lourdes.</string>
     <string name="effort_thorough_why" formatted="false">Des photos environ 13 % plus légères, mais 2 à 3 fois plus long.</string>
+    <string name="originals_keep">Garder les originaux</string>
+    <string name="originals_removed">Remplacés, puis 30 jours dans la corbeille</string>
+    <string name="originals_kept">Copies à côté : environ %1$s de plus</string>
+    <plurals name="compress_copies">
+        <item quantity="one">Créer %1$s copie allégée</item>
+        <item quantity="other">Créer %1$s copies allégées</item>
+    </plurals>
     <string name="see_effect">Voir l’effet</string>
     <string name="pro_mode">Mode pro</string>
     <string name="see">Voir</string>
@@ -158,6 +165,8 @@
     <string name="working_expected">déjà gagnés sur environ %1$s</string>
     <string name="working_position">%1$s sur %2$s</string>
     <string name="working_help">Tu peux fermer l’application, je continue. Chaque original n’est remplacé qu’après vérification.</string>
+    <string name="working_help_copies">Tu peux fermer l’application, je continue. Tes originaux ne changent pas.</string>
+    <string name="working_copies">copies créées sur %1$s</string>
     <string name="working_stop">Arrêter</string>
     <string name="working_progress">%1$d %% terminé</string>
     <string name="working_channel">Allègement en cours</string>
@@ -165,6 +174,11 @@
     <string name="result_gained">%1$s gagnés</string>
     <string name="result_nothing">Rien n’a changé</string>
     <string name="result_full">Il manque de la place</string>
+    <plurals name="result_copies">
+        <item quantity="one">%1$s copie créée</item>
+        <item quantity="other">%1$s copies créées</item>
+    </plurals>
+    <string name="result_copies_where">Elles sont à côté des originaux, qui n’ont pas changé.</string>
     <plurals name="result_files">
         <item quantity="one">%1$s fichier allégé.</item>
         <item quantity="other">%1$s fichiers allégés.</item>

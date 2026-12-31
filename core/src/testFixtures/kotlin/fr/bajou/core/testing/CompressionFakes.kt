@@ -22,6 +22,8 @@ class FakeCompressionStore : CompressionStore {
     override suspend fun savePreset(name: String, settings: CompressionSettings): Long =
         nextId++.also { id -> mine.update { it + Preset(id, name, settings) } }
     override suspend fun deletePreset(id: Long) = mine.update { all -> all.filter { it.id != id } }
+    override val originals = MutableStateFlow(Originals.Remove)
+    override suspend fun setOriginals(originals: Originals) { this.originals.value = originals }
     override suspend fun setEffort(effort: PhotoEffort) { this.effort.value = effort }
     override val chosen = combine(presets, choice) { all, id -> all.firstOrNull { it.id == id } ?: all.first() }
     override suspend fun choose(id: Long) { choice.value = id }
@@ -56,6 +58,12 @@ class FakeOriginalReplacer : OriginalReplacer {
         if (kept + item.sizeBytes > space) throw SkippedException(SkipReason.NotEnoughSpace, "full")
         kept += item.sizeBytes
         replaced += item.id
+    }
+    val copied = ArrayList<Long>()
+    override suspend fun addCopy(item: MediaItem, lighter: File): MediaKey {
+        check(lighter.readText() == "lighter ${item.id}")
+        copied += item.id
+        return MediaKey(item.id + 1_000_000, "copy of ${item.name}", item.addedAt)
     }
     override suspend fun recover() { recovered++ }
     override suspend fun keptBytes() = kept

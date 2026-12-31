@@ -24,6 +24,10 @@ interface CompressionStore {
     val effort: Flow<PhotoEffort>
     suspend fun setEffort(effort: PhotoEffort)
 
+    /** Only for what the person starts: routines are there to free space, and always replace the originals. */
+    val originals: Flow<Originals>
+    suspend fun setOriginals(originals: Originals)
+
     /** The built-in ones, then the person's own, oldest first. All carry the chosen [effort]. */
     val presets: Flow<List<Preset>>
 

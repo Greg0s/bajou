@@ -39,7 +39,7 @@ At the recommended setting, ten photos lost 54 % of their weight and two videos 
 
 ## What it promises
 
-- An original is only replaced once its lighter version has been read back and checked. It then stays in the system trash for 30 days, unless you empty it sooner.
+- An original is only replaced once its lighter version has been read back and checked. It then stays in the system trash for 30 days, unless you empty it sooner. You can also keep the originals and get light copies next to them.
 - When a file cannot be compressed without losing something, it is left alone and the app says why.
 - No account, no analytics. The app does not even ask for internet access, and [a test](app/src/test/kotlin/fr/bajou/app/PrivacyTest.kt) fails if a library adds it.
 

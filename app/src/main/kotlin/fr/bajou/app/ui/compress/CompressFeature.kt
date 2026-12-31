@@ -58,7 +58,7 @@ fun compress(services: Services) = Feature(
                 BackHandler(onBack = model::cancelPicking)
                 PickScreen(choice.offered, files, model::pick, model::cancelPicking, model::keepPicking)
             } else CompressScreen(
-                choice, kept, compression.hasAv1, onChoose = model::choose, onEffort = model::work, onDelete = model::delete, onFree = model::free, onBack = navigator::back,
+                choice, kept, compression.hasAv1, onChoose = model::choose, onEffort = model::work, onDelete = model::delete, onOriginals = model::keep, onFree = model::free, onBack = navigator::back,
                 onEffect = { navigator.open(EffectRoute(draft = false, choice?.only)) },
                 onPro = {
                     compression.draft.value = choice?.chosen?.preset?.settings ?: CompressionSettings.Optimal

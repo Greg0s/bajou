@@ -7,6 +7,7 @@ import fr.bajou.app.Services
 import fr.bajou.core.compress.CompressionPlan
 import fr.bajou.core.compress.CompressionSettings
 import fr.bajou.core.compress.ExpectedLoss
+import fr.bajou.core.compress.Originals
 import fr.bajou.core.compress.PhotoEffort
 import fr.bajou.core.compress.Preset
 import fr.bajou.core.compress.SkipReason
@@ -53,6 +54,7 @@ data class ChoiceState(
     val picked: Boolean = false,
     /** The kind of every file concerned, null when there are photos and videos. Settings of the other kind would have no effect. */
     val only: MediaKind? = null,
+    val originals: Originals = Originals.Remove,
 ) {
     fun after(choice: PresetChoice) = before - choice.plan.gain
 }
@@ -78,13 +80,13 @@ class CompressViewModel(services: Services, private val ids: Set<Long>?) : ViewM
     val picking = MutableStateFlow<Set<Long>?>(null)
 
     /** Null while the library is being read. */
-    val choice = combine(candidates(services), compression.store.presets, compression.store.chosen, picked) { all, presets, chosen, picked ->
+    val choice = combine(candidates(services), compression.store.presets, compression.store.chosen, compression.store.originals, picked) { all, presets, chosen, originals, picked ->
         val offered = if (ids == null) all else all.filter { it.id in ids }
         val items = if (picked == null) offered else offered.filter { it.id in picked }
         val choices = presets.map { PresetChoice(it, plan(items, it.settings)) }
         val worth = choices.flatMapTo(HashSet()) { it.plan.items }
         ChoiceState(choices, choices.firstOrNull { it.preset.id == chosen.id } ?: choices.first(), worth.sumOf { it.sizeBytes }, lightenings(offered, chosen.settings), picked != null,
-            items.mapTo(HashSet()) { it.kind }.singleOrNull())
+            items.mapTo(HashSet()) { it.kind }.singleOrNull(), originals)
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** The room behind the result, as sorted as the phone is. Null while the library is being read. */
@@ -120,6 +122,7 @@ class CompressViewModel(services: Services, private val ids: Set<Long>?) : ViewM
 
     fun choose(preset: Preset) { viewModelScope.launch { compression.store.choose(preset.id) } }
     fun work(effort: PhotoEffort) { viewModelScope.launch { compression.store.setEffort(effort) } }
+    fun keep(originals: Originals) { viewModelScope.launch { compression.store.setOriginals(originals) } }
     fun delete(preset: Preset) { viewModelScope.launch { compression.store.deletePreset(preset.id) } }
     fun stop() { viewModelScope.launch { compression.job.stop() } }
     fun closeResult() = compression.job.clear()
@@ -131,9 +134,11 @@ class CompressViewModel(services: Services, private val ids: Set<Long>?) : ViewM
         }
     }
 
-    /** Asks about the plan on screen. The work starts with [answered]. */
+    /** Asks about the plan on screen. The work starts with [answered], or at once when no original changes. */
     fun start() {
-        asked = choice.value?.chosen
+        val state = choice.value ?: return
+        if (state.originals == Originals.Keep) return run(state.chosen, state.chosen.plan.items, Originals.Keep)
+        asked = state.chosen
         allowed = 0
         remaining()?.let(pending::trySend)
     }
@@ -149,9 +154,12 @@ class CompressViewModel(services: Services, private val ids: Set<Long>?) : ViewM
         }
         asked = null
         if (allowed == 0) return
-        val items = choice.plan.items.take(allowed)
+        run(choice, choice.plan.items.take(allowed), Originals.Remove)
+    }
+
+    private fun run(choice: PresetChoice, items: List<MediaItem>, originals: Originals) {
         val plan = CompressionPlan(items, items.sumOf { it.sizeBytes }, items.sumOf { estimate(it, choice.preset.settings).bytes })
-        compression.start(plan, choice.preset.settings)
+        compression.start(plan, choice.preset.settings, originals)
         picked.value = null
     }
 }

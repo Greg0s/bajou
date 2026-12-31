@@ -34,6 +34,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -161,3 +163,13 @@ fun QuietButton(label: String, modifier: Modifier = Modifier, onClick: () -> Uni
 fun MainButton(label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     Button(onClick, modifier.fillMaxWidth().heightIn(min = 58.dp).springy(enabled), enabled) { Text(label, textAlign = TextAlign.Center) }
 }
+
+/** Shows a state, on glass. The row around it takes the taps, so that the whole of it is the switch. */
+@Composable
+fun GlassSwitch(on: Boolean) = Switch(
+    on, null,
+    colors = SwitchDefaults.colors(
+        checkedTrackColor = MaterialTheme.colorScheme.primary, checkedThumbColor = Color.White,
+        uncheckedTrackColor = Glass.Evening.edge, uncheckedThumbColor = Color.White, uncheckedBorderColor = Color.Transparent,
+    ),
+)

@@ -54,6 +54,7 @@ import fr.bajou.app.ui.formatSize
 import fr.bajou.app.ui.plural
 import fr.bajou.app.ui.roomPanel
 import fr.bajou.core.compress.CompressionProgress
+import fr.bajou.core.compress.Originals
 import fr.bajou.core.compress.SkipReason
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.triage.RoomState
@@ -78,7 +79,7 @@ fun WorkingScreen(progress: CompressionProgress, onStop: () -> Unit, onBack: () 
                         style = MaterialTheme.typography.titleSmall,
                     )
                 }
-                Text(stringResource(R.string.working_help), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(if (progress.originals == Originals.Keep) R.string.working_help_copies else R.string.working_help), style = MaterialTheme.typography.bodyMedium)
                 androidx.compose.material3.TextButton(
                     onStop, Modifier.align(Alignment.CenterHorizontally),
                     colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Glass.Day.text),
@@ -89,8 +90,12 @@ fun WorkingScreen(progress: CompressionProgress, onStop: () -> Unit, onBack: () 
 ) {
     Column(Modifier.fillMaxWidth().padding(top = 16.dp), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
         Ring(progress.progress)
-        Text(formatSize(counting(progress.gained)), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.displayLarge)
-        Text(stringResource(R.string.working_expected, formatSize(progress.expectedGain)), style = MaterialTheme.typography.bodyLarge)
+        val copies = progress.originals == Originals.Keep
+        Text(if (copies) formatCount(progress.compressed) else formatSize(counting(progress.gained)), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.displayLarge)
+        Text(
+            if (copies) stringResource(R.string.working_copies, formatCount(progress.total)) else stringResource(R.string.working_expected, formatSize(progress.expectedGain)),
+            style = MaterialTheme.typography.bodyLarge,
+        )
     }
 }
 
@@ -117,12 +122,14 @@ private const val BIG_GAIN = 1_000_000_000L
 fun ResultScreen(
     progress: CompressionProgress, keptBytes: Long, room: RoomState, wall: List<MediaItem>, onFree: () -> Unit, onContinue: () -> Unit, onDone: () -> Unit,
 ) = RoomBackground(room, wall) { haze ->
+    val copies = progress.originals == Originals.Keep
     Celebrate(progress.compressed > 0 && !progress.outOfSpace, big = progress.gained >= BIG_GAIN)
     Column(Modifier.fillMaxSize().safeDrawingPadding(), Arrangement.SpaceBetween) {
         Text(
             when {
                 progress.outOfSpace -> stringResource(R.string.result_full)
                 progress.compressed == 0 -> stringResource(R.string.result_nothing)
+                copies -> plural(R.plurals.result_copies, progress.compressed)
                 else -> stringResource(R.string.result_gained, formatSize(countedUp(progress.gained)))
             },
             Modifier.padding(24.dp, 16.dp).semantics { heading() }, style = MaterialTheme.typography.displaySmall,
@@ -131,7 +138,7 @@ fun ResultScreen(
             Modifier.padding(12.dp).fillMaxWidth().roomPanel(Glass.Evening, haze).verticalScroll(rememberScrollState()).padding(16.dp),
             Arrangement.spacedBy(12.dp),
         ) {
-            if (progress.compressed > 0) Text(plural(R.plurals.result_files, progress.compressed), style = MaterialTheme.typography.titleMedium)
+            if (progress.compressed > 0) Text(if (copies) stringResource(R.string.result_copies_where) else plural(R.plurals.result_files, progress.compressed), style = MaterialTheme.typography.titleMedium)
             val skipped = progress.skipped.entries.sortedByDescending { it.value }
             if (skipped.isNotEmpty()) Column {
                 Text(plural(R.plurals.result_skipped, skipped.sumOf { it.value }), style = MaterialTheme.typography.titleSmall)
@@ -140,7 +147,8 @@ fun ResultScreen(
                     color = Glass.Evening.softText, style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            if (keptBytes > 0) {
+            // The originals of former times have nothing to do with these copies, unless their space is needed.
+            if (keptBytes > 0 && (!copies || progress.outOfSpace)) {
                 Text(
                     stringResource(if (progress.outOfSpace) R.string.result_full_help else R.string.result_trash),
                     color = Glass.Evening.softText, style = MaterialTheme.typography.bodyMedium,

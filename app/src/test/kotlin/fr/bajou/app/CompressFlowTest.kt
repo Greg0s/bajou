@@ -135,6 +135,8 @@ class CompressFlowTest {
         compose.onNodeWithContentDescription("Date et lieu : Sans lieu").assertIsSelected()
         tap("Voir")
         compose.waitUntil(PATIENCE) { compose.onAllNodes(hasContentDescription("La même zone, allégée")).fetchSemanticsNodes().isNotEmpty() }
+        tap("Zoom 3×")
+        waitFor("Zoom 6×")
         tap("Revenir au réglage")
         waitFor("Je fixe")
         tap("Enregistrer")

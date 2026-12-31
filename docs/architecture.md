@@ -54,6 +54,7 @@ The app has to feel like a tidy room: soothing first.
 - Durations, curves, page changes and the press of a button live in `ui/Motion.kt`. Use them instead of new values.
 - A tap gets a soft press, nothing more. Falling confetti (`Celebrate` with `big`) are kept for big successes: everything older is sorted, or 1 GB freed at once.
 - What comes next is already there before the current thing leaves: the old page stays under the new one, the next photo under the one being sorted.
+- Opening: Android shows Bajou on the color of the wall (`Theme.App`), then `Curtain.kt` takes over at the same place and Bajou goes to its spot in the room. It leaves as soon as the photos are known, and only speaks after 600 ms.
 - Home fits a phone screen without scrolling, system bars included (`homeFitsBetweenTheSystemBars`): keep the details on tiles to one line. Where it cannot fit, `RoomPage` moves the panel over the room.
 - The photos on the wall are a detail: no button leads to them. Touching a frame on the home screen offers to change it for a few seconds (`WallFrames.kt`), and one empty frame waits while a kept photo can still hang. Screen readers get the same through invisible buttons over the frames.
 - Nothing reacts to the tilt of the phone.
@@ -107,7 +108,7 @@ The thresholds lean the same way: when in doubt, a face is shown.
 5. `MediaReplacer` first copies the original into the system trash and reads the copy back, then rewrites the file in place and reads it back too. A note on disk covers the rewriting: after a crash, the original is put back at the next start.
 6. `CompressionStore` remembers the files already handled, which are never offered again, the person's presets, and how long the phone may work on a photo (`PhotoEffort`), which applies to every preset.
 
-Photos: the main picture is encoded again, every other byte is copied (`JpegContainer`). What the person asks to remove is blanked in place, so that no offset inside the file moves. Videos: Media3 with the phone's hardware encoder; the sound is copied unless asked otherwise. The thresholds of `QualityLevel` come from measurements on a Pixel 9, do not change them without new ones.
+Photos: the main picture is encoded again, every other byte is copied (`JpegContainer`). What the person asks to remove is blanked in place, so that no offset inside the file moves. Videos: Media3 with the phone's hardware encoder; the sound is copied unless asked otherwise. A `.mov` file keeps its name, but its content becomes MP4, which every player reads the same way. What iPhones write about the place, the time zone and the camera (`VideoLabel`) is copied and checked, as Android itself does not read it. The thresholds of `QualityLevel` come from measurements on a Pixel 9, do not change them without new ones.
 
 PNG pictures, mostly screenshots, stay PNG (`PngPhoto`, plain Kotlin). JPEG would blur text, and a palette of 256 colors shows bands in photos. Instead, each color may move by a few steps out of 255 (`QualityLevel.tolerance`) where that makes the description of the picture repeat itself. Plain areas do not move at all, and the result is compared with the original pixel by pixel. The limit on the picture size does not apply to them.
 

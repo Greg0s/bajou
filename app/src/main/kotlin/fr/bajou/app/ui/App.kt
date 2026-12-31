@@ -46,9 +46,9 @@ import kotlinx.serialization.Serializable
 @Serializable data object ReviewRoute : NavKey
 @Serializable data object LotsRoute : NavKey
 
-/** Shows the welcome screen until the person gives access to photos, then the app. */
+/** Shows the welcome screen until the person gives access to photos, then the app, behind the [curtain] at first. */
 @Composable
-fun App(services: Services) {
+fun App(services: Services, curtain: Curtain? = null) {
     val context = LocalContext.current
     var access by remember { mutableStateOf(MediaAccess.current(context)) }
     var refused by rememberSaveable { mutableStateOf(false) }
@@ -64,15 +64,18 @@ fun App(services: Services) {
         onPauseOrDispose {}
     }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        if (access == MediaAccess.None) WelcomeScreen(
+        if (access == MediaAccess.None) LaunchedEffect(curtain) { curtain?.ready = true }
+        CompositionLocalProvider(LocalCurtain provides curtain) { if (access == MediaAccess.None) WelcomeScreen(
             refused, onAllow = { ask.launch(MediaAccess.permissions().toTypedArray()) },
             onSettings = { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))) },
-        ) else Navigation(services, access == MediaAccess.Partial) { ask.launch(MediaAccess.permissions().toTypedArray()) }
+        ) else Navigation(services, access == MediaAccess.Partial, onReady = { curtain?.ready = true }) { ask.launch(MediaAccess.permissions().toTypedArray()) } }
+        curtain?.let { CurtainLayer(it) }
     }
 }
 
+/** Calls [onReady] once the home screen knows the photos. */
 @Composable
-fun Navigation(services: Services, partialAccess: Boolean, onChangeAccess: () -> Unit) {
+fun Navigation(services: Services, partialAccess: Boolean, onReady: () -> Unit = {}, onChangeAccess: () -> Unit) {
     val stack = rememberNavBackStack(HomeRoute)
     val navigator = remember(stack) { Navigator(stack) }
     val features = remember(services) { features(services) }
@@ -94,6 +97,7 @@ fun Navigation(services: Services, partialAccess: Boolean, onChangeAccess: () ->
                 entry<HomeRoute> {
                     val model = viewModel { HomeViewModel(services.triage, services.wall, services.storage) }
                     val state by model.state.collectAsStateWithLifecycle()
+                    LaunchedEffect(state == null) { if (state != null) onReady() }
                     HomeScreen(
                         state, partialAccess, featureTiles(features, navigator),
                         onSort = { navigator.open(SortRoute(it.code)) }, onLots = { navigator.open(LotsRoute) },

@@ -1,11 +1,17 @@
 <resources>
     <string name="app_name">Bajou</string>
-    <style name="Theme.App" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.App" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- What Android shows while the app starts. `Curtain` goes on from there: same color, same picture. -->
+        <item name="android:windowSplashScreenBackground">@color/icon_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/app_icon_foreground</item>
+        <item name="android:windowBackground">@color/icon_background</item>
+    </style>
     <style name="Theme.Invisible" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
     </style>
 
+    <string name="opening">Je retrouve tes photos…</string>
     <string name="back">Retour</string>
     <string name="undo">Annuler</string>
     <string name="keep">Garder</string>
@@ -34,13 +40,14 @@
         <item quantity="other">%1$s mois déjà triés</item>
     </plurals>
     <string name="tile_counting">Je regarde…</string>
-    <string name="home_total">%1$s, %2$s</string>
     <string name="home_nothing_to_do">Rien à faire pour l’instant.</string>
     <plurals name="home_arrived">
         <item quantity="one">%1$s nouveauté, le reste est rangé.</item>
         <item quantity="other">%1$s nouveautés, le reste est rangé.</item>
     </plurals>
-    <string name="home_space">%1$s sur %2$s Go</string>
+    <string name="home_share_media">Photos et vidéos %1$s</string>
+    <string name="home_share_other">Autres %1$s</string>
+    <string name="home_share_free">%1$s libres</string>
     <string name="home_all_sorted">Tout est trié</string>
     <string name="home_empty">Aucune photo ni vidéo sur ce téléphone.</string>
     <string name="home_partial">Tu as donné accès à une partie de tes photos seulement. Les autres n’apparaissent pas ici.</string>

@@ -148,7 +148,7 @@ class SortingFlowTest {
         assertEquals(listOf(first), requested)
         tap("Terminer")
         waitFor("Tout est trié")
-        compose.onNodeWithText("104 sur 128\u00A0Go").assertExists()
+        compose.onNodeWithText("24,0\u00A0Go libres").assertExists()
     }
 
     @Test fun aKeptPhotoCanHangOnTheWall() {

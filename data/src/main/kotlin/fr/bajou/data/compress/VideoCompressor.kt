@@ -13,6 +13,7 @@ import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.container.MdtaMetadataEntry
 import androidx.media3.container.Mp4LocationData
 import androidx.media3.effect.FrameDropEffect
 import androidx.media3.effect.Presentation
@@ -40,6 +41,11 @@ import fr.bajou.core.compress.limitVideo
 import fr.bajou.core.compress.soundBitrate
 import fr.bajou.core.compress.videoBitrate
 import fr.bajou.core.compress.worthIt
+import fr.bajou.core.details.DetailsFile
+import fr.bajou.core.details.VideoContents
+import fr.bajou.core.details.VideoLabel
+import fr.bajou.core.media.MediaKind
+import fr.bajou.data.DeviceFile
 import java.io.File
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -59,10 +65,11 @@ internal class VideoCompressor(private val context: Context) {
     private class Info(
         val width: Int, val height: Int, val durationMs: Long, val fps: Double, val date: String?,
         val place: Pair<Float, Float>?, val hdr: Boolean, val soundBitrate: Int?,
+        val contents: VideoContents,
     )
 
     /** What the encoder is asked for. */
-    private class Request(val bitrate: Int, val codec: VideoCodec, val shortSide: Int?, val maxFps: Int?, val sound: Sound, val place: Pair<Float, Float>?)
+    private class Request(val bitrate: Int, val codec: VideoCodec, val shortSide: Int?, val maxFps: Int?, val sound: Sound, val place: Pair<Float, Float>?, val labels: List<VideoLabel>)
 
     /** [width] and [height] are the ones to find in the result. */
     private class Plan(val request: Request, val width: Int, val height: Int)
@@ -70,6 +77,9 @@ internal class VideoCompressor(private val context: Context) {
     private fun plan(before: Info, bytes: Long, settings: VideoSettings): Plan {
         val codec = settings.codec.takeIf { it != VideoCodec.Av1 || hasHardwareEncoder(it) } ?: VideoCodec.Hevc
         if (before.hdr && codec == VideoCodec.H264) skip(SkipReason.WouldLose, "H.264 has no HDR")
+        // An iPhone can add a depth map to change the focus later, or a second sound in relief. Only one track of each kind is written.
+        if (before.contents.pictureTracks > 1) skip(SkipReason.WouldLose, "${before.contents.pictureTracks} picture tracks")
+        if (before.contents.soundTracks > 1 && settings.sound != Sound.Removed) skip(SkipReason.WouldLose, "${before.contents.soundTracks} sound tracks")
         val goal = settings.goal
         if (goal is VideoGoal.Weight && bytes <= goal.bytes) skip(SkipReason.AlreadyLight, "$bytes bytes")
 
@@ -81,7 +91,7 @@ internal class VideoCompressor(private val context: Context) {
         val soundRate = before.soundBitrate?.let { soundBitrate(sound, it) } ?: 0
         val bitrate = videoBitrate(goal, codec, width, height, maxFps?.toDouble() ?: before.fps, seconds, soundRate)
         if (bytes * 0.8 < (bitrate.toDouble() + soundRate) * seconds / 8) skip(SkipReason.AlreadyLight, "$bytes bytes, $bitrate bit/s wanted")
-        return Plan(Request(bitrate, codec, settings.maxShortSide?.takeIf { width != before.width }, maxFps, sound, before.place), width, height)
+        return Plan(Request(bitrate, codec, settings.maxShortSide?.takeIf { width != before.width }, maxFps, sound, before.place, before.contents.kept()), width, height)
     }
 
     /** Encodes two seconds from the middle, and returns the same frame before and after, with the weight the whole video would have. */
@@ -126,7 +136,7 @@ internal class VideoCompressor(private val context: Context) {
                 val corrected = request.bitrate - (size - goal.bytes * 0.97) / slope.coerceAtLeast(before.durationMs / 80_000.0)
                 last = request.bitrate.toLong() to size
                 if (corrected < plan.request.bitrate * 0.1) skip(SkipReason.WeightTooLow, "$size bytes instead of ${goal.bytes}")
-                request = Request(corrected.toInt(), request.codec, request.shortSide, request.maxFps, request.sound, request.place)
+                request = Request(corrected.toInt(), request.codec, request.shortSide, request.maxFps, request.sound, request.place, request.labels)
                 export = export(source, target, request, progress = progress)
             }
             if (target.length() > goal.bytes) skip(SkipReason.WeightTooLow, "${target.length()} bytes instead of ${goal.bytes}")
@@ -161,6 +171,8 @@ internal class VideoCompressor(private val context: Context) {
             val muxer = InAppMp4Muxer.Factory { entries ->
                 val place = request.place
                 if (place != null && entries.none { it is Mp4LocationData }) entries.add(Mp4LocationData(place.first, place.second))
+                val present = entries.filterIsInstance<MdtaMetadataEntry>().mapTo(HashSet()) { it.key }
+                for (label in request.labels) if (label.name !in present) entries.add(MdtaMetadataEntry(label.name, label.value, label.type))
             }
             val transformer = builder.setEncoderFactory(encoders.build()).setMuxerFactory(muxer).build()
             val effects = buildList<Effect> {
@@ -211,13 +223,16 @@ internal class VideoCompressor(private val context: Context) {
             if (width == 0 || height == 0 || duration == 0L) skip(SkipReason.Unreadable, "no video track")
             val upright = number(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION) % 180 == 0L
             val tracks = tracks(uri)
+            val (contents, details) = DeviceFile.open(context.contentResolver, uri).use { DetailsFile.contents(it) to DetailsFile.read(it, MediaKind.Video) }
             return Info(
                 if (upright) width else height, if (upright) height else width, duration,
                 if (frames > 0) frames * 1000.0 / duration else 30.0,
                 // A video without a date carries the one of 1904, the zero of the MP4 format.
                 r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DATE)?.takeUnless { it.startsWith("1904") },
-                r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_LOCATION)?.let(::parsePlace),
-                tracks.first, tracks.second,
+                r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_LOCATION)?.let(::parsePlace)
+                    // Android does not read the place where iPhones write it.
+                    ?: details.place?.let { it.latitude.toFloat() to it.longitude.toFloat() },
+                tracks.first, tracks.second, contents,
             )
         } finally {
             r.release()
@@ -260,9 +275,13 @@ internal class VideoCompressor(private val context: Context) {
             maxFps != null && b.fps !in maxFps * 0.7..maxFps + 1.0 -> "frame rate, ${b.fps} instead of $maxFps"
             (a.soundBitrate != null && sound != Sound.Removed) != (b.soundBitrate != null) -> "sound"
             a.hdr != b.hdr -> "HDR"
+            a.contents.kept().any { label -> b.contents.labels.none { it.name == label.name && it.value.contentEquals(label.value) } } -> "camera details"
             else -> null
         }
     }
+
+    /** Media3 writes texts and decimal numbers only. The others are technical, such as how an iPhone plays the video back. */
+    private fun VideoContents.kept() = labels.filter { it.type == VideoLabel.TEXT || it.type == VideoLabel.DECIMAL }
 
     private fun parsePlace(s: String): Pair<Float, Float>? =
         Regex("([+-]\\d+(?:\\.\\d+)?)([+-]\\d+(?:\\.\\d+)?)").find(s)?.let { it.groupValues[1].toFloat() to it.groupValues[2].toFloat() }

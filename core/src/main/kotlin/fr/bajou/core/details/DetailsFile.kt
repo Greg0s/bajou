@@ -4,6 +4,17 @@ import fr.bajou.core.JpegContainer
 import fr.bajou.core.media.MediaKind
 import java.time.temporal.ChronoUnit
 
+/** A named value of a video, such as the model of the phone. [type] is the one of the file format, [TEXT] or [DECIMAL] most of the time. */
+class VideoLabel(val name: String, val type: Int, val value: ByteArray) {
+    companion object {
+        const val TEXT = 1
+        const val DECIMAL = 23
+    }
+}
+
+/** The labels, and how many tracks there are of each kind: some iPhones add a depth map or a sound in relief. */
+class VideoContents(val labels: List<VideoLabel>, val pictureTracks: Int, val soundTracks: Int)
+
 /** Reads and edits the date and place written in a photo or video. Pure computation: nothing is written here. */
 object DetailsFile {
     fun read(source: ByteSource, kind: MediaKind): Details = guarded {
@@ -42,6 +53,9 @@ object DetailsFile {
         if (format.untouched(photo) != format.untouched(result)) failed("the photo itself would change")
         FileEdit.between(photo, result)
     }
+
+    /** What a new encoding could lose without a word. */
+    fun contents(video: ByteSource): VideoContents = guarded { Mp4Details.contents(video) }
 
     /** Room for the Exif data, at most 64 KB, and for what may come before it. */
     private const val HEAD_BYTES = 200_000L

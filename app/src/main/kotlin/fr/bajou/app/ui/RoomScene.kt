@@ -143,6 +143,13 @@ internal fun RoomArt.frameOnScreen(frame: Int, width: Float, height: Float, view
     return Rect(left * framing.scale + framing.x, reach.top * framing.scale + framing.y, reach.right * framing.scale + framing.x, reach.bottom * framing.scale + framing.y)
 }
 
+/** Where the ears of Bajou are on a screen of [width] by [height], from left to right. */
+internal fun RoomArt.earsOnScreen(cheeks: Cheeks, width: Float, height: Float, view: RoomView): List<Offset> {
+    val framing = frame(this, width, height, view.panelTop(height))
+    val bajou = bajou(cheeks)
+    return bajou.ears.sortedBy { it.x }.map { Offset((bajou.x + it.x) * framing.scale + framing.x, (bajou.y + it.y) * framing.scale + framing.y) }
+}
+
 /** Everything in the room. Without [life], a still picture. */
 @Composable
 internal fun RoomScene(art: RoomArt, state: RoomState, wall: List<MediaItem>, frames: FrameChange?, view: RoomView, life: RoomLife?, opening: () -> Float, modifier: Modifier) {

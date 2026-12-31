@@ -24,7 +24,7 @@ fun addMedia(asset: String, kind: MediaKind, folder: String = if (kind == MediaK
     val name = "test-${System.nanoTime()}-$asset"
     val uri = resolver.insert(base, ContentValues().apply {
         put(MediaStore.MediaColumns.DISPLAY_NAME, name)
-        put(MediaStore.MediaColumns.MIME_TYPE, if (video) "video/mp4" else if (asset.endsWith(".png")) "image/png" else "image/jpeg")
+        put(MediaStore.MediaColumns.MIME_TYPE, if (asset.endsWith(".mov")) "video/quicktime" else if (video) "video/mp4" else if (asset.endsWith(".png")) "image/png" else "image/jpeg")
         put(MediaStore.MediaColumns.RELATIVE_PATH, folder)
     })!!
     resolver.openOutputStream(uri)!!.use { it.write(bytes) }

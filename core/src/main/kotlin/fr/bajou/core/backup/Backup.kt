@@ -7,6 +7,7 @@ import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKey
 import fr.bajou.core.routines.Routine
 import fr.bajou.core.routines.WeeklyTime
+import fr.bajou.core.triage.SortMode
 import fr.bajou.core.triage.Verdict
 import java.time.Duration
 import java.time.Instant
@@ -41,6 +42,7 @@ data class Backup(
     /** Rank of the chosen one in [presets], or the negative id of a built-in one. */
     val chosen: Int = Preset.Optimal.id.toInt(),
     val effort: PhotoEffort = PhotoEffort.Thorough,
+    val sortMode: SortMode = SortMode.Grid,
     val routines: Set<Routine> = emptySet(),
     val weeklyAt: WeeklyTime = WeeklyTime(),
 )

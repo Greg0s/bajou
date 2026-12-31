@@ -14,6 +14,7 @@ import fr.bajou.core.media.MediaKey
 import fr.bajou.core.media.MediaKind
 import fr.bajou.core.routines.Routine
 import fr.bajou.core.routines.WeeklyTime
+import fr.bajou.core.triage.SortMode
 import fr.bajou.core.triage.Verdict
 import java.time.DayOfWeek
 import java.time.Duration
@@ -50,7 +51,7 @@ class BackupTest {
             SavedPreset("Brut", CompressionSettings(PhotoSettings(PhotoGoal.Jpeg(80)), VideoSettings(VideoGoal.Weight(16_000_000)))),
             SavedPreset("Optimal bis", CompressionSettings.Light),
         ),
-        1, PhotoEffort.Fast, setOf(Routine.Weekly), WeeklyTime(DayOfWeek.TUESDAY, LocalTime.of(18, 30)),
+        1, PhotoEffort.Fast, SortMode.OneByOne, setOf(Routine.Weekly), WeeklyTime(DayOfWeek.TUESDAY, LocalTime.of(18, 30)),
     )
 
     @Test fun `what is written is read back whole`() = assertEquals(full, BackupFile.read(BackupFile.write(full).inputStream()))

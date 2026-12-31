@@ -21,6 +21,10 @@ The project is written mostly by AI, so the structure favours two things: a mist
 3. `Triage.decide()` only saves a decision. Files leave in one place, the review screen, through a system request that Android itself asks the person to confirm, unless they turned on "manage media" for the routines.
 4. After the answer, the library is read again. Only files that really left are counted.
 
+The same lot can be sorted in two ways, `SortMode`: a grid (`GridScreen`), where what is touched is discarded, or one by one (`SortPile`). Both read and write the same decisions, so a person can go from one to the other at any time, and `SortModeStore` remembers the last one used. In the grid, the rest is kept in one go (`SortActions.keepRest`), and only once the person has seen the end: nothing is decided about a photo that never showed.
+
+`ZoomablePicture` looks closer at a photo and `VideoPicture` plays a video in place, for any screen. Both read nothing large before the person asks: the sharp picture (`MediaImages.sharpest`) stays out of the shared memory, and the player exists only while its video is on screen. Sound is off until asked, and the music of another app goes on until then.
+
 A sorted month is saved, because it must stay sorted when a photo is added to it later.
 
 A library can hold 20,000 files, so what is computed from all of them follows two rules, checked by `MainThreadTest` and `TriageTest`:

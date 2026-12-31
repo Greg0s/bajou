@@ -27,7 +27,9 @@ import fr.bajou.core.testing.FakeDecisionStore
 import fr.bajou.core.testing.FakeFileMover
 import fr.bajou.core.testing.FakeFolderStore
 import fr.bajou.core.testing.FakeMediaLibrary
+import fr.bajou.core.testing.FakeSortModeStore
 import fr.bajou.core.testing.photo
+import fr.bajou.core.triage.SortMode
 import fr.bajou.core.triage.Verdict
 import fr.bajou.data.MediaRequests
 import org.junit.Assert.assertEquals
@@ -69,7 +71,7 @@ class FoldersFlowTest {
             override fun trash(items: List<MediaItem>) = error("Filing never discards")
             override fun edit(items: List<MediaItem>) = PendingIntent.getActivity(compose.activity, 0, Intent(), PendingIntent.FLAG_IMMUTABLE).intentSender.also { asked = items }
         }
-        val services = testServices(library, decisions, requests, folders = folders, mover = FakeFileMover(library))
+        val services = testServices(library, decisions, requests, folders = folders, mover = FakeFileMover(library), modes = FakeSortModeStore(SortMode.OneByOne))
         CompositionLocalProvider(LocalActivityResultRegistryOwner provides system) { AppTheme { Navigation(services, false) {} } }
     }
     private fun waitFor(text: String) = compose.waitUntil(PATIENCE) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
@@ -84,8 +86,8 @@ class FoldersFlowTest {
     @Test fun filedWhileSortingThenMovedTogether() {
         start()
         scrollAndTap("Trier les photos d’août 2026")
-        waitFor("1 sur 2")
-        file("Famille"); waitFor("2 sur 2")
+        waitFor("Encore 2 éléments")
+        file("Famille"); waitFor("Encore 1 élément")
         assertEquals("nothing moves while sorting", first.folder, folderOf(first.id))
         file("Famille"); waitFor("Août 2026 est rangé")
         waitFor("Ranger dans mes dossiers"); tap("Ranger dans mes dossiers")
@@ -103,10 +105,10 @@ class FoldersFlowTest {
     @Test fun undoingForgetsTheFolder() {
         start()
         scrollAndTap("Trier les photos d’août 2026")
-        waitFor("1 sur 2")
-        file("Famille"); waitFor("2 sur 2")
-        tap("Annuler"); waitFor("1 sur 2")
-        tap("Garder"); waitFor("2 sur 2")
+        waitFor("Encore 2 éléments")
+        file("Famille"); waitFor("Encore 1 élément")
+        tap("Annuler"); waitFor("Encore 2 éléments")
+        tap("Garder"); waitFor("Encore 1 élément")
         tap("Garder"); waitFor("Août 2026 est rangé")
         assertEquals(emptyMap<Any, Any>(), folders.plans.value)
         compose.onNodeWithText("Ranger dans mes dossiers").assertDoesNotExist()
@@ -117,10 +119,10 @@ class FoldersFlowTest {
     @Test fun aNewFolderCanBeNamedWhileSorting() {
         start()
         scrollAndTap("Trier les photos d’août 2026")
-        waitFor("1 sur 2")
+        waitFor("Encore 2 éléments")
         compose.onNodeWithText("Nouveau dossier").performScrollTo().performClick()
         compose.onNode(hasSetTextAction()).performTextInput("Voyages")
-        tap("Créer"); waitFor("2 sur 2")
+        tap("Créer"); waitFor("Encore 1 élément")
         assertEquals(setOf(family, "Pictures/Voyages/"), folders.folders.value)
         assertEquals(mapOf(first.key to "Pictures/Voyages/"), folders.plans.value)
     }
@@ -141,9 +143,9 @@ class FoldersFlowTest {
         start()
         scrollAndTap("Mes dossiers")
         scrollAndTap("WhatsApp Images")
-        tap("Trier une par une")
-        waitFor("1 sur 2")
-        tap("Garder"); waitFor("2 sur 2")
+        tap("Trier ce dossier")
+        waitFor("Encore 2 éléments")
+        tap("Garder"); waitFor("Encore 1 élément")
         tap("Garder"); waitFor("C’est trié")
         assertEquals(setOf(3L, 4L), decisions.history.value.verdicts.keys.map { it.id }.toSet())
     }

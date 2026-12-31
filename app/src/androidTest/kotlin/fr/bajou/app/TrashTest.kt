@@ -20,6 +20,8 @@ import androidx.test.rule.GrantPermissionRule
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import fr.bajou.core.triage.SortMode
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -69,6 +71,7 @@ class TrashTest {
 
     /** The screens show how many photos are on the phone. */
     @Before fun nothingElseOnThePhone() = SharedStorage.assertNoPhoto()
+    @Before fun startWithTheGrid() = runBlocking { (context.applicationContext as MainApplication).services.sortModes.save(SortMode.Grid) }
     @After fun removePhotos() = SharedStorage.deletePhotos(photos().keys)
 
     @Test fun nothingLeavesWithoutTheSystemConfirmation() {
@@ -79,9 +82,11 @@ class TrashTest {
             // The tiles can push the button below the screen.
             screen.onNodeWithText("Trier les photos", substring = true).performScrollTo()
             tap("Trier les photos")
-            waitFor("1 sur 2"); captures.take("app-1-sort")
+            waitFor("Tout garder"); captures.take("app-0-grid")
+            tap("Une par une")
+            waitFor("Encore 2 éléments"); captures.take("app-1-sort")
             tap("Jeter")
-            waitFor("2 sur 2"); tap("Garder")
+            waitFor("Encore 1 élément"); tap("Garder")
             waitFor("est rangé")
             assertEquals("deciding does not touch files", listOf(false, false), photos().values.toList())
 

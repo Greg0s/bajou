@@ -13,6 +13,7 @@ import fr.bajou.core.compress.VideoSettings
 import fr.bajou.core.media.MediaKey
 import fr.bajou.core.routines.Routine
 import fr.bajou.core.routines.WeeklyTime
+import fr.bajou.core.triage.SortMode
 import fr.bajou.core.triage.Verdict
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -46,6 +47,7 @@ object BackupFile {
             backup.presets.forEach { add(listOf("preset", it.name) + fields(it.settings)) }
             add(listOf("chosen", backup.chosen))
             add(listOf("effort", backup.effort.name))
+            add(listOf("sorting", backup.sortMode.name))
             backup.routines.sorted().forEach { add(listOf("routine", it.name)) }
             add(listOf("weekly", backup.weeklyAt.day.value, backup.weeklyAt.time.toSecondOfDay() / 60))
             backup.files.forEach {
@@ -97,6 +99,7 @@ object BackupFile {
                     "preset" -> presets += SavedPreset(f[1], settings(f.drop(2)))
                     "chosen" -> backup = backup.copy(chosen = f[1].toInt())
                     "effort" -> backup = backup.copy(effort = PhotoEffort.valueOf(f[1]))
+                    "sorting" -> SortMode.entries.firstOrNull { it.name == f[1] }?.let { backup = backup.copy(sortMode = it) }
                     "routine" -> Routine.entries.firstOrNull { it.name == f[1] }?.let { routines += it }
                     "weekly" -> backup = backup.copy(weeklyAt = WeeklyTime(DayOfWeek.of(f[1].toInt()), LocalTime.ofSecondOfDay(f[2].toLong() * 60)))
                     "file" -> files += SavedFile(

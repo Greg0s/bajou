@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grid_one_by_one">Une par une</string>
+    <string name="grid_all">Grille</string>
+    <string name="grid_hint">Touche ce que tu veux jeter. Appui long pour agrandir.</string>
+    <plurals name="grid_marked">
+        <item quantity="one">%1$s à jeter. Tout le reste sera gardé.</item>
+        <item quantity="other">%1$s à jeter. Tout le reste sera gardé.</item>
+    </plurals>
+    <string name="grid_more">Voir la suite, encore %1$s</string>
+    <string name="grid_keep_all">Tout garder</string>
+    <string name="grid_discard_all">Tout jeter</string>
+    <string name="grid_done">Garder %1$s, jeter %2$s</string>
+    <string name="grid_back">Revenir à la grille</string>
+    <string name="grid_enlarge">Agrandir</string>
+    <string name="grid_keep_after_all">Garder finalement</string>
+    <string name="video_pause">Mettre en pause</string>
+    <string name="video_position">Position dans la vidéo</string>
+    <string name="video_mute">Couper le son</string>
+    <string name="video_unmute">Mettre le son</string>
+</resources>

@@ -71,7 +71,6 @@
         <item quantity="other">Encore %1$s éléments</item>
     </plurals>
     <string name="sort_undo_last">Revoir le dernier</string>
-    <string name="sort_position">%1$d sur %2$d</string>
     <string name="sort_play">Lire la vidéo</string>
     <string name="sort_no_player">Aucune application ne peut lire cette vidéo.</string>
     <string name="sort_photo_description">Photo du %1$s</string>

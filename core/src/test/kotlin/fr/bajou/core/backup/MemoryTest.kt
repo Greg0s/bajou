@@ -18,9 +18,11 @@ import fr.bajou.core.testing.FakeMemoryNoteStore
 import fr.bajou.core.testing.FakeNotices
 import fr.bajou.core.testing.FakeOriginalReplacer
 import fr.bajou.core.testing.FakeRoutineStore
+import fr.bajou.core.testing.FakeSortModeStore
 import fr.bajou.core.testing.FakeWallStore
 import fr.bajou.core.testing.FakeWriteAccess
 import fr.bajou.core.testing.photo
+import fr.bajou.core.triage.SortMode
 import fr.bajou.core.triage.Triage
 import fr.bajou.core.triage.Verdict
 import fr.bajou.core.triage.Wall
@@ -49,12 +51,13 @@ class MemoryTest {
         val folders = FakeFolderStore()
         val compression = FakeCompressionStore()
         val routineStore = FakeRoutineStore()
+        val sortModes = FakeSortModeStore()
         val notes = FakeMemoryNoteStore()
         val triage = Triage(library, decisions) { ZoneOffset.UTC }
         val wall = Wall(library, decisions, FakeWallStore())
         private val job = CompressionJob(FakeCompressionEngine(), FakeOriginalReplacer(), compression, { error("nothing to compress") }, CoroutineScope(Dispatchers.Default))
         val routines = Routines(library, triage, compression, job, { StorageSpace(1, 2) }, FakeWriteAccess(), routineStore, FakeNotices()) { now }
-        val memory = Memory(library, decisions, triage, wall, compression, folders, routines, notes) { now }
+        val memory = Memory(library, decisions, triage, wall, compression, folders, sortModes, routines, notes) { now }
     }
 
     private val photos = List(4) { photo(it + 1L) }
@@ -66,13 +69,14 @@ class MemoryTest {
         compression.savePreset("Archives", CompressionSettings.Light)
         compression.choose(compression.savePreset("Voyages", CompressionSettings.Light))
         folders.add("Pictures/Famille/"); folders.plan(photos[1].key, "Pictures/Famille/")
+        sortModes.save(SortMode.OneByOne)
         wall.hang(photos[3], 0); wall.hang(photos[0], 1)
         routines.turn(Routine.Weekly, true); routines.remindAt(WeeklyTime(DayOfWeek.TUESDAY, LocalTime.of(18, 30)))
     }
 
     private suspend fun Phone.everything() = listOf(
         decisions.history.first(), compression.handled.first(), compression.effort.first(), compression.presets.first(), compression.chosen.first(),
-        folders.folders.first(), folders.plans.first(), wall.photos.first(), routineStore.memory.value.active, routineStore.memory.value.weeklyAt,
+        folders.folders.first(), folders.plans.first(), wall.photos.first(), sortModes.mode.first(), routineStore.memory.value.active, routineStore.memory.value.weeklyAt,
     )
 
     @Test fun `everything comes back after a reinstall, and a second time changes nothing`() = runBlocking {

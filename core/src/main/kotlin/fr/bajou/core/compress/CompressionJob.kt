@@ -1,5 +1,7 @@
 package fr.bajou.core.compress
 
+import fr.bajou.core.folders.FileMover
+import fr.bajou.core.folders.sameFolder
 import fr.bajou.core.media.FilesInUse
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKey
@@ -11,6 +13,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -25,13 +28,16 @@ interface OriginalReplacer {
      */
     suspend fun replace(item: MediaItem, lighter: File)
 
+    /** Returns once Android has read the last replaced file again, which it does late. Moving that file before could make it lose its id. */
+    suspend fun settle()
+
     /**
-     * Adds [lighter] as a new file next to [item], with the same date, and reads it back. The original is only read.
+     * Adds [lighter] as a new file in [folder], or next to [item] when it is null, with the same date, and reads it back. The original is only read.
      * Returns what identifies the new file.
      *
      * @throws SkippedException when nothing was added.
      */
-    suspend fun addCopy(item: MediaItem, lighter: File): MediaKey
+    suspend fun addCopy(item: MediaItem, lighter: File, folder: String? = null): MediaKey
 
     /** Finishes or undoes a replacement that a crash interrupted. Call it before any other work. */
     suspend fun recover()
@@ -64,6 +70,9 @@ data class CompressionProgress(
     val outOfSpace: Boolean = false,
     /** With [Originals.Keep], nothing is ever [gained]. */
     val originals: Originals = Originals.Remove,
+    val outputs: Outputs = Outputs(),
+    /** Files that are lighter, but could not leave their folder for the one of [outputs]. */
+    val unmoved: Int = 0,
 ) {
     val progress get() = if (total == 0) 1f else ((done + currentProgress) / total).coerceIn(0f, 1f)
 }
@@ -78,6 +87,9 @@ class CompressionJob(
     private val inUse: FilesInUse = FilesInUse(),
     /** Called after each replaced file, as Android announces changes late. */
     private val onReplaced: () -> Unit = {},
+    private val mover: FileMover = FileMover { _, _ -> null },
+    /** Called when a move changed the key of a file, with the former one. */
+    private val onNewKey: suspend (MediaKey, MediaItem) -> Unit = { _, _ -> },
     /** Called with the original and its new copy. */
     private val onCopied: suspend (MediaItem, MediaKey) -> Unit = { _, _ -> },
 ) {
@@ -94,10 +106,13 @@ class CompressionJob(
         job = scope.launch {
             try {
                 val target = File(workFolder().apply { mkdirs() }, "current")
+                // Read here, so that nights and notifications follow the same choice as the screen.
+                val outputs = store.outputs.first()
+                progress.update { it?.copy(outputs = outputs) }
                 replacer.recover()
                 // Nothing can be replaced before that file is repaired: the app asks about it when it opens.
                 if (originals == Originals.Remove && replacer.unrepaired() != null) return@launch
-                for (item in plan.items) if (!compress(item, settings, originals, target)) break
+                for (item in plan.items) if (!compress(item, settings, originals, outputs.of(item.kind), target)) break
                 target.delete()
             } finally {
                 progress.update { it?.copy(running = false, current = null, currentProgress = 0f) }
@@ -111,10 +126,10 @@ class CompressionJob(
     fun clear() { progress.update { if (it?.running == true) it else null } }
 
     /** Returns false when it is no use going on. */
-    private suspend fun compress(item: MediaItem, settings: CompressionSettings, originals: Originals, target: File): Boolean {
+    private suspend fun compress(item: MediaItem, settings: CompressionSettings, originals: Originals, folder: String?, target: File): Boolean {
         progress.update { it?.copy(current = item, currentProgress = 0f) }
         val skipped = try {
-            inUse.use(item.key) { finish(item, settings, originals, target) } ?: throw SkippedException(SkipReason.Failed, "used by another part of the app")
+            inUse.use(item.key) { finish(item, settings, originals, folder, target) } ?: throw SkippedException(SkipReason.Failed, "used by another part of the app")
             null
         } catch (e: CancellationException) {
             target.delete()
@@ -134,12 +149,12 @@ class CompressionJob(
         return true
     }
 
-    private suspend fun finish(item: MediaItem, settings: CompressionSettings, originals: Originals, target: File) {
+    private suspend fun finish(item: MediaItem, settings: CompressionSettings, originals: Originals, folder: String?, target: File) {
         val lighter = engine.compress(item, settings, target) { done -> progress.update { it?.copy(currentProgress = done) } }
         // From here on, stopping in the middle would only mean undoing the work.
         withContext(NonCancellable) {
             val gained = if (originals == Originals.Keep) {
-                val copy = replacer.addCopy(item, lighter.file)
+                val copy = replacer.addCopy(item, lighter.file, folder)
                 store.markHandled(copy)
                 onCopied(item, copy)
                 0
@@ -147,10 +162,23 @@ class CompressionJob(
                 replacer.replace(item, lighter.file)
                 item.sizeBytes - lighter.bytes
             }
+            // Before the move: whatever happens to it, the file is never compressed twice.
             store.markHandled(item.key)
-            progress.update { it?.copy(gained = it.gained + gained, compressed = it.compressed + 1) }
+            val moved = originals == Originals.Keep || folder == null || sameFolder(folder, item.folder) || move(item.copy(sizeBytes = lighter.bytes), folder)
+            progress.update { it?.copy(unmoved = it.unmoved + if (moved) 0 else 1, gained = it.gained + gained, compressed = it.compressed + 1) }
             onReplaced()
         }
+    }
+
+    /** The file is safe and lighter already: one that cannot move simply stays in its folder. */
+    private suspend fun move(item: MediaItem, folder: String): Boolean {
+        replacer.settle()
+        val moved = mover.move(item, folder) ?: return false
+        if (moved.key != item.key) {
+            store.markHandled(moved.key)
+            onNewKey(item.key, moved)
+        }
+        return true
     }
 
     /** The others can succeed another day or with another setting. */

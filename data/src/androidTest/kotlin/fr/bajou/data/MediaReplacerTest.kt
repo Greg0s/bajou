@@ -89,6 +89,36 @@ class MediaReplacerTest {
         assertEquals("nothing in the trash", 0L, replacer.keptBytes())
     }
 
+    @Test fun aLighterFileCanChangeFolderAtOnce() = runBlocking {
+        for ((asset, kind) in listOf("photo.jpg" to MediaKind.Photo, "video.mp4" to MediaKind.Video)) {
+            val item = addMedia(asset, kind)
+            scan(column(item, MediaColumns.DATA)!!)
+            val dates = listOf(MediaColumns.DATE_TAKEN, MediaColumns.DATE_ADDED, MediaColumns.DATE_MODIFIED).associateWith { column(item, it) }
+            DeviceCompressionEngine(context).compress(item, CompressionSettings.Light, lighter)
+            replacer.replace(item, lighter)
+            replacer.settle()
+            val moved = MediaMover(context).move(item.copy(sizeBytes = lighter.length()), "Pictures/Bajou-output/")
+
+            Thread.sleep(2_000) // A late reading of the old place must not remove the file from the library.
+            assertEquals("same file for Android", item.key, moved?.key)
+            assertEquals("Pictures/Bajou-output/", column(item, MediaColumns.RELATIVE_PATH))
+            assertArrayEquals(lighter.readBytes(), bytes(item.uri()))
+            for ((name, value) in dates) assertEquals(name, value, column(item, name))
+            resolver.delete(item.uri(), null, null)
+        }
+    }
+
+    @Test fun aCopyCanGoToAnotherFolder() = runBlocking {
+        val item = addMedia("photo.jpg", MediaKind.Photo)
+        scan(column(item, MediaColumns.DATA)!!)
+        DeviceCompressionEngine(context).compress(item, CompressionSettings.Light, lighter)
+        val copy = item.copy(id = replacer.addCopy(item, lighter, "Pictures/Bajou-output/").id)
+        assertEquals("Pictures/Bajou-output/", column(copy, MediaColumns.RELATIVE_PATH))
+        assertEquals(column(item, MediaColumns.DATE_MODIFIED), column(copy, MediaColumns.DATE_MODIFIED))
+        resolver.delete(copy.uri(), null, null)
+        Unit
+    }
+
     /** The app died while writing: the file on the phone is broken, the note is still there. */
     @Test fun aCrashBringsTheOriginalBack() = runBlocking {
         val item = addMedia("photo.jpg", MediaKind.Photo)

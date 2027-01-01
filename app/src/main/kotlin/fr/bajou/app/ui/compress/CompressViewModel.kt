@@ -7,6 +7,7 @@ import fr.bajou.app.ui.roomNow
 import fr.bajou.core.compress.CompressionPlan
 import fr.bajou.core.compress.Lightening
 import fr.bajou.core.compress.Originals
+import fr.bajou.core.compress.Outputs
 import fr.bajou.core.compress.PhotoEffort
 import fr.bajou.core.compress.Preset
 import fr.bajou.core.compress.compressible
@@ -43,6 +44,7 @@ data class ChoiceState(
     /** The kind of every file concerned, null when there are photos and videos. Settings of the other kind would have no effect. */
     val only: MediaKind? = null,
     val originals: Originals = Originals.Remove,
+    val outputs: Outputs = Outputs(),
 ) {
     fun after(choice: PresetChoice) = before - choice.plan.gain
 }
@@ -68,14 +70,16 @@ class CompressViewModel(private val services: Services, private val ids: Set<Lon
     /** The choice being made on the screen that lists the files, null outside of it. */
     val picking = MutableStateFlow<Set<Long>?>(null)
 
+    private val places = combine(compression.store.originals, compression.store.outputs, ::Pair)
+
     /** Null while the library is being read. */
-    val choice = combine(candidates(services), compression.store.presets, compression.store.chosen, compression.store.originals, picked) { all, presets, chosen, originals, picked ->
+    val choice = combine(candidates(services), compression.store.presets, compression.store.chosen, places, picked) { all, presets, chosen, (originals, outputs), picked ->
         val offered = if (ids == null) all else all.filter { it.id in ids }
         val items = if (picked == null) offered else offered.filter { it.id in picked }
         val choices = presets.map { PresetChoice(it, plan(items, it.settings)) }
         val worth = choices.flatMapTo(HashSet()) { it.plan.items }
         ChoiceState(choices, choices.firstOrNull { it.preset.id == chosen.id } ?: choices.first(), worth.sumOf { it.sizeBytes }, lightenings(offered, chosen.settings), picked != null,
-            items.mapTo(HashSet()) { it.kind }.singleOrNull(), originals)
+            items.mapTo(HashSet()) { it.kind }.singleOrNull(), originals, outputs)
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** The room behind the result, as sorted as the phone is. Null while the library is being read. */

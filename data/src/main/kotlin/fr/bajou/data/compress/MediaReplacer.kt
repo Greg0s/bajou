@@ -25,10 +25,12 @@ import java.io.IOException
 import java.io.InputStream
 import java.security.MessageDigest
 import java.time.Instant
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Rewrites a file in place, once its original is safe in the system trash.
@@ -48,6 +50,9 @@ class MediaReplacer(private val context: Context) : OriginalReplacer {
 
     /** Repairing, or emptying the trash, while a file is being rewritten would take away the original it still needs. */
     private val alone = Mutex()
+
+    /** Completes once Android has read the last replaced file again. */
+    @Volatile private var indexed: CompletableDeferred<Unit>? = null
 
     private suspend fun <T> alone(work: () -> T): T = withContext(Dispatchers.IO) { alone.withLock { work() } }
 
@@ -78,8 +83,13 @@ class MediaReplacer(private val context: Context) : OriginalReplacer {
         }
         note.delete()
         restoreTime(path, row.modifiedMillis)
-        MediaScannerConnection.scanFile(context, arrayOf(row.path), null, null)
+        val read = CompletableDeferred<Unit>()
+        indexed = read
+        MediaScannerConnection.scanFile(context, arrayOf(row.path), null) { _, _ -> read.complete(Unit) }
     }
+
+    /** Android can forget to answer: waiting longer would only hold up the other files. */
+    override suspend fun settle() { withTimeoutOrNull(10_000) { indexed?.await() } }
 
     override suspend fun recover() = alone { repair() }
 
@@ -118,11 +128,11 @@ class MediaReplacer(private val context: Context) : OriginalReplacer {
         }
     }
 
-    override suspend fun addCopy(item: MediaItem, lighter: File) = withContext(Dispatchers.IO) {
+    override suspend fun addCopy(item: MediaItem, lighter: File, folder: String?) = withContext(Dispatchers.IO) {
         val row = read(item.uri()) ?: throw SkippedException(SkipReason.Unreadable, "gone")
         if (row.bytes != item.sizeBytes) throw SkippedException(SkipReason.Failed, "changed meanwhile")
         if (freeBytes() < lighter.length() + MARGIN) throw SkippedException(SkipReason.NotEnoughSpace, "no room for a copy")
-        val uri = insert(item, row, "${item.name.substringBeforeLast('.')}-bajou.${item.name.substringAfterLast('.')}")
+        val uri = insert(item, folder ?: row.folder, row.type, "${item.name.substringBeforeLast('.')}-bajou.${item.name.substringAfterLast('.')}")
         try {
             write(uri) { lighter.inputStream() }
             if (!hash { resolver.openInputStream(uri) }.contentEquals(hash { lighter.inputStream() })) throw IOException("written copy differs")
@@ -142,24 +152,24 @@ class MediaReplacer(private val context: Context) : OriginalReplacer {
         }
     }
 
-    /** A new empty file in the folder of [item], hidden from other apps until it is ready. */
-    private fun insert(item: MediaItem, row: Row, name: String): Uri {
+    /** A new empty file in [folder], hidden from other apps until it is ready. */
+    private fun insert(item: MediaItem, folder: String, type: String, name: String): Uri {
         val video = item.kind == MediaKind.Video
         val collection = if (video) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
         val values = ContentValues().apply {
             put(MediaColumns.DISPLAY_NAME, name)
-            put(MediaColumns.MIME_TYPE, row.type)
+            put(MediaColumns.MIME_TYPE, type)
             put(MediaColumns.IS_PENDING, 1)
         }
         fun insert(folder: String) = resolver.insert(collection, ContentValues(values).apply { put(MediaColumns.RELATIVE_PATH, folder) })
         // Android only lets apps add pictures under a few top folders.
-        return try { insert(row.folder) } catch (_: IllegalArgumentException) { insert(if (video) "Movies/$FALLBACK" else "Pictures/$FALLBACK") }
+        return try { insert(folder) } catch (_: IllegalArgumentException) { insert(if (video) "Movies/$FALLBACK" else "Pictures/$FALLBACK") }
             ?: throw SkippedException(SkipReason.Failed, "no place for a new file")
     }
 
     /** Copies the original next to itself, straight into the trash, and reads the copy back. */
     private fun keepOriginal(item: MediaItem, row: Row): Uri {
-        val uri = insert(item, row, item.name)
+        val uri = insert(item, row.folder, row.type, item.name)
         try {
             val original = MediaStore.setRequireOriginal(item.uri())
             write(uri) { resolver.openInputStream(original) }

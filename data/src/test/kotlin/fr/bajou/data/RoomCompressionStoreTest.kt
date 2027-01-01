@@ -67,6 +67,14 @@ class RoomCompressionStoreTest {
         both { assertEquals(Originals.Remove, it.originals.first()); it.setOriginals(Originals.Keep); assertEquals(Originals.Keep, it.originals.first()) }
     }
 
+    @Test fun theOutputFoldersAreRemembered() {
+        both {
+            assertEquals(Outputs(), it.outputs.first())
+            it.setOutputs(Outputs(videos = "Pictures/Films/")); assertEquals(Outputs(videos = "Pictures/Films/"), it.outputs.first())
+            it.setOutputs(Outputs()); assertEquals(Outputs(), it.outputs.first())
+        }
+    }
+
     /** A database written by version 0.3 of the app. */
     @Test fun theFirstDatabaseKeepsItsPresets() = runBlocking {
         val schema = JSONObject(File("schemas/fr.bajou.data.compress.CompressionDatabase/1.json").readText()).getJSONObject("database")

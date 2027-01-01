@@ -25,6 +25,8 @@ class FakeCompressionStore : CompressionStore {
     override suspend fun deletePreset(id: Long) = mine.update { all -> all.filter { it.id != id } }
     override val originals = MutableStateFlow(Originals.Remove)
     override suspend fun setOriginals(originals: Originals) { this.originals.value = originals }
+    override val outputs = MutableStateFlow(Outputs())
+    override suspend fun setOutputs(outputs: Outputs) { this.outputs.value = outputs }
     override suspend fun setEffort(effort: PhotoEffort) { this.effort.value = effort }
     override val chosen = combine(presets, choice) { all, id -> all.firstOrNull { it.id == id } ?: all.first() }
     override suspend fun choose(id: Long) { choice.value = id }
@@ -60,10 +62,15 @@ class FakeOriginalReplacer : OriginalReplacer {
         kept += item.sizeBytes
         replaced += item.id
     }
+    override suspend fun settle() {}
     val copied = ArrayList<Long>()
-    override suspend fun addCopy(item: MediaItem, lighter: File): MediaKey {
+
+    /** Where each of [copied] went, null for the folder of its original. */
+    val copyFolders = ArrayList<String?>()
+    override suspend fun addCopy(item: MediaItem, lighter: File, folder: String?): MediaKey {
         check(lighter.readText() == "lighter ${item.id}")
         copied += item.id
+        copyFolders += folder
         return MediaKey(item.id + 1_000_000, "copy of ${item.name}", item.addedAt)
     }
     /** The repair succeeds once [allowed]. */

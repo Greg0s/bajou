@@ -59,6 +59,8 @@ import fr.bajou.app.ui.compress.Freed
 import fr.bajou.app.ui.compress.FreedScreen
 import fr.bajou.app.ui.compress.PickScreen
 import fr.bajou.app.ui.compress.PresetChoice
+import fr.bajou.app.ui.compress.OutputScreen
+import fr.bajou.app.ui.compress.OutputState
 import fr.bajou.app.ui.compress.ProScreen
 import fr.bajou.app.ui.compress.ResultScreen
 import fr.bajou.app.ui.compress.Samples
@@ -78,6 +80,8 @@ import fr.bajou.core.compress.CompressionSettings
 import fr.bajou.core.compress.ExpectedLoss
 import fr.bajou.core.compress.Metadata
 import fr.bajou.core.compress.Originals
+import fr.bajou.core.compress.Outputs
+import fr.bajou.core.folders.Folder
 import fr.bajou.core.compress.PhotoGoal
 import fr.bajou.core.compress.PhotoSettings
 import fr.bajou.core.compress.Preset
@@ -261,13 +265,13 @@ class ScreenshotTest {
     private val films = List(3) { video(it + 300L, bytes = 480_000_000L * (it + 1)).copy(width = 3840, height = 2160, duration = Duration.ofSeconds(60L * (it + 1))) }
 
     private val offered = lightenings(library + films.map { it.copy(id = it.id + 100) }, CompressionSettings.Optimal)
-    private fun choice(chosen: Preset, picked: Boolean = false, originals: Originals = Originals.Remove): ChoiceState {
+    private fun choice(chosen: Preset, picked: Boolean = false, originals: Originals = Originals.Remove, outputs: Outputs = Outputs()): ChoiceState {
         val choices = (Preset.builtIn + mine).map { PresetChoice(it, plan(if (picked) library.take(12) else library.take(24) + films, it.settings)) }
-        return ChoiceState(choices, choices.first { it.preset == chosen }, choices.flatMapTo(HashSet()) { it.plan.items }.sumOf { it.sizeBytes }, offered, picked, originals = originals)
+        return ChoiceState(choices, choices.first { it.preset == chosen }, choices.flatMapTo(HashSet()) { it.plan.items }.sumOf { it.sizeBytes }, offered, picked, originals = originals, outputs = outputs)
     }
 
-    @Composable private fun Compress(chosen: Preset = Preset.Optimal, kept: Long = 0, picked: Boolean = false, originals: Originals = Originals.Remove) =
-        EveningTheme { CompressScreen(choice(chosen, picked, originals), kept, hasAv1 = true, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}) }
+    @Composable private fun Compress(chosen: Preset = Preset.Optimal, kept: Long = 0, picked: Boolean = false, originals: Originals = Originals.Remove, outputs: Outputs = Outputs()) =
+        EveningTheme { CompressScreen(choice(chosen, picked, originals, outputs), kept, hasAv1 = true, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}) }
     @Composable private fun Pro(settings: CompressionSettings, kind: MediaKind) =
         EveningTheme { ProScreen(settings, Samples(), hasAv1 = true, {}, {}, {}, {}, startWith = kind) }
     private val halfway = CompressionProgress(1_014, 11_600_000_000, done = 640, gained = 7_400_000_000, compressed = 600, current = films[0], currentProgress = 0.4f)
@@ -277,6 +281,16 @@ class ScreenshotTest {
     @Test fun compress() = check("compress") { Compress(kept = 2_100_000_000) }
     @Test fun compressPicked() = check("compress-picked") { Compress(picked = true) }
     @Test fun compressKeepOriginals() = check("compress-keep-originals") { Compress(originals = Originals.Keep) }
+    private val outputs = Outputs(videos = "Pictures/Vidéos allégées/")
+    @Test fun compressElsewhere() = check("compress-elsewhere") { Compress(outputs = outputs) }
+    private val places = OutputState(
+        outputs.videos, listOf(Folder("Pictures/Famille/", library.take(21), 0), Folder("Pictures/Vidéos allégées/", films, 0), Folder("Pictures/Voyages/", library.take(12), 0)),
+        listOf(Folder("DCIM/Camera/", library, 0)), fromApps = true,
+    )
+    @Composable private fun Output(state: OutputState = places) = EveningTheme { OutputScreen(MediaKind.Video, state, {}, {}, {}) }
+    @Test fun output() = check("output") { Output() }
+    @Test fun outputUntouched() = check("output-untouched") { Output(places.copy(chosen = null)) }
+    @Test fun outputLargeText() = check("output-large-text", fontScale = 2f) { Output(places.copy(originals = Originals.Keep)) }
     @Test fun pick() = check("pick") { Pick() }
     @Test fun pickLargeText() = check("pick-large-text", fontScale = 2f) { Pick() }
     @Test fun pickUnfolded() = check("pick-unfolded", before = { compose.onNodeWithText("Août 2026").performClick() }) { Pick() }

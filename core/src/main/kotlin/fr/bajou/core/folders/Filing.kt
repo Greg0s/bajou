@@ -54,6 +54,12 @@ class Filing(
 
     suspend fun unplan(key: MediaKey) = store.unplan(setOf(key))
 
+    /** The same file under a new key, as it was copied to change folder. */
+    suspend fun follow(old: MediaKey, new: MediaItem) {
+        decisions.history.first().verdicts[old]?.let { triage.decide(new, it); triage.forget(setOf(old)) }
+        store.plans.first()[old]?.let { store.plan(new.key, it); store.unplan(setOf(old)) }
+    }
+
     /**
      * Moves files, once Android has let the app change them. Putting a file in a folder means keeping it.
      * Each file is settled before the next one: stopping halfway leaves the others where they were, still planned.

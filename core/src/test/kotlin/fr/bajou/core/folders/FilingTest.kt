@@ -57,6 +57,17 @@ class FilingTest {
         assertEquals(0, triage.overview.first().pendingCount)
     }
 
+    @Test fun `a file copied to change folder keeps its decision and its plan`() = runTest {
+        file(a, family)
+        val new = a.copy(id = 10)
+        library.add(new); library.remove(a)
+        filing.follow(a.key, new)
+        assertEquals(mapOf(new.key to Verdict.Keep), verdicts)
+        assertEquals(mapOf(new.key to family), store.plans.value)
+        filing.follow(b.key, photo(20))
+        assertEquals("nothing was decided about it", setOf(new.key), verdicts.keys)
+    }
+
     @Test fun `a refused file stays planned where it was`() = runTest {
         file(a, family); file(b, family)
         mover.refused = setOf(a)

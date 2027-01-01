@@ -30,6 +30,9 @@ import kotlinx.serialization.Serializable
 /** [draft] shows the setting of the pro mode. Otherwise the person compares the presets. A null [kind] shows photos and videos. */
 @Serializable data class EffectRoute(val draft: Boolean, val kind: MediaKind? = null) : NavKey
 
+/** Chooses where the lighter files of one [kind] go. */
+@Serializable data class OutputRoute(val kind: MediaKind) : NavKey
+
 /** [only] leaves out the settings of the other kind of file. */
 @Serializable data class ProRoute(val only: MediaKind? = null) : NavKey
 
@@ -71,13 +74,18 @@ fun compress(services: Services) = Feature(
                     compression.draft.value = choice?.chosen?.preset?.settings ?: CompressionSettings.Optimal
                     navigator.open(ProRoute(choice?.only))
                 },
-                onStart = model::start, onPick = model::openPicking, onPickAll = model::pickAll,
+                onStart = model::start, onPick = model::openPicking, onPickAll = model::pickAll, onOutput = { navigator.open(OutputRoute(it)) },
             ) }
             else if (progress.running) WorkingScreen(progress, onStop = model::stop, onBack = navigator::back)
             else room?.let { (state, wall) ->
                 ResultScreen(progress, kept, state, wall, onFree = model::free, onContinue = model::closeResult, onDone = leave)
             } ?: BlurredRoom { Loading() } } }
         }
+    }
+    entry<OutputRoute> { route ->
+        val model = viewModel { OutputViewModel(services, route.kind) }
+        val state by model.state.collectAsStateWithLifecycle()
+        EveningTheme { OutputScreen(route.kind, state, model::choose, model::create, navigator::back) }
     }
     entry<EffectRoute> { route ->
         val model = viewModel { EffectViewModel(services, route) }

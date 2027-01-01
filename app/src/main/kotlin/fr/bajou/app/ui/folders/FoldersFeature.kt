@@ -1,5 +1,6 @@
 package fr.bajou.app.ui.folders
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -13,6 +14,8 @@ import fr.bajou.app.ui.SortRoute
 import fr.bajou.app.ui.plural
 import fr.bajou.app.ui.rememberSystemQuestion
 import fr.bajou.core.folders.Folders
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 
@@ -27,7 +30,10 @@ const val SMALL_FOLDERS = "small-folders"
 /** Files planned for a folder, and unsorted files that are neither there nor in the camera's folder. */
 private val Folders.left get() = planned.size + (toSort + small + listOfNotNull(screenshots)).sumOf { it.unsorted }
 
-fun foldersFeature(services: Services) = Feature(
+fun foldersFeature(services: Services) = foldersFeature(services, justDeleted = MutableStateFlow(null))
+
+/** [justDeleted] goes from the screen of a folder, which closes, to the list, which says it. */
+private fun foldersFeature(services: Services, justDeleted: MutableStateFlow<DeletedFolder?>) = Feature(
     label = R.string.folders_title,
     icon = R.drawable.ic_folder,
     route = FoldersRoute,
@@ -41,8 +47,10 @@ fun foldersFeature(services: Services) = Feature(
         val folders by model.folders.collectAsStateWithLifecycle()
         val move by model.mover.state.collectAsStateWithLifecycle()
         val ask = rememberSystemQuestion(model.mover::answered)
+        val deleted by model.deleted.collectAsStateWithLifecycle()
+        LaunchedEffect(model) { justDeleted.filterNotNull().collect { model.deleted.value = it; justDeleted.value = null } }
         FoldersScreen(
-            folders, move, onOpen = { navigator.open(FolderRoute(it)) }, onCreate = model::create, onBack = navigator::back,
+            folders, move, deleted = deleted, onOpen = { model.deleted.value = null; navigator.open(FolderRoute(it)) }, onCreate = model::create, onBack = navigator::back,
             onMove = { model.mover.request(it).let { items -> if (items.isNotEmpty()) ask(services.requests.edit(items)) } },
         )
     }
@@ -50,11 +58,18 @@ fun foldersFeature(services: Services) = Feature(
         val model = viewModel { FolderViewModel(services.filing, route.place) }
         val state by model.state.collectAsStateWithLifecycle()
         val ask = rememberSystemQuestion(model.mover::answered)
+        val askTrash = rememberSystemQuestion(model.trash::answered)
+        LaunchedEffect(model) { model.trash.questions.collect { askTrash(services.requests.trash(it)) } }
+        val label = placeLabel(route.place)
+        val trash by model.trash.state.collectAsStateWithLifecycle()
+        LaunchedEffect(trash) {
+            (trash as? TrashState.Done)?.takeIf { it.folderGone }?.let { justDeleted.value = DeletedFolder(label, it.trashed); navigator.back() }
+        }
         FolderScreen(
             state, model::toggle, model::toggleAll, onSort = { navigator.open(SortRoute(it.code)) },
             onAdopt = model::adopt, onRelease = { model.release(); navigator.back() }, onCreate = model::create,
             onMove = { model.move(it).let { items -> if (items.isNotEmpty()) ask(services.requests.edit(items)) } },
-            onBack = navigator::back,
+            onTrash = model::trashSelected, onDelete = model::delete, onBack = navigator::back,
         )
     }
 }

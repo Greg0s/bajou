@@ -48,16 +48,29 @@
 
     <string name="folder_select_all">Tout choisir</string>
     <string name="folder_select_none">Tout enlever</string>
-    <string name="folder_help">Touche ce que tu veux ranger ailleurs.</string>
+    <string name="folder_help">Touche ce que tu veux ranger ailleurs ou jeter.</string>
     <string name="folder_nothing">Ce dossier est vide. Touche son nom sous une photo pendant le tri pour le remplir.</string>
     <string name="folder_sort">Trier ce dossier</string>
     <string name="folder_adopt">Ajouter à mes dossiers</string>
     <string name="folder_release">Retirer de mes dossiers</string>
-    <string name="folder_app_warning">Ces fichiers appartiennent à une autre application. Si tu les ranges ailleurs, elle ne les affichera plus, par exemple dans tes conversations.</string>
+    <string name="folder_app_warning">Ces fichiers appartiennent à une autre application. Si tu les ranges ailleurs ou les jettes, elle ne les affichera plus, par exemple dans tes conversations.</string>
     <string name="folders_small_title">Petits dossiers</string>
     <plurals name="folder_move">
         <item quantity="one">Ranger %1$s élément ailleurs</item>
         <item quantity="other">Ranger %1$s éléments ailleurs</item>
+    </plurals>
+    <string name="folder_delete">Supprimer ce dossier</string>
+    <string name="folder_delete_title">Supprimer le dossier %1$s ?</string>
+    <plurals name="folder_delete_files">
+        <item quantity="one">%1$s photo ou vidéo (%2$s) part à la corbeille. Tu peux la récupérer pendant 30 jours. La place se libère ensuite.</item>
+        <item quantity="other">%1$s photos et vidéos (%2$s) partent à la corbeille. Tu peux les récupérer pendant 30 jours. La place se libère ensuite.</item>
+    </plurals>
+    <string name="folder_delete_app">Une autre application s’en sert : elle ne les affichera plus, par exemple dans tes conversations.</string>
+    <string name="folder_delete_rest">Je ne vois que les photos et les vidéos. S’il y a autre chose dans ce dossier, comme un PDF, il y reste.</string>
+    <string name="folder_deleted">Le dossier %1$s est supprimé</string>
+    <plurals name="folder_trash_failed">
+        <item quantity="one">%1$s élément n’a pas pu partir à la corbeille. Il est resté à sa place.</item>
+        <item quantity="other">%1$s éléments n’ont pas pu partir à la corbeille. Ils sont restés à leur place.</item>
     </plurals>
     <string name="folder_choose">Ranger dans</string>
 

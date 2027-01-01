@@ -1,9 +1,11 @@
 package fr.bajou.app
 
 import android.Manifest
+import android.content.ContentResolver
 import android.content.ContentValues
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.os.Bundle
 import android.provider.MediaStore
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
@@ -107,6 +109,37 @@ class MoveTest {
             assertEquals("same dates and size", item.copy(id = moved.id, addedAt = moved.addedAt, folder = family, name = name), moved)
             assertArrayEquals("same content", if (item.name == "move-test-1.jpg") undated else bytes, content(moved))
         }
+    }
+
+    @Test fun aDeletedFolderGoesToTheTrash() {
+        SharedStorage.addPhoto(family, "move-test-4.jpg", bytes)
+        SharedStorage.addPhoto(family, "move-test-5.jpg", bytes + 0)
+        runBlocking { services.filing.create("Bajou-test") }
+        library { items -> items.count { it.folder == family } == 2 }
+        ActivityScenario.launch(MainActivity::class.java).use {
+            scrollAndTap("Mes dossiers")
+            scrollAndTap("Bajou-test")
+            tap("Supprimer ce dossier")
+            tap("Mettre 2 éléments à la corbeille")
+            device.answerSystem("button2")
+            waitFor("Supprimer ce dossier")
+            assertEquals("refused by the person", 2, library { true }.count { it.folder == family })
+
+            tap("Supprimer ce dossier"); waitFor("Annuler"); captures.take("app-9-folder-deleting")
+            tap("Mettre 2 éléments à la corbeille")
+            device.answerSystem("button1")
+            waitFor("Le dossier Bajou-test est supprimé"); captures.take("app-10-folder-deleted")
+        }
+        assertEquals("both can be restored", 2, trashed())
+        assertTrue("the folder left the list", runBlocking { services.filing.folders.first().mine.none { it.path == family } })
+    }
+
+    private fun trashed(): Int {
+        val query = Bundle().apply {
+            putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_ONLY)
+            putString(ContentResolver.QUERY_ARG_SQL_SELECTION, "${MediaStore.MediaColumns.RELATIVE_PATH} = '$family'")
+        }
+        return context.contentResolver.query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.MediaColumns._ID), query, null)!!.use { it.count }
     }
 
     @Test fun aRenamedFileKeepsItsIdAndDates() {

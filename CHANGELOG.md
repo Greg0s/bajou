@@ -2,6 +2,10 @@
 
 What changes for the people who use Bajou, latest version first. The section of a version becomes the text of its [release](https://github.com/Greg0s/bajou/releases).
 
+## 0.3.15 - 2027-01-01
+
+- Videos keep their hidden data when they are made lighter, such as the movements of the phone that a Pixel records with the picture. A video whose hidden data cannot be copied whole is left as it is.
+
 ## 0.3.14 - 2026-12-31
 
 - If Bajou is stopped while it makes a file lighter, it says which file it was the next time you open it, and puts the original back once you agree.

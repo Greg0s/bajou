@@ -25,11 +25,12 @@
         <item quantity="one">Replier l’autre visage</item>
         <item quantity="other">Replier les %1$s autres</item>
     </plurals>
-    <string name="choose_hold">Garde le doigt appuyé pour voir la photo entière.</string>
     <string name="choose_whole_photo">Voir la photo entière</string>
     <string name="choose_whole_label">Photo %1$d en entier</string>
     <string name="choose_photo">Photo %1$d</string>
-    <string name="choose_close">Fermer</string>
+    <string name="choose_shown">Photo %1$d sur %2$d</string>
+    <string name="choose_keep_this">Garder cette photo</string>
+    <string name="choose_kept">Gardée</string>
 
     <string name="choose_none_yet">Touche les photos à garder</string>
     <string name="choose_keep_all">Tout garder</string>

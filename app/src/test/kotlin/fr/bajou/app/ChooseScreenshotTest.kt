@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -69,6 +70,7 @@ class ChooseScreenshotTest {
 
     @Test fun oneFace() = check("choose-one-face", choosing(solo, setOf(0, 4)), solo)
     @Test fun oneFaceUntouched() = check("choose-one-face-untouched", choosing(solo, emptySet()), solo)
+    @Test fun enlarged() = check("choose-enlarged", choosing(solo, setOf(0), shown = 1), solo) { compose.onNodeWithContentDescription("Photo 2 en entier").performClick() }
     @Test fun family() = check("choose-family", choosing(family, setOf(0, 2), shown = 2), family)
     @Test fun familyLargeText() = check("choose-family-large-text", choosing(family, setOf(2), shown = 2), family, fontScale = 2f)
     @Test fun group() = check("choose-group", choosing(group, setOf(1, 3), shown = 3), group)

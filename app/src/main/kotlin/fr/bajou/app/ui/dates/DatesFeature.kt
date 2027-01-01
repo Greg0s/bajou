@@ -61,7 +61,7 @@ private fun Dates(services: Services, ids: Set<Long>?, navigator: Navigator) {
         DatesActions(
             onBack = navigator::back, onPlace = model::setPlace, onDate = model::setDate, onRemoveDate = model::removeDate, onToggle = model::toggle,
             onApply = { model.request().let { if (it.isNotEmpty()) ask(services.requests.edit(it)) } },
-            onLater = model::later, onContinue = model::continueToNext,
+            onLater = model::later, onNever = model::never, onUndoNever = model::undoNever, onBringBack = model::bringBack, onContinue = model::continueToNext,
             onRepair = { askRepair(services.requests.edit(it)) },
             onOthers = if (ids == null) ({ navigator.open(ChooseFilesRoute) }) else null,
         ),

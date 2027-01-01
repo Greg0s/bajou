@@ -8,7 +8,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RoborazziOptions
@@ -51,12 +53,13 @@ class DatesScreenshotTest {
     private val gap = Draft(files, gap = PlaceGap(files, biarritz, 12), place = Change.To(biarritz))
     private val withOthers = DatesActions(onOthers = {})
 
-    private fun check(name: String, fontScale: Float = 1f, content: @Composable () -> Unit) {
+    private fun check(name: String, fontScale: Float = 1f, before: () -> Unit = {}, content: @Composable () -> Unit) {
         compose.setContent {
             CompositionLocalProvider(
                 LocalMediaImages provides drawnImages, LocalMapWork provides Dispatchers.Unconfined, LocalDensity provides Density(LocalDensity.current.density, fontScale),
             ) { AppTheme(false) { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, content = content) } }
         }
+        before()
         compose.waitForIdle()
         val options = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.002f))
         compose.onRoot().captureRoboImage("src/test/screenshots/$name.png", options)
@@ -67,6 +70,12 @@ class DatesScreenshotTest {
     @Test fun noSuggestion() = check("dates-no-suggestion") {
         DatesScreen(DatesState.Editing(Draft(files, gap = PlaceGap(files, null, 0))), atlas, dots, withOthers)
     }
+    @Test fun someLeftWithoutAPlace() = check("dates-never-some", before = { compose.onNodeWithText("Photo par photo").performClick() }) {
+        val few = files.take(5)
+        DatesScreen(DatesState.Editing(Draft(few, few.take(2), PlaceGap(few, biarritz, 12), place = Change.To(biarritz))), atlas, dots, withOthers)
+    }
+    @Test fun dropped() = check("dates-dropped") { DatesScreen(DatesState.Editing(gap, dropped = 4), atlas, dots, withOthers) }
+    @Test fun nothingLeft() = check("dates-nothing-left") { DatesScreen(DatesState.NothingLeft(false, placeless = 12), atlas, dots, withOthers) }
     @Test fun chosenByHand() = check("dates-chosen") {
         DatesScreen(DatesState.Editing(Draft(files.take(3), places = files.take(3).associate { it.key to biarritz })), atlas, dots, DatesActions())
     }

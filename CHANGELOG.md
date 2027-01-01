@@ -2,9 +2,15 @@
 
 What changes for the people who use Bajou, latest version first. The section of a version becomes the text of its [release](https://github.com/Greg0s/bajou/releases).
 
-## 0.3.17 - 2027-01-01
+## 0.3.18 - 2027-01-01
 
 - Delete a whole folder, or only the photos and videos you choose in it. They stay 30 days in the trash of the phone. Bajou first says what leaves and what stays. The folder of the camera cannot be deleted whole.
+
+## 0.3.17 - 2027-01-01
+
+- "Dates et lieux" can stop suggesting a place for the photos you choose, with "Ne plus proposer". You can take it back at once, or bring them all back from the last screen.
+- Near-identical photos: slide through the whole photos and open them in full screen without choosing them. "Tout garder" keeps a whole series at once.
+- Identical copies open in full screen too.
 
 ## 0.3.16 - 2027-01-01
 

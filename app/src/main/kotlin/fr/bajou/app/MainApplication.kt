@@ -21,6 +21,8 @@ import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKey
 import fr.bajou.core.media.MediaLibrary
 import fr.bajou.core.media.PhoneStorage
+import fr.bajou.core.media.SetAsideStore
+import fr.bajou.core.media.follow
 import fr.bajou.core.routines.Notices
 import fr.bajou.core.routines.RoutineStore
 import fr.bajou.core.routines.Routines
@@ -52,6 +54,7 @@ import fr.bajou.data.PrintStore
 import fr.bajou.data.RoomCopyStore
 import fr.bajou.data.RoomDecisionStore
 import fr.bajou.data.RoomFolderStore
+import fr.bajou.data.RoomSetAsideStore
 import fr.bajou.data.compress.DeviceCompressionEngine
 import fr.bajou.data.compress.MediaReplacer
 import fr.bajou.data.compress.RoomCompressionStore
@@ -99,6 +102,7 @@ class Services(
         library, decisions, folders, triage,
         SharedFileMover(mover, inUse) { old, new ->
             wall.follow(old, new)
+            details.placeless.follow(old, new)
             // Compressing the same photo twice would wear it out.
             if (old in compression.store.handled.first()) compression.store.markHandled(new)
         },
@@ -109,11 +113,12 @@ class Services(
     /** A file that had to be copied to change folder has a new key. What the app knows about it follows. */
     suspend fun follow(old: MediaKey, new: MediaItem) {
         wall.follow(old, new.key)
+        details.placeless.follow(old, new.key)
         filing.follow(old, new)
     }
 
     val routines = Routines(library, triage, compression.store, compression.job, storage, access, routineStore, notices, now)
-    val memory = Memory(library, decisions, triage, wall, compression.store, folders, sortModes, routines, notes, now)
+    val memory = Memory(library, decisions, triage, wall, compression.store, folders, sortModes, routines, details.placeless, notes, now)
 }
 
 class MainApplication : Application() {
@@ -128,13 +133,14 @@ class MainApplication : Application() {
         val decisions = RoomDecisionStore(this)
         val inUse = FilesInUse { DeviceDetails.halfWritten(this) }
         val details = DeviceDetails(this, library, scope, inUse)
+        val placeless = RoomSetAsideStore(this, "placeless.db")
         val images = DeviceMediaImages(this)
         val copies = RoomCopyStore(this)
         val mover = MediaMover(this)
         Services(
             library, decisions, FileWallStore(this), FileSortModeStore(this), DevicePhoneStorage(this), images, DeviceMediaRequests(this),
-            RoomFolderStore(this), mover, compression(library, decisions, mover, inUse),
-            routineStore, DeviceWriteAccess(this), DeviceNotices(this), scope, DetailsTools(details, details), { clock() },
+            RoomFolderStore(this), mover, compression(library, decisions, placeless, mover, inUse),
+            routineStore, DeviceWriteAccess(this), DeviceNotices(this), scope, DetailsTools(details, details, placeless), { clock() },
             DevicePhotoReader(images, PrintStore(this)), inUse, FileMemoryNoteStore(this), DeviceBackupPlace(this), DeviceCopyReader(this, copies), copies,
         )
     }
@@ -148,13 +154,14 @@ class MainApplication : Application() {
         scope.launch { routineStore.memory.map { it.active to it.weeklyAt }.distinctUntilChanged().collect { (active, at) -> scheduler.match(active, at) } }
     }
 
-    private fun compression(library: MediaLibrary, decisions: DecisionStore, mover: FileMover, inUse: FilesInUse): Compression {
+    private fun compression(library: MediaLibrary, decisions: DecisionStore, placeless: SetAsideStore, mover: FileMover, inUse: FilesInUse): Compression {
         val engine = DeviceCompressionEngine(this)
         val store = RoomCompressionStore(this)
         val replacer = MediaReplacer(this)
         val job = CompressionJob(engine, replacer, store, { File(cacheDir, "compression") }, scope, inUse, library::refresh, mover, { old, new -> services.follow(old, new) }) { original, copy ->
             // What was kept once does not have to be sorted again.
             if (decisions.history.first().verdicts[original.key] == Verdict.Keep) decisions.decide(copy, Verdict.Keep, completes = null)
+            placeless.follow(original.key, copy)
         }
         // A crash in the middle of a replacement must not wait for the next run to be repaired.
         scope.launch { replacer.recover() }

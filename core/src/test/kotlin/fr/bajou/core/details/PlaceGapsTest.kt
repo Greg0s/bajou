@@ -48,6 +48,12 @@ class PlaceGapsTest {
         assertEquals(emptyList<PlaceGap>(), placeGaps(files, PlaceIndex(known, 1)))
     }
 
+    @Test fun `leaves out what the person wants without a place`() {
+        val files = List(3) { at(it + 1L, "14T1$it:00") }
+        val gap = placeGaps(files, PlaceIndex(files.associate { it.key to KnownPlace.None }, 0), setOf(files[1].key)).single()
+        assertEquals("the others stay together", listOf(1L, 3L), gap.items.map { it.id })
+    }
+
     @Test fun `several files move together`() {
         val files = listOf(at(2, "14T10:30"), at(1, "14T10:00"))
         val first = OffsetDateTime.parse("2020-01-01T08:00:00Z")

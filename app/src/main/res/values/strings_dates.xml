@@ -8,7 +8,7 @@
         <item quantity="one">%1$s fichier à réparer</item>
         <item quantity="other">%1$s fichiers à réparer</item>
     </plurals>
-    <string name="dates_tile_done">Tout a un lieu</string>
+    <string name="dates_tile_done">Rien à compléter</string>
 
     <plurals name="dates_gap">
         <item quantity="one">%1$s photo sans lieu</item>
@@ -44,6 +44,19 @@
     <string name="dates_choose_place">Choisir le lieu</string>
     <string name="dates_one_by_one">Photo par photo</string>
     <string name="dates_later">Plus tard</string>
+    <string name="dates_never">Ne plus proposer</string>
+    <plurals name="dates_never_these">
+        <item quantity="one">Ne plus proposer cette photo</item>
+        <item quantity="other">Ne plus proposer ces %1$s photos</item>
+    </plurals>
+    <plurals name="dates_dropped">
+        <item quantity="one">%1$s photo ne sera plus proposée</item>
+        <item quantity="other">%1$s photos ne seront plus proposées</item>
+    </plurals>
+    <plurals name="dates_bring_back">
+        <item quantity="one">Reproposer la photo laissée sans lieu</item>
+        <item quantity="other">Reproposer les %1$s photos laissées sans lieu</item>
+    </plurals>
     <string name="dates_others">Autres photos</string>
 
     <string name="dates_search">Ville ou coordonnées</string>

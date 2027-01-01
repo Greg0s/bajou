@@ -100,7 +100,7 @@ class MediaReplacerTest {
             val moved = MediaMover(context).move(item.copy(sizeBytes = lighter.length()), "Pictures/Bajou-output/")
 
             Thread.sleep(2_000) // A late reading of the old place must not remove the file from the library.
-            assertEquals("same file for Android", item.key, moved?.key)
+            assertEquals("same file for Android", item.id to item.name, moved?.id to moved?.name)
             assertEquals("Pictures/Bajou-output/", column(item, MediaColumns.RELATIVE_PATH))
             assertArrayEquals(lighter.readBytes(), bytes(item.uri()))
             for ((name, value) in dates) assertEquals(name, value, column(item, name))

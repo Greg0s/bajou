@@ -6,6 +6,7 @@ import fr.bajou.core.compress.Outputs
 import fr.bajou.core.compress.Preset
 import fr.bajou.core.folders.FolderStore
 import fr.bajou.core.media.MediaLibrary
+import fr.bajou.core.media.SetAsideStore
 import fr.bajou.core.routines.Routines
 import fr.bajou.core.triage.DecisionStore
 import fr.bajou.core.triage.SortModeStore
@@ -39,6 +40,7 @@ data class Remembered(val months: Int, val handled: Int, val folders: Int, val f
 class Memory(
     private val library: MediaLibrary, private val decisions: DecisionStore, private val triage: Triage, private val wall: Wall,
     private val compression: CompressionStore, private val folders: FolderStore, private val sortModes: SortModeStore, private val routines: Routines,
+    private val placeless: SetAsideStore,
     private val store: MemoryNoteStore, private val now: () -> Instant = Instant::now,
 ) {
     val notes get() = store.notes
@@ -62,14 +64,15 @@ class Memory(
         val history = decisions.history.first()
         val handled = compression.handled.first()
         val plans = folders.plans.first()
+        val withoutPlace = placeless.keys.first()
         val frames = wall.photos.first().withIndex().associate { (i, item) -> item.key to i }
         val presets = compression.presets.first().filter { preset -> Preset.builtIn.none { it.id == preset.id } }
         val chosen = compression.chosen.first().id
         Backup(
             now(),
-            (history.verdicts.keys + handled + plans.keys + frames.keys).map { key ->
+            (history.verdicts.keys + handled + plans.keys + frames.keys + withoutPlace).map { key ->
                 val item = items[key]
-                SavedFile(key, item?.takenAt ?: Instant.EPOCH, item?.sizeBytes ?: -1, history.verdicts[key], key in handled, plans[key], frames[key])
+                SavedFile(key, item?.takenAt ?: Instant.EPOCH, item?.sizeBytes ?: -1, history.verdicts[key], key in handled, plans[key], frames[key], key in withoutPlace)
             },
             history.sortedMonths, folders.folders.first(), presets.map { SavedPreset(it.name.orEmpty(), it.settings) },
             presets.indexOfFirst { it.id == chosen }.takeIf { it >= 0 } ?: chosen.toInt(),
@@ -85,6 +88,7 @@ class Memory(
         val decided = decisions.history.first().verdicts
         val restored = backup.restoreOn(library.items.first(), decided)
         compression.markHandled(restored.handled)
+        placeless.add(restored.placeless)
         restorePresets(backup)
         folders.restore(backup.folders, restored.plans)
         wall.restore(restored.wall.filter { (decided[it] ?: restored.verdicts[it]) == Verdict.Keep })

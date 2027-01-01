@@ -2,6 +2,7 @@ package fr.bajou.core.details
 
 import fr.bajou.core.map.GeoPoint
 import fr.bajou.core.media.MediaItem
+import fr.bajou.core.media.MediaKey
 import fr.bajou.core.triage.isScreenshot
 import java.time.Duration
 import java.time.Instant
@@ -18,8 +19,8 @@ data class PlaceGap(val items: List<MediaItem>, val suggestion: GeoPoint?, val n
 private val SAME_OUTING: Duration = Duration.ofHours(12)
 private const val SAME_AREA_KM = 25.0
 
-/** Groups the camera's photos without a place. Those with a suggestion come first, then the latest. */
-fun placeGaps(items: List<MediaItem>, index: PlaceIndex): List<PlaceGap> {
+/** Groups the camera's photos without a place, except the [placeless] ones. Those with a suggestion come first, then the latest. */
+fun placeGaps(items: List<MediaItem>, index: PlaceIndex, placeless: Set<MediaKey> = emptySet()): List<PlaceGap> {
     val shots = items.filter { it.isFromCamera && index.known[it.key].let { place -> place != null && place != KnownPlace.Unreadable } }
         .sortedWith(compareBy(MediaItem::takenAt).thenBy(MediaItem::id))
     val located = shots.filter { index.place(it) != null }
@@ -38,7 +39,7 @@ fun placeGaps(items: List<MediaItem>, index: PlaceIndex): List<PlaceGap> {
     class Draft(val anchor: MediaItem?) { val items = ArrayList<MediaItem>() }
     val drafts = ArrayList<Draft>()
     for (item in shots) {
-        if (index.place(item) != null) continue
+        if (index.place(item) != null || item.key in placeless) continue
         val anchor = anchor(item)
         val last = drafts.lastOrNull()
         val continues = last != null && last.items.last().isNear(item) && when {

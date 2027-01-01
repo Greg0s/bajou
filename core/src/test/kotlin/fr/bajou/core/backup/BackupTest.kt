@@ -45,7 +45,7 @@ class BackupTest {
         listOf(
             SavedFile(MediaKey(7, "tab\there, line\nbreak, back\\slash \\t, é.jpg", noon), noon, 12, Verdict.Discard),
             SavedFile(MediaKey(8, "b.jpg", noon), noon, 13, Verdict.Keep, handled = true, plan = "Pictures/Été 2026/", frame = 2),
-            SavedFile(MediaKey(9, "c.mp4", noon), noon, 14, handled = true),
+            SavedFile(MediaKey(9, "c.mp4", noon), noon, 14, handled = true, placeless = true),
         ),
         setOf(YearMonth.of(2026, 8), YearMonth.of(2025, 12)), setOf("Pictures/Famille/"),
         listOf(
@@ -82,6 +82,11 @@ class BackupTest {
 
     @Test fun `a line from a later version does not prevent reading the rest`() =
         assertEquals(setOf(YearMonth.of(2026, 8)), BackupFile.read(packed("bajou-backup\t1\noutfit\tscarf\nmonth\t2026-08\nend\t2\n").inputStream()).sortedMonths)
+
+    @Test fun `a backup made before places could be refused is still read`() {
+        val file = BackupFile.read(packed("bajou-backup\t1\nfile\t1\ta.jpg\t0\t0\t5\tKeep\t\t\t\nend\t1\n").inputStream()).files.single()
+        assertEquals(Verdict.Keep to false, file.verdict to file.placeless)
+    }
 
     @Test fun `a large library fits in a small file`() {
         val files = List(16_000) { saved(item(it.toLong(), "PXL_20260814_%09d.jpg".format(it * 7_919L), 1_000_000 + it * 104_729L % 5_000_000, noon.plusSeconds(it * 3_571L))) }

@@ -51,6 +51,7 @@ fun compress(services: Services) = Feature(
         val choice by model.choice.collectAsStateWithLifecycle()
         val room by model.room.collectAsStateWithLifecycle()
         val picking by model.picking.collectAsStateWithLifecycle()
+        val dropped by model.dropped.collectAsStateWithLifecycle()
         val kept by model.keptBytes.collectAsStateWithLifecycle()
         val freed by model.freed.collectAsStateWithLifecycle()
         val ask = rememberSystemQuestion(model::answered)
@@ -66,7 +67,7 @@ fun compress(services: Services) = Feature(
                 FreedScreen(gone, onDone = close)
             } else Scenes(work, key = stage) { progress -> if (progress == null) Scenes(picking to choice, key = { it.first != null }) { (files, choice) -> if (files != null && choice != null) {
                 BackHandler(onBack = model::cancelPicking)
-                PickScreen(choice.offered, files, model::pick, model::cancelPicking, model::keepPicking)
+                PickScreen(choice.offered, files, choice.leftAlone, dropped.size, model::pick, model::never, model::undoNever, model::bringBack, model::cancelPicking, model::keepPicking)
             } else CompressScreen(
                 choice, kept, compression.hasAv1, onChoose = model::choose, onEffort = model::work, onDelete = model::delete, onOriginals = model::keep, onFree = model::free, onBack = navigator::back,
                 onEffect = { navigator.open(EffectRoute(draft = false, choice?.only)) },
@@ -74,7 +75,7 @@ fun compress(services: Services) = Feature(
                     compression.draft.value = choice?.chosen?.preset?.settings ?: CompressionSettings.Optimal
                     navigator.open(ProRoute(choice?.only))
                 },
-                onStart = model::start, onPick = model::openPicking, onPickAll = model::pickAll, onOutput = { navigator.open(OutputRoute(it)) },
+                onStart = model::start, onPick = model::openPicking, onPickAll = model::pickAll, onOutput = { navigator.open(OutputRoute(it)) }, onBringBack = model::bringBack,
             ) }
             else if (progress.running) WorkingScreen(progress, onStop = model::stop, onBack = navigator::back)
             else room?.let { (state, wall) ->

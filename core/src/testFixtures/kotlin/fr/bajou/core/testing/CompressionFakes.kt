@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.update
 /** Follows the contract that `RoomCompressionStore` is tested against. */
 class FakeCompressionStore : CompressionStore {
     override val handled = MutableStateFlow(emptySet<MediaKey>())
+    override val leftAlone = FakeSetAsideStore()
     override val effort = MutableStateFlow(PhotoEffort.Thorough)
     private val mine = MutableStateFlow(emptyList<Preset>())
     override val presets = combine(mine, effort) { mine, effort -> (Preset.builtIn + mine).map { it.with(effort) } }

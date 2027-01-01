@@ -6,6 +6,7 @@ import fr.bajou.core.compress.CompressionSettings
 import fr.bajou.core.compress.CompressionStore
 import fr.bajou.core.compress.Originals
 import fr.bajou.core.compress.compressible
+import fr.bajou.core.compress.settled
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKey
 import fr.bajou.core.media.MediaLibrary
@@ -94,7 +95,7 @@ class Routines(
     private suspend fun settings() = compression.chosen.first().settings
 
     private suspend fun candidates() =
-        compressible(library.items.first(), compression.handled.first(), triage.overview.first().verdicts)
+        compressible(library.items.first(), compression.settled.first(), triage.overview.first().verdicts)
 
     /**
      * Files to ask Android about while the app is on screen, so that the coming nights can work alone.

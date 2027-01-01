@@ -105,6 +105,7 @@ class Services(
             details.placeless.follow(old, new)
             // Compressing the same photo twice would wear it out.
             if (old in compression.store.handled.first()) compression.store.markHandled(new)
+            compression.store.leftAlone.follow(old, new)
         },
         background,
     )

@@ -58,7 +58,7 @@ object BackupFile {
                 add(listOf(
                     "file", it.key.id, it.key.name, it.key.addedAt.toEpochMilli(), it.takenAt.toEpochMilli(), it.sizeBytes,
                     it.verdict?.name.orEmpty(), if (it.handled) "handled" else "", it.plan.orEmpty(), it.frame ?: "",
-                    if (it.placeless) "placeless" else "",
+                    if (it.placeless) "placeless" else "", if (it.leftAlone) "left alone" else "",
                 ))
             }
         }
@@ -113,7 +113,7 @@ object BackupFile {
                         MediaKey(f[1].toLong(), f[2], Instant.ofEpochMilli(f[3].toLong())), Instant.ofEpochMilli(f[4].toLong()), f[5].toLong(),
                         f[6].ifEmpty { null }?.let(Verdict::valueOf), f[7] == "handled", f[8].ifEmpty { null }, f[9].ifEmpty { null }?.toInt(),
                         // Missing from the backups of the first versions.
-                        f.getOrNull(10) == "placeless",
+                        f.getOrNull(10) == "placeless", f.getOrNull(11) == "left alone",
                     )
                 }
             }

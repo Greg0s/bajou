@@ -14,9 +14,9 @@ data class CompressionPlan(val items: List<MediaItem>, val before: Long, val aft
 fun canCompress(item: MediaItem): Boolean = item.extension in
     if (item.kind == MediaKind.Photo) setOf("jpg", "jpeg", "png", "heic") else setOf("mp4", "m4v", "mov")
 
-/** Files that may be compressed: neither done already, nor about to be thrown away. */
-fun compressible(items: List<MediaItem>, handled: Set<MediaKey>, verdicts: Map<MediaKey, Verdict>): List<MediaItem> =
-    items.filter { canCompress(it) && it.key !in handled && verdicts[it.key] != Verdict.Discard }
+/** Files that may be compressed: neither [settled] already, nor about to be thrown away. */
+fun compressible(items: List<MediaItem>, settled: Set<MediaKey>, verdicts: Map<MediaKey, Verdict>): List<MediaItem> =
+    items.filter { canCompress(it) && it.key !in settled && verdicts[it.key] != Verdict.Discard }
 
 fun plan(items: List<MediaItem>, settings: CompressionSettings): CompressionPlan {
     val worth = items.filter(::canCompress)

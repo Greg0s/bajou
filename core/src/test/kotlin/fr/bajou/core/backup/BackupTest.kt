@@ -45,7 +45,7 @@ class BackupTest {
         listOf(
             SavedFile(MediaKey(7, "tab\there, line\nbreak, back\\slash \\t, é.jpg", noon), noon, 12, Verdict.Discard),
             SavedFile(MediaKey(8, "b.jpg", noon), noon, 13, Verdict.Keep, handled = true, plan = "Pictures/Été 2026/", frame = 2),
-            SavedFile(MediaKey(9, "c.mp4", noon), noon, 14, handled = true, placeless = true),
+            SavedFile(MediaKey(9, "c.mp4", noon), noon, 14, handled = true, placeless = true, leftAlone = true),
         ),
         setOf(YearMonth.of(2026, 8), YearMonth.of(2025, 12)), setOf("Pictures/Famille/"),
         listOf(

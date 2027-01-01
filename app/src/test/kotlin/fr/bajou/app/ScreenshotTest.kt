@@ -271,7 +271,7 @@ class ScreenshotTest {
     }
 
     @Composable private fun Compress(chosen: Preset = Preset.Optimal, kept: Long = 0, picked: Boolean = false, originals: Originals = Originals.Remove, outputs: Outputs = Outputs()) =
-        EveningTheme { CompressScreen(choice(chosen, picked, originals, outputs), kept, hasAv1 = true, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}) }
+        EveningTheme { CompressScreen(choice(chosen, picked, originals, outputs), kept, hasAv1 = true, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}) }
     @Composable private fun Pro(settings: CompressionSettings, kind: MediaKind) =
         EveningTheme { ProScreen(settings, Samples(), hasAv1 = true, {}, {}, {}, {}, startWith = kind) }
     private val halfway = CompressionProgress(1_014, 11_600_000_000, done = 640, gained = 7_400_000_000, compressed = 600, current = films[0], currentProgress = 0.4f)
@@ -295,7 +295,11 @@ class ScreenshotTest {
     @Test fun pickLargeText() = check("pick-large-text", fontScale = 2f) { Pick() }
     @Test fun pickUnfolded() = check("pick-unfolded", before = { compose.onNodeWithText("Août 2026").performClick() }) { Pick() }
     @Test fun pickHeaviest() = check("pick-heaviest", before = { compose.onNodeWithText("Plus gros gains").performClick() }) { Pick() }
-    @Composable private fun Pick() = EveningTheme { PickScreen(offered, library.filter { it.id in 1..4 || it.id in 100..110 }.mapTo(HashSet()) { it.id }, {}, {}, {}) }
+    @Test fun pickDropped() = check("pick-dropped") { Pick(emptySet(), leftAlone = 12, dropped = 12) }
+    @Test fun pickLeftAlone() = check("pick-left-alone") { Pick(emptySet(), leftAlone = 12) }
+    @Composable private fun Pick(
+        picked: Set<Long> = library.filter { it.id in 1..4 || it.id in 100..110 }.mapTo(HashSet()) { it.id }, leftAlone: Int = 0, dropped: Int = 0,
+    ) = EveningTheme { PickScreen(offered, picked, leftAlone, dropped, {}, {}, {}, {}, {}, {}) }
     @Test fun compressMine() = check("compress-mine") { Compress(mine) }
     @Test fun compressLargeText() = check("compress-large-text", fontScale = 2f) { Compress() }
     @Test fun proPhoto() = check("pro-photo") { Pro(CompressionSettings.Optimal, MediaKind.Photo) }

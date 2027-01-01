@@ -26,6 +26,7 @@ import fr.bajou.core.compress.VideoCodec
 import fr.bajou.core.compress.VideoGoal
 import fr.bajou.core.compress.VideoSettings
 import fr.bajou.core.media.MediaKey
+import fr.bajou.data.RoomSetAsideStore
 import fr.bajou.data.databaseBuilder
 import fr.bajou.data.mediaKey
 import kotlinx.coroutines.Dispatchers
@@ -118,6 +119,8 @@ class RoomCompressionStore(context: Context, name: String? = "compression.db") :
     override suspend fun markHandled(key: MediaKey) = markHandled(setOf(key))
     override suspend fun markHandled(keys: Set<MediaKey>) = dao.markHandled(keys.map { HandledRow(it.id, it.name, it.addedAt.toEpochMilli()) })
 
+    override val leftAlone = RoomSetAsideStore(context, name?.let { "left-alone-$it" })
+
     override val effort = dao.effort().map { rows -> rows.firstOrNull()?.let(PhotoEffort::valueOf) ?: PhotoEffort.Thorough }
     override suspend fun setEffort(effort: PhotoEffort) = dao.setEffort(EffortRow(0, effort.name))
 
@@ -138,5 +141,5 @@ class RoomCompressionStore(context: Context, name: String? = "compression.db") :
     }
     override suspend fun choose(id: Long) = dao.choose(ChoiceRow(0, id))
 
-    fun close() = database.close()
+    fun close() { database.close(); leftAlone.close() }
 }

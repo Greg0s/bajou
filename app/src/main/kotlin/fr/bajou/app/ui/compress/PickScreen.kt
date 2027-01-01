@@ -49,6 +49,7 @@ import fr.bajou.app.ui.MainButton
 import fr.bajou.app.ui.Motion
 import fr.bajou.app.ui.Palette
 import fr.bajou.app.ui.PressableTile
+import fr.bajou.app.ui.QuietButton
 import fr.bajou.app.ui.ScreenHeader
 import fr.bajou.app.ui.SelectableTile
 import fr.bajou.app.ui.folders.folderLabel
@@ -67,7 +68,10 @@ import java.time.ZoneId
  * and one tap takes a whole month or folder.
  */
 @Composable
-fun PickScreen(files: List<Lightening>, picked: Set<Long>, onPick: (Set<Long>) -> Unit, onBack: () -> Unit, onDone: () -> Unit) = BlurredRoom {
+fun PickScreen(
+    files: List<Lightening>, picked: Set<Long>, leftAlone: Int, dropped: Int, onPick: (Set<Long>) -> Unit, onNever: () -> Unit, onUndoNever: () -> Unit, onBringBack: () -> Unit,
+    onBack: () -> Unit, onDone: () -> Unit,
+) = BlurredRoom {
     var order by rememberSaveable { mutableStateOf(PickOrder.Month) }
     var kind by rememberSaveable { mutableStateOf<MediaKind?>(null) }
     var open by rememberSaveable { mutableStateOf(emptyList<String>()) }
@@ -122,11 +126,19 @@ fun PickScreen(files: List<Lightening>, picked: Set<Long>, onPick: (Set<Long>) -
                     color = Glass.Evening.softText, style = MaterialTheme.typography.bodyMedium,
                 )
             }
+            if (leftAlone > 0 && dropped == 0) item(span = { GridItemSpan(maxLineSpan) }) { QuietButton(plural(R.plurals.pick_bring_back, leftAlone), onClick = onBringBack) }
         }
-        MainButton(
-            if (picked.isEmpty()) stringResource(R.string.pick_nothing) else plural(R.plurals.pick_keep, picked.size) + stringResource(R.string.pick_keep_gain, formatSize(gain)),
-            Modifier.padding(12.dp), enabled = picked.isNotEmpty(), onClick = onDone,
-        )
+        Column(Modifier.padding(12.dp, 8.dp, 12.dp, if (picked.isEmpty()) 12.dp else 4.dp), Arrangement.spacedBy(4.dp)) {
+            if (dropped > 0) Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(plural(R.plurals.pick_dropped, dropped), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                PlainButton(stringResource(R.string.undo), onClick = onUndoNever)
+            }
+            MainButton(
+                if (picked.isEmpty()) stringResource(R.string.pick_nothing) else plural(R.plurals.pick_keep, picked.size) + stringResource(R.string.pick_keep_gain, formatSize(gain)),
+                enabled = picked.isNotEmpty(), onClick = onDone,
+            )
+            if (picked.isNotEmpty()) QuietButton(plural(R.plurals.pick_never, picked.size), onClick = onNever)
+        }
     }
 }
 

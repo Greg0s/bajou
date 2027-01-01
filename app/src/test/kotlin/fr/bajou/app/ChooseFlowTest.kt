@@ -62,6 +62,12 @@ class ChooseFlowTest {
     private fun waitFor(text: String) = compose.waitUntil(PATIENCE) { compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty() }
     private fun verdicts(series: DrawnSeries) = series.photos.map { store.history.value.verdicts[it.key] }
 
+    /** They are saved in the background, and the screen moves on without waiting for that. */
+    private fun waitForVerdicts(series: DrawnSeries, expected: List<Verdict>) {
+        runCatching { compose.waitUntil(PATIENCE) { verdicts(series) == expected } }
+        assertEquals(expected, verdicts(series))
+    }
+
     @Test fun keepsSeveralUndoesAndReviews() {
         start()
         waitFor("2 séries")
@@ -78,7 +84,7 @@ class ChooseFlowTest {
         waitFor("Une ligne par personne")
         compose.onNodeWithText("2 / 2").assertExists()
         val (keep, discard) = Verdict.Keep to Verdict.Discard
-        assertEquals(listOf(keep, discard, discard, discard, keep), verdicts(solo))
+        waitForVerdicts(solo, listOf(keep, discard, discard, discard, keep))
 
         tap("Annuler")
         waitFor("Garder 2, jeter 3")
@@ -91,8 +97,8 @@ class ChooseFlowTest {
         waitFor("Photo 3 en entier")
         tap("Garder 1, jeter 3")
         waitFor("C’est choisi")
-        assertEquals(listOf(keep, discard, discard, discard, discard), verdicts(solo))
-        assertEquals(listOf(discard, discard, keep, discard), verdicts(family))
+        waitForVerdicts(solo, listOf(keep, discard, discard, discard, discard))
+        waitForVerdicts(family, listOf(discard, discard, keep, discard))
         tap("Vérifier avant de jeter")
         waitFor("Mettre 7 éléments à la corbeille")
     }

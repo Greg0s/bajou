@@ -107,9 +107,12 @@ fun testServices(
         (engine as? FakeCompressionEngine)?.refused?.get(item.id)?.let { throw SkippedException(it, "refused by the test") }
         drawnImages.load(item, 800)!!.let { Preview(it, it, item.sizeBytes / 4) }
     }
-    val compression = Compression(compressed, CompressionJob(engine, replacer, compressed, { folder }, scope), replacer, preview, hasAv1 = true) {}
-    return Services(
+    lateinit var services: Services
+    val job = CompressionJob(engine, replacer, compressed, { folder }, scope, mover = mover, onNewKey = { old, new -> services.follow(old, new) })
+    val compression = Compression(compressed, job, replacer, preview, hasAv1 = true) {}
+    services = Services(
         library, decisions, walls, modes, { StorageSpace(104_000_000_000, 128_000_000_000) }, images, requests, folders, mover,
         compression, routines, access, FakeNotices(), scope, DetailsTools(details, details), photoReader = photoReader, notes = notes, backups = backups, copyReader = copyReader, copyStore = copyStore,
     )
+    return services
 }

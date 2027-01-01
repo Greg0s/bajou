@@ -15,6 +15,7 @@ import fr.bajou.core.compress.CompressionSettings
 import fr.bajou.core.compress.CompressionStore
 import fr.bajou.core.compress.Metadata
 import fr.bajou.core.compress.Originals
+import fr.bajou.core.compress.Outputs
 import fr.bajou.core.compress.PhotoEffort
 import fr.bajou.core.compress.PhotoGoal
 import fr.bajou.core.compress.PhotoSettings
@@ -59,6 +60,10 @@ internal data class EffortRow(@PrimaryKey val only: Int, val effort: String)
 @Entity(tableName = "originals")
 internal data class OriginalsRow(@PrimaryKey val only: Int, val originals: String)
 
+/** A single row. Null means the folder of the original. */
+@Entity(tableName = "outputs")
+internal data class OutputsRow(@PrimaryKey val only: Int, val photos: String?, val videos: String?)
+
 private fun CompressionSettings.columns() = SettingsColumns(
     (photo.goal as? PhotoGoal.Quality)?.level?.name, (photo.goal as? PhotoGoal.Weight)?.bytes, (photo.goal as? PhotoGoal.Jpeg)?.value,
     photo.maxMegapixels, photo.keepHdr, photo.keepMotion, photo.metadata.name,
@@ -91,11 +96,13 @@ internal interface CompressionDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun setEffort(row: EffortRow)
     @Query("SELECT originals FROM originals") fun originals(): Flow<List<String>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun setOriginals(row: OriginalsRow)
+    @Query("SELECT * FROM outputs") fun outputs(): Flow<List<OutputsRow>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun setOutputs(row: OutputsRow)
 }
 
 @Database(
-    entities = [HandledRow::class, PresetRow::class, ChoiceRow::class, EffortRow::class, OriginalsRow::class], version = 3,
-    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3)],
+    entities = [HandledRow::class, PresetRow::class, ChoiceRow::class, EffortRow::class, OriginalsRow::class, OutputsRow::class], version = 4,
+    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4)],
 )
 internal abstract class CompressionDatabase : RoomDatabase() {
     abstract fun compression(): CompressionDao
@@ -116,6 +123,9 @@ class RoomCompressionStore(context: Context, name: String? = "compression.db") :
 
     override val originals = dao.originals().map { rows -> rows.firstOrNull()?.let(Originals::valueOf) ?: Originals.Remove }
     override suspend fun setOriginals(originals: Originals) = dao.setOriginals(OriginalsRow(0, originals.name))
+
+    override val outputs = dao.outputs().map { rows -> rows.firstOrNull()?.let { Outputs(it.photos, it.videos) } ?: Outputs() }
+    override suspend fun setOutputs(outputs: Outputs) = dao.setOutputs(OutputsRow(0, outputs.photos, outputs.videos))
 
     override val presets = combine(dao.presets(), effort) { rows, effort ->
         (Preset.builtIn + rows.map { Preset(it.id, it.name, it.settings.settings()) }).map { it.with(effort) }

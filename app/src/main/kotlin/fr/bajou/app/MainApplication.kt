@@ -17,6 +17,8 @@ import fr.bajou.core.folders.Filing
 import fr.bajou.core.folders.FolderStore
 import fr.bajou.core.folders.SharedFileMover
 import fr.bajou.core.media.FilesInUse
+import fr.bajou.core.media.MediaItem
+import fr.bajou.core.media.MediaKey
 import fr.bajou.core.media.MediaLibrary
 import fr.bajou.core.media.PhoneStorage
 import fr.bajou.core.routines.Notices
@@ -103,6 +105,13 @@ class Services(
         background,
     )
     val copies = Copies(library, triage, folders.folders, wallStore.hung, copyReader, copyStore, background)
+
+    /** A file that had to be copied to change folder has a new key. What the app knows about it follows. */
+    suspend fun follow(old: MediaKey, new: MediaItem) {
+        wall.follow(old, new.key)
+        filing.follow(old, new)
+    }
+
     val routines = Routines(library, triage, compression.store, compression.job, storage, access, routineStore, notices, now)
     val memory = Memory(library, decisions, triage, wall, compression.store, folders, sortModes, routines, notes, now)
 }
@@ -121,9 +130,10 @@ class MainApplication : Application() {
         val details = DeviceDetails(this, library, scope, inUse)
         val images = DeviceMediaImages(this)
         val copies = RoomCopyStore(this)
+        val mover = MediaMover(this)
         Services(
             library, decisions, FileWallStore(this), FileSortModeStore(this), DevicePhoneStorage(this), images, DeviceMediaRequests(this),
-            RoomFolderStore(this), MediaMover(this), compression(library, decisions, inUse),
+            RoomFolderStore(this), mover, compression(library, decisions, mover, inUse),
             routineStore, DeviceWriteAccess(this), DeviceNotices(this), scope, DetailsTools(details, details), { clock() },
             DevicePhotoReader(images, PrintStore(this)), inUse, FileMemoryNoteStore(this), DeviceBackupPlace(this), DeviceCopyReader(this, copies), copies,
         )
@@ -138,11 +148,11 @@ class MainApplication : Application() {
         scope.launch { routineStore.memory.map { it.active to it.weeklyAt }.distinctUntilChanged().collect { (active, at) -> scheduler.match(active, at) } }
     }
 
-    private fun compression(library: MediaLibrary, decisions: DecisionStore, inUse: FilesInUse): Compression {
+    private fun compression(library: MediaLibrary, decisions: DecisionStore, mover: FileMover, inUse: FilesInUse): Compression {
         val engine = DeviceCompressionEngine(this)
         val store = RoomCompressionStore(this)
         val replacer = MediaReplacer(this)
-        val job = CompressionJob(engine, replacer, store, { File(cacheDir, "compression") }, scope, inUse, library::refresh) { original, copy ->
+        val job = CompressionJob(engine, replacer, store, { File(cacheDir, "compression") }, scope, inUse, library::refresh, mover, { old, new -> services.follow(old, new) }) { original, copy ->
             // What was kept once does not have to be sorted again.
             if (decisions.history.first().verdicts[original.key] == Verdict.Keep) decisions.decide(copy, Verdict.Keep, completes = null)
         }

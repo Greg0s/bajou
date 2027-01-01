@@ -31,6 +31,10 @@ interface CompressionStore {
     val originals: Flow<Originals>
     suspend fun setOriginals(originals: Originals)
 
+    /** Where lighter files go. Applies to everything, nights included. */
+    val outputs: Flow<Outputs>
+    suspend fun setOutputs(outputs: Outputs)
+
     /** The built-in ones, then the person's own, oldest first. All carry the chosen [effort]. */
     val presets: Flow<List<Preset>>
 

@@ -3,6 +3,7 @@ package fr.bajou.core.backup
 import fr.bajou.core.compress.CompressionJob
 import fr.bajou.core.compress.CompressionSettings
 import fr.bajou.core.compress.Originals
+import fr.bajou.core.compress.Outputs
 import fr.bajou.core.compress.PhotoEffort
 import fr.bajou.core.compress.Preset
 import fr.bajou.core.media.MediaItem
@@ -67,6 +68,7 @@ class MemoryTest {
         triage.decide(photos[0], Verdict.Keep); triage.decide(photos[1], Verdict.Keep); triage.decide(photos[2], Verdict.Discard); triage.decide(photos[3], Verdict.Keep)
         compression.markHandled(photos[0].key)
         compression.setEffort(PhotoEffort.Fast); compression.setOriginals(Originals.Keep)
+        compression.setOutputs(Outputs(videos = "Pictures/Films/"))
         compression.savePreset("Archives", CompressionSettings.Light)
         compression.choose(compression.savePreset("Voyages", CompressionSettings.Light))
         folders.add("Pictures/Famille/"); folders.plan(photos[1].key, "Pictures/Famille/")
@@ -76,7 +78,7 @@ class MemoryTest {
     }
 
     private suspend fun Phone.everything() = listOf(
-        decisions.history.first(), compression.handled.first(), compression.effort.first(), compression.originals.first(), compression.presets.first(), compression.chosen.first(),
+        decisions.history.first(), compression.handled.first(), compression.effort.first(), compression.originals.first(), compression.outputs.first(), compression.presets.first(), compression.chosen.first(),
         folders.folders.first(), folders.plans.first(), wall.photos.first(), sortModes.mode.first(), routineStore.memory.value.active, routineStore.memory.value.weeklyAt,
     )
 
@@ -128,6 +130,12 @@ class MemoryTest {
         val here = Phone().apply { compression.setOriginals(Originals.Keep) }
         here.memory.restore(Phone().memory.gather())
         assertEquals(Originals.Keep, here.compression.originals.first())
+    }
+
+    @Test fun `a folder chosen here wins over the one of the backup`() = runBlocking {
+        val here = Phone().apply { compression.setOutputs(Outputs(videos = "DCIM/Camera/")) }
+        here.memory.restore(Phone().apply { compression.setOutputs(Outputs("Pictures/A/", "Pictures/B/")) }.memory.gather())
+        assertEquals(Outputs("Pictures/A/", "DCIM/Camera/"), here.compression.outputs.first())
     }
 
     @Test fun `a photo discarded here does not come back on the wall`() = runBlocking {

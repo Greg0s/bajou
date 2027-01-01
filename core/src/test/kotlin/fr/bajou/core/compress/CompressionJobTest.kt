@@ -1,6 +1,7 @@
 package fr.bajou.core.compress
 
 import fr.bajou.core.media.FilesInUse
+import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKey
 import fr.bajou.core.testing.FakeCompressionEngine
 import fr.bajou.core.testing.FakeCompressionStore
@@ -68,6 +69,36 @@ class CompressionJobTest {
         assertEquals(emptyList<Long>() to listOf(1L, 2L, 3L, 4L), replacer.replaced to replacer.copied)
         assertEquals(files.map { it.id }, copies.map { it.first })
         assertEquals(files.map { it.key }.toSet() + copies.map { it.second }, store.handled.value)
+    }
+
+    @Test fun `videos go to the chosen folder and photos stay`() = runTest {
+        store.setOutputs(Outputs(videos = "Movies/Films/"))
+        val elsewhere = listOf(video(5), video(6).copy(folder = "movies/films/"), video(7), video(8))
+        val moved = ArrayList<MediaItem>()
+        val followed = ArrayList<Pair<MediaKey, MediaKey>>()
+        val job = CompressionJob(engine, replacer, store, { folder.root }, backgroundScope, mover = { item, to ->
+            // By then the file must be lighter and never offered again, whatever happens to the move.
+            assertTrue(item.id in replacer.replaced && item.key in store.handled.value)
+            moved += item
+            assertEquals("Movies/Films/", to)
+            if (item.id == 7L) null else item.copy(id = if (item.id == 8L) 80 else item.id, folder = to)
+        }, onNewKey = { old, new -> followed += old to new.key })
+        job.start(CompressionPlan(files + elsewhere, 0, 0), CompressionSettings.Optimal); runCurrent()
+        assertEquals("the one already there does not move", listOf(5L, 7L, 8L), moved.map { it.id })
+        assertEquals("the mover checks the size", elsewhere[0].sizeBytes / 4, moved[0].sizeBytes)
+        val end = job.state.value!!
+        assertEquals("still a success", 8 to 1, end.compressed to end.unmoved)
+        val renamed = elsewhere[3].copy(id = 80).key
+        assertEquals(listOf(elsewhere[3].key to renamed), followed)
+        assertTrue(renamed in store.handled.value)
+    }
+
+    @Test fun `copies go to the chosen folder and originals never move`() = runTest {
+        store.setOutputs(Outputs(photos = "Pictures/Light/"))
+        val job = CompressionJob(engine, replacer, store, { folder.root }, backgroundScope, mover = { _, _ -> error("an original moves") })
+        job.start(CompressionPlan(listOf(photo(1), video(2)), 0, 0), CompressionSettings.Optimal, Originals.Keep); runCurrent()
+        assertEquals(listOf("Pictures/Light/", null), replacer.copyFolders)
+        assertEquals(0, job.state.value!!.unmoved)
     }
 
     @Test fun `a file still to repair comes first`() = runTest {

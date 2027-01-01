@@ -12,6 +12,7 @@
     <string name="grid_discard_all">Tout jeter</string>
     <string name="grid_done">Garder %1$s, jeter %2$s</string>
     <string name="grid_back">Revenir à la grille</string>
+    <string name="large_close">Fermer</string>
     <string name="grid_enlarge">Agrandir</string>
     <string name="grid_keep_after_all">Garder finalement</string>
     <string name="video_pause">Mettre en pause</string>

@@ -49,6 +49,16 @@ class Filing(
     /** The folder leaves the list. Its files stay where they are. */
     suspend fun release(path: String) = store.remove(path)
 
+    /** The folder leaves the list once none of its files is left. One that received a file in the meantime stays. Returns whether it left. */
+    suspend fun releaseIfEmpty(path: String): Boolean {
+        if (library.items.first().any { sameFolder(it.folder, path) }) return false
+        store.remove(path)
+        return true
+    }
+
+    /** Call once Android has answered a trash request. Returns the files that really left: their plans go with them. */
+    suspend fun settleTrashed(requested: Set<MediaKey>): Set<MediaKey> = triage.settleTrashed(requested).also { if (it.isNotEmpty()) store.unplan(it) }
+
     /** Remembers where [item] goes. The plan waits until the person keeps the file. */
     suspend fun plan(item: MediaItem, folder: String) = store.plan(item.key, folder)
 

@@ -8,15 +8,19 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import fr.bajou.app.ui.AppTheme
 import fr.bajou.app.ui.LocalMediaImages
 import fr.bajou.app.ui.SortScreen
 import fr.bajou.app.ui.SortState
+import fr.bajou.app.ui.folders.DeletedFolder
 import fr.bajou.app.ui.folders.FolderChips
 import fr.bajou.app.ui.folders.FolderScreen
 import fr.bajou.app.ui.folders.FolderState
@@ -67,7 +71,7 @@ class FoldersScreenshotTest {
     }
 
     @Composable private fun List(folders: Folders, move: MoveState = MoveState.Idle) = FoldersScreen(folders, move, {}, {}, {}, {})
-    @Composable private fun One(state: FolderState) = FolderScreen(state, {}, {}, {}, {}, {}, {}, {}, {})
+    @Composable private fun One(state: FolderState) = FolderScreen(state, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
 
     @Test fun folders() = check("folders") { List(state()) }
     @Test fun foldersFirstTime() = check("folders-first-time") { List(state(items = camera, mine = emptySet())) }
@@ -80,6 +84,17 @@ class FoldersScreenshotTest {
     @Test fun folderOfMine() = check("folder-mine") {
         val folder = state().mine[0]
         One(FolderState(folder.path, folder.items, 0, state().mine, move = MoveState.Moving(12, 41)))
+    }
+    @Test fun folderDeleting() {
+        val folder = state().find(whatsApp)!!
+        // Same place as the others, but the picture must show the dialog, which has its own window.
+        compose.setContent { CompositionLocalProvider(LocalMediaImages provides drawnImages) { AppTheme(false) { One(FolderState(whatsApp, folder.items, 0, state().mine)) } } }
+        compose.onNodeWithText("Supprimer ce dossier").performClick()
+        compose.waitForIdle()
+        captureScreenRoboImage("src/test/screenshots/folder-deleting.png", RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.002f)))
+    }
+    @Test fun folderDeleted() = check("folder-deleted") {
+        FoldersScreen(state(items = items.filter { "Famille" !in it.folder }, mine = mine - "Pictures/Famille/"), MoveState.Idle, {}, {}, {}, {}, DeletedFolder("Famille", 41))
     }
     @Test fun sortWithFolders() = check("sort-with-folders") {
         SortScreen(

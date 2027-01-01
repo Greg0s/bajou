@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -43,6 +44,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import fr.bajou.app.R
 import fr.bajou.app.ui.Glass
 import fr.bajou.app.ui.formatCount
+import fr.bajou.app.ui.formatSize
 import fr.bajou.app.ui.plural
 import fr.bajou.app.ui.saveForSure
 import fr.bajou.app.ui.springy
@@ -59,6 +61,14 @@ import kotlinx.coroutines.flow.stateIn
 @Composable
 fun folderLabel(path: String) = if (isCamera(path)) stringResource(R.string.folders_camera) else folderName(path).ifEmpty { stringResource(R.string.folders_root) }
 
+/** Name of a place of [FolderRoute]. */
+@Composable
+fun placeLabel(place: String) = when (place) {
+    SCREENSHOTS -> stringResource(R.string.lot_screenshots)
+    SMALL_FOLDERS -> stringResource(R.string.folders_small_title)
+    else -> folderLabel(place)
+}
+
 /** A pane over a room that is already blurred: it needs no blur of its own. */
 fun Modifier.pane(shape: RoundedCornerShape = RoundedCornerShape(32.dp)) = background(Glass.Day.pane, shape).border(1.dp, Glass.Day.edge, shape)
 
@@ -73,6 +83,29 @@ fun MoveProgress(state: MoveState, modifier: Modifier = Modifier) = when (state)
         if (state.failed > 0) Text(plural(R.plurals.move_failed, state.failed), style = MaterialTheme.typography.bodyLarge)
     }
 }
+
+@Composable
+fun TrashResult(state: TrashState.Done, modifier: Modifier = Modifier) = Column(modifier, Arrangement.spacedBy(4.dp)) {
+    if (state.trashed > 0) Text(plural(R.plurals.review_trashed, state.trashed), style = MaterialTheme.typography.bodyLarge)
+    if (state.failed > 0) Text(plural(R.plurals.folder_trash_failed, state.failed), style = MaterialTheme.typography.bodyLarge)
+}
+
+/** Says what leaves and what stays. Android may ask nothing after it, when the person allowed the app to manage photos. */
+@Composable
+fun DeleteFolderDialog(state: FolderState, onDelete: () -> Unit, onClose: () -> Unit) = AlertDialog(
+    onClose,
+    title = { Text(stringResource(R.string.folder_delete_title, placeLabel(state.place))) },
+    text = {
+        Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
+            val count = state.items.size
+            Text(pluralStringResource(R.plurals.folder_delete_files, count, formatCount(count), formatSize(state.items.sumOf { it.sizeBytes })), style = MaterialTheme.typography.bodyLarge)
+            if (state.warnAboutApp) Text(stringResource(R.string.folder_delete_app), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.folder_delete_rest), style = MaterialTheme.typography.bodyMedium)
+        }
+    },
+    confirmButton = { TextButton({ onClose(); onDelete() }) { Text(plural(R.plurals.review_confirm, state.items.size)) } },
+    dismissButton = { TextButton(onClose) { Text(stringResource(R.string.cancel)) } },
+)
 
 @Composable
 fun NewFolderDialog(onCreate: (String) -> Unit, onClose: () -> Unit) {

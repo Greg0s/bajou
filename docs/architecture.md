@@ -78,7 +78,7 @@ New folders go in `Pictures/`, the only place besides `DCIM/` where Android acce
 
 ## How the backup works
 
-1. `Memory.gather()` reads every store into a `Backup`: decisions, sorted months, compressed files, folders, presets, routines, frames. No photo, and no place where one was taken. `BackupFile` turns it into a small compressed text file, whose name and place the person picks in Android's own screen.
+1. `Memory.gather()` reads every store into a `Backup`: decisions, sorted months, compressed files, folders, presets, routines, frames, files left without a place. No photo, and no place where one was taken. `BackupFile` turns it into a small compressed text file, whose name and place the person picks in Android's own screen.
 2. `BackupPlace` reads the file again before calling it saved, and refuses a file cut short or damaged as a whole.
 3. `Memory.restore()` finds the files again by their key after a reinstall, and by name, size and date on another phone. In doubt a file is left to sort. What was decided here since wins, and doing it twice changes nothing.
 4. `Meeting` offers it once, on the very first opening.
@@ -138,7 +138,7 @@ HEIC photos, the format of iPhones, stay HEIC (`HeicPhoto`): only the tiles of t
 - `core/details` reads and edits the date and place inside JPEG, PNG, HEIC and MP4 files. `DetailsFile.edit` returns the few bytes to write, after checking the result as if it were written. Any doubt gives a `SkipReason`, and the file is left alone.
 - `SafeWriter` saves the bytes about to be replaced before it touches a file. After a power cut, the feature offers to put the file back before anything else.
 - Android does not list places, so `DeviceDetails` opens each camera photo once and remembers the result in its own `PlaceDatabase`.
-- `placeGaps` groups photos without a place and suggests the one of photos taken around the same time.
+- `placeGaps` groups photos without a place and suggests the one of photos taken around the same time. `PlacelessStore` remembers the files the person wants to leave without a place: they are never suggested again, unless the person asks for them back.
 - `core/map` holds a map of the world and 235,000 towns, bundled in the app (about 9 MB in the APK), so that choosing a place needs no internet access. It shows towns and main roads, not streets: for more precision the person taps one of their own photos or pastes coordinates. `tools/map/build.py` rebuilds both files.
 - `FilesInUse` keeps an edit and a compression away from the same file, and compression away from a file whose edit was cut short.
 

@@ -34,6 +34,7 @@ import fr.bajou.core.media.MediaItem
 import fr.bajou.core.testing.FakeDecisionStore
 import fr.bajou.core.testing.FakeDetails
 import fr.bajou.core.testing.FakeMediaLibrary
+import fr.bajou.core.testing.FakePlacelessStore
 import fr.bajou.core.testing.photo
 import fr.bajou.data.MediaRequests
 import kotlinx.coroutines.Dispatchers
@@ -61,6 +62,7 @@ class DatesFlowTest {
     private val received = photo(5, "2026-05-01", folder = "Pictures/WhatsApp/")
     private val all = listOf(placed, lost, lostToo, alone, received)
     private val details = FakeDetails(all, mapOf(placed to biarritz))
+    private val placeless = FakePlacelessStore()
     private var asked = emptyList<MediaItem>()
     private var accepts = true
 
@@ -80,7 +82,7 @@ class DatesFlowTest {
                 return PendingIntent.getActivity(compose.activity, 0, Intent(), PendingIntent.FLAG_IMMUTABLE).intentSender
             }
         }
-        val services = testServices(FakeMediaLibrary(*all.toTypedArray()), FakeDecisionStore(), requests, details = details)
+        val services = testServices(FakeMediaLibrary(*all.toTypedArray()), FakeDecisionStore(), requests, details = details, placeless = placeless)
         compose.setContent {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides system, LocalMapWork provides Dispatchers.Unconfined) {
                 AppTheme { Navigation(services, false) {} }
@@ -141,6 +143,31 @@ class DatesFlowTest {
         waitFor("Aucune photo du même moment")
         tap("Plus tard")
         waitFor("Plus rien à compléter")
+    }
+
+    @Test fun someAreNeverSuggestedAgain() {
+        start()
+        tap("Dates et lieux")
+        tap("Photo par photo")
+        compose.onAllNodes(isToggleable()).onFirst().performClick()
+        tap("Ne plus proposer cette photo")
+        waitFor("1 photo ne sera plus proposée")
+        assertEquals("only the chosen one", setOf(lostToo.key), placeless.keys.value)
+        waitFor("1 photo sans lieu")
+        tap("Annuler")
+        waitFor("2 photos sans lieu")
+        assertEquals(emptySet<Any>(), placeless.keys.value)
+
+        tap("Ne plus proposer")
+        waitFor("Aucune photo du même moment")
+        tap("Ne plus proposer")
+        waitFor("Reproposer les 3 photos laissées sans lieu")
+        assertEquals("no file was touched", emptyList<MediaItem>(), asked)
+        tap("Terminer")
+        waitFor("Rien à compléter")
+        tap("Dates et lieux")
+        tap("Reproposer les 3 photos")
+        waitFor("2 photos sans lieu")
     }
 
     @Test fun changesFilesChosenByHand() {

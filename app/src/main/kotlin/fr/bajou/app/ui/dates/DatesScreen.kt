@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -67,6 +68,7 @@ import fr.bajou.app.ui.MainButton
 import fr.bajou.app.ui.MediaPicture
 import fr.bajou.app.ui.Palette
 import fr.bajou.app.ui.ProgressBar
+import fr.bajou.app.ui.QuietButton
 import fr.bajou.app.ui.ScreenHeader
 import fr.bajou.app.ui.SelectableTile
 import fr.bajou.app.ui.Steps
@@ -92,6 +94,9 @@ class DatesActions(
     val onToggle: (MediaItem) -> Unit = {},
     val onApply: () -> Unit = {},
     val onLater: () -> Unit = {},
+    val onNever: () -> Unit = {},
+    val onUndoNever: () -> Unit = {},
+    val onBringBack: () -> Unit = {},
     val onContinue: () -> Unit = {},
     val onRepair: (List<MediaItem>) -> Unit = {},
     /** Null on the screen about files that the person chose. */
@@ -124,7 +129,10 @@ fun DatesScreen(state: DatesState, atlas: Atlas?, dots: List<GeoPoint>, actions:
 @Composable
 private fun Step(state: DatesState, atlas: Atlas?, actions: DatesActions, onPickPlace: () -> Unit) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
     when (state) {
-        is DatesState.Editing -> Editing(state.draft, atlas, actions, onPickPlace)
+        is DatesState.Editing -> {
+            Dropped(state.dropped, actions.onUndoNever)
+            Editing(state.draft, atlas, actions, onPickPlace)
+        }
         is DatesState.Reading -> {
             Title(stringResource(R.string.dates_reading))
             if (state.toRead > 0) Text(plural(R.plurals.dates_reading_left, state.toRead), style = MaterialTheme.typography.bodyLarge)
@@ -141,8 +149,10 @@ private fun Step(state: DatesState, atlas: Atlas?, actions: DatesActions, onPick
             MainButton(stringResource(R.string.dates_repair)) { actions.onRepair(state.items) }
         }
         is DatesState.NothingLeft -> {
-            Title(stringResource(if (state.skippedSome) R.string.dates_nothing_left else R.string.dates_all_placed))
+            Dropped(state.dropped, actions.onUndoNever)
+            Title(stringResource(if (state.skippedSome || state.placeless > 0) R.string.dates_nothing_left else R.string.dates_all_placed))
             MainButton(stringResource(R.string.done), onClick = actions.onBack)
+            if (state.placeless > 0) QuietButton(plural(R.plurals.dates_bring_back, state.placeless), onClick = actions.onBringBack)
         }
     }
 }
@@ -225,19 +235,34 @@ private fun Editing(draft: Draft, atlas: Atlas?, actions: DatesActions, onPickPl
     val needsPlace = gap != null && draft.place == Change.Keep && draft.date == Change.Keep
     if (needsPlace) MainButton(stringResource(R.string.dates_choose_place), onClick = onPickPlace)
     else MainButton(plural(R.plurals.dates_apply, draft.items.size), enabled = draft.isReady, onClick = actions.onApply)
-    if (gap != null) Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
+    if (gap != null) FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
         if (draft.all.size > 1 && !choosing) SmallButton(R.string.dates_one_by_one) { choosing = true }
         SmallButton(R.string.dates_later, actions.onLater)
+        // Says what it is about as soon as some files are left out.
+        val never = if (draft.items.size in 1 until draft.all.size) plural(R.plurals.dates_never_these, draft.items.size) else stringResource(R.string.dates_never)
+        SmallButton(never, enabled = draft.items.isNotEmpty(), onClick = actions.onNever)
     }
     if (dating) DateDialogs(
         draft, onDismiss = { dating = false }, onRemove = { actions.onRemoveDate(); dating = false }, onPick = { actions.onDate(it); dating = false },
     )
 }
 
+/** Right after files were left without a place, for a tap made by mistake. */
 @Composable
-internal fun SmallButton(label: Int, onClick: () -> Unit) = TextButton(
-    onClick, Modifier.heightIn(min = 48.dp).springy(), colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
-) { Text(stringResource(label), textAlign = TextAlign.Center) }
+private fun Dropped(count: Int, onUndo: () -> Unit) {
+    if (count > 0) Row(Modifier.fillMaxWidth().padding(start = 4.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        Text(plural(R.plurals.dates_dropped, count), Modifier.weight(1f), color = Glass.Day.softText, style = MaterialTheme.typography.bodyMedium)
+        SmallButton(R.string.undo, onUndo)
+    }
+}
+
+@Composable
+internal fun SmallButton(label: Int, onClick: () -> Unit) = SmallButton(stringResource(label), onClick = onClick)
+
+@Composable
+private fun SmallButton(label: String, enabled: Boolean = true, onClick: () -> Unit) = TextButton(
+    onClick, Modifier.heightIn(min = 48.dp).springy(enabled), enabled, colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
+) { Text(label, textAlign = TextAlign.Center) }
 
 @Composable
 private fun PlaceRow(draft: Draft, atlas: Atlas?, onEdit: () -> Unit) = DetailRow(

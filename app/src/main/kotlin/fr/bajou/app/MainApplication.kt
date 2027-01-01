@@ -12,6 +12,8 @@ import fr.bajou.core.compress.VideoCodec
 import fr.bajou.core.copies.Copies
 import fr.bajou.core.copies.CopyReader
 import fr.bajou.core.copies.CopyStore
+import fr.bajou.core.details.PlacelessStore
+import fr.bajou.core.details.follow
 import fr.bajou.core.folders.FileMover
 import fr.bajou.core.folders.Filing
 import fr.bajou.core.folders.FolderStore
@@ -50,6 +52,7 @@ import fr.bajou.data.PrintStore
 import fr.bajou.data.RoomCopyStore
 import fr.bajou.data.RoomDecisionStore
 import fr.bajou.data.RoomFolderStore
+import fr.bajou.data.RoomPlacelessStore
 import fr.bajou.data.compress.DeviceCompressionEngine
 import fr.bajou.data.compress.MediaReplacer
 import fr.bajou.data.compress.RoomCompressionStore
@@ -97,6 +100,7 @@ class Services(
         library, decisions, folders, triage,
         SharedFileMover(mover, inUse) { old, new ->
             wall.follow(old, new)
+            details.placeless.follow(old, new)
             // Compressing the same photo twice would wear it out.
             if (old in compression.store.handled.first()) compression.store.markHandled(new)
         },
@@ -104,7 +108,7 @@ class Services(
     )
     val copies = Copies(library, triage, folders.folders, wallStore.hung, copyReader, copyStore, background)
     val routines = Routines(library, triage, compression.store, compression.job, storage, access, routineStore, notices, now)
-    val memory = Memory(library, decisions, triage, wall, compression.store, folders, sortModes, routines, notes, now)
+    val memory = Memory(library, decisions, triage, wall, compression.store, folders, sortModes, routines, details.placeless, notes, now)
 }
 
 class MainApplication : Application() {
@@ -119,12 +123,13 @@ class MainApplication : Application() {
         val decisions = RoomDecisionStore(this)
         val inUse = FilesInUse { DeviceDetails.halfWritten(this) }
         val details = DeviceDetails(this, library, scope, inUse)
+        val placeless = RoomPlacelessStore(this)
         val images = DeviceMediaImages(this)
         val copies = RoomCopyStore(this)
         Services(
             library, decisions, FileWallStore(this), FileSortModeStore(this), DevicePhoneStorage(this), images, DeviceMediaRequests(this),
-            RoomFolderStore(this), MediaMover(this), compression(library, decisions, inUse),
-            routineStore, DeviceWriteAccess(this), DeviceNotices(this), scope, DetailsTools(details, details), { clock() },
+            RoomFolderStore(this), MediaMover(this), compression(library, decisions, placeless, inUse),
+            routineStore, DeviceWriteAccess(this), DeviceNotices(this), scope, DetailsTools(details, details, placeless), { clock() },
             DevicePhotoReader(images, PrintStore(this)), inUse, FileMemoryNoteStore(this), DeviceBackupPlace(this), DeviceCopyReader(this, copies), copies,
         )
     }
@@ -138,13 +143,14 @@ class MainApplication : Application() {
         scope.launch { routineStore.memory.map { it.active to it.weeklyAt }.distinctUntilChanged().collect { (active, at) -> scheduler.match(active, at) } }
     }
 
-    private fun compression(library: MediaLibrary, decisions: DecisionStore, inUse: FilesInUse): Compression {
+    private fun compression(library: MediaLibrary, decisions: DecisionStore, placeless: PlacelessStore, inUse: FilesInUse): Compression {
         val engine = DeviceCompressionEngine(this)
         val store = RoomCompressionStore(this)
         val replacer = MediaReplacer(this)
         val job = CompressionJob(engine, replacer, store, { File(cacheDir, "compression") }, scope, inUse, library::refresh) { original, copy ->
             // What was kept once does not have to be sorted again.
             if (decisions.history.first().verdicts[original.key] == Verdict.Keep) decisions.decide(copy, Verdict.Keep, completes = null)
+            placeless.follow(original.key, copy)
         }
         // A crash in the middle of a replacement must not wait for the next run to be repaired.
         scope.launch { replacer.recover() }

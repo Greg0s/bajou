@@ -1,12 +1,6 @@
 package fr.bajou.app.ui
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.animateScrollBy
@@ -110,15 +104,13 @@ internal fun GridScreen(title: String, state: SortState.Grid, sizes: Boolean, ac
                 buttons.fillMaxWidth().heightIn(min = 58.dp).springy(), colors = ButtonDefaults.buttonColors(containerColor = Glass.Evening.pane, contentColor = Color.White),
             ) { Text(stringResource(R.string.grid_more, formatCount(below)), textAlign = TextAlign.Center) }
         }
-        // Kept while it closes: there would be nothing left to fade.
-        var last by remember { mutableIntStateOf(0) }
-        if (large >= 0) last = large
-        BackHandler(large >= 0) { large = -1 }
-        AnimatedVisibility(large >= 0, enter = fadeIn(Motion.out(180)) + scaleIn(Motion.out(260), 0.94f), exit = fadeOut(Motion.out(160)) + scaleOut(Motion.out(180), 0.96f)) {
-            LargeView(
-                files, last.coerceAtMost(files.lastIndex), { it.key in state.marked }, onMark = actions::mark,
-                onPage = { page -> last = page; scope.launch { if (grid.layoutInfo.visibleItemsInfo.none { it.index == page }) grid.scrollToItem(page) } },
-            ) { large = -1 }
+        LargeView(
+            files, large,
+            onPage = { page -> scope.launch { if (grid.layoutInfo.visibleItemsInfo.none { it.index == page }) grid.scrollToItem(page) } },
+            onClose = { large = -1 },
+        ) { item ->
+            if (item.key in state.marked) LargeButton(R.string.grid_keep_after_all, R.drawable.ic_undo, Palette.Honey) { actions.mark(item, false) }
+            else LargeButton(R.string.discard, R.drawable.ic_close, Palette.Rug) { actions.mark(item, true) }
         }
     }
 }

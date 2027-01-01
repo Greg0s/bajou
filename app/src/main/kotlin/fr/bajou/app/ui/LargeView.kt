@@ -1,5 +1,11 @@
 package fr.bajou.app.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +30,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -36,11 +46,21 @@ import fr.bajou.app.R
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKind
 
-/** One file as large as the screen, over the grid. A finger slides to its neighbours. */
+/** [open]: the file to show over the screen behind, below 0 for none. [button] decides about it. */
 @Composable
-internal fun LargeView(
-    files: List<MediaItem>, start: Int, marked: (MediaItem) -> Boolean, onMark: (MediaItem, Boolean) -> Unit, onPage: (Int) -> Unit = {}, onClose: () -> Unit,
-) = Box(Modifier.fillMaxSize().background(Color(0xFF120E26))) {
+internal fun LargeView(files: List<MediaItem>, open: Int, onPage: (Int) -> Unit = {}, onClose: () -> Unit, button: @Composable (MediaItem) -> Unit = {}) {
+    // Kept while it closes: there would be nothing left to fade.
+    var last by remember { mutableIntStateOf(0) }
+    if (open >= 0) last = open
+    BackHandler(open >= 0, onClose)
+    AnimatedVisibility(open >= 0, enter = fadeIn(Motion.out(180)) + scaleIn(Motion.out(260), 0.94f), exit = fadeOut(Motion.out(160)) + scaleOut(Motion.out(180), 0.96f)) {
+        LargePages(files, last.coerceIn(files.indices), { last = it; onPage(it) }, onClose, button)
+    }
+}
+
+/** One file as large as the screen. A finger slides to its neighbours. */
+@Composable
+private fun LargePages(files: List<MediaItem>, start: Int, onPage: (Int) -> Unit, onClose: () -> Unit, button: @Composable (MediaItem) -> Unit) = Box(Modifier.fillMaxSize().background(Color(0xFF120E26))) {
     val pages = rememberPagerState(start) { files.size }
     LaunchedEffect(pages.settledPage) { onPage(pages.settledPage) }
     HorizontalPager(pages, Modifier.fillMaxSize(), pageSpacing = 16.dp, key = { files[it].id }) { page ->
@@ -55,19 +75,20 @@ internal fun LargeView(
     val item = files.getOrNull(pages.currentPage) ?: return@Box
     Row(Modifier.safeDrawingPadding().fillMaxWidth().padding(12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         FilledIconButton(onClose, Modifier.size(48.dp), colors = IconButtonDefaults.filledIconButtonColors(containerColor = OverPhoto, contentColor = Color.White)) {
-            Icon(painterResource(R.drawable.ic_close), stringResource(R.string.grid_back))
+            Icon(painterResource(R.drawable.ic_close), stringResource(R.string.large_close))
         }
         Text(
             stringResource(R.string.lot_detail, formatDate(item.takenAt), formatSize(item.sizeBytes)),
             Modifier.background(OverPhoto, CircleShape).padding(14.dp, 8.dp), color = Color.White, style = MaterialTheme.typography.labelMedium,
         )
     }
-    val discard = marked(item)
-    Button(
-        { onMark(item, !discard) }, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(16.dp).heightIn(min = 58.dp).widthIn(min = 180.dp).springy(),
-        colors = ButtonDefaults.buttonColors(containerColor = if (discard) Palette.Honey else Palette.Rug, contentColor = Palette.Ink),
-    ) {
-        Icon(painterResource(if (discard) R.drawable.ic_undo else R.drawable.ic_close), null, Modifier.padding(end = 8.dp).size(22.dp))
-        Text(stringResource(if (discard) R.string.grid_keep_after_all else R.string.discard))
-    }
+    Box(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(16.dp)) { button(item) }
+}
+
+@Composable
+internal fun LargeButton(label: Int, icon: Int, color: Color, onClick: () -> Unit) = Button(
+    onClick, Modifier.heightIn(min = 58.dp).widthIn(min = 180.dp).springy(), colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = Palette.Ink),
+) {
+    Icon(painterResource(icon), null, Modifier.padding(end = 8.dp).size(22.dp))
+    Text(stringResource(label))
 }

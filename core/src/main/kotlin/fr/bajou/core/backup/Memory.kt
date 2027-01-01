@@ -4,9 +4,9 @@ import fr.bajou.core.compress.CompressionStore
 import fr.bajou.core.compress.Originals
 import fr.bajou.core.compress.Outputs
 import fr.bajou.core.compress.Preset
-import fr.bajou.core.details.PlacelessStore
 import fr.bajou.core.folders.FolderStore
 import fr.bajou.core.media.MediaLibrary
+import fr.bajou.core.media.SetAsideStore
 import fr.bajou.core.routines.Routines
 import fr.bajou.core.triage.DecisionStore
 import fr.bajou.core.triage.SortModeStore
@@ -40,7 +40,7 @@ data class Remembered(val months: Int, val handled: Int, val folders: Int, val f
 class Memory(
     private val library: MediaLibrary, private val decisions: DecisionStore, private val triage: Triage, private val wall: Wall,
     private val compression: CompressionStore, private val folders: FolderStore, private val sortModes: SortModeStore, private val routines: Routines,
-    private val placeless: PlacelessStore,
+    private val placeless: SetAsideStore,
     private val store: MemoryNoteStore, private val now: () -> Instant = Instant::now,
 ) {
     val notes get() = store.notes

@@ -19,8 +19,8 @@ import fr.bajou.core.testing.FakeMediaLibrary
 import fr.bajou.core.testing.FakeMemoryNoteStore
 import fr.bajou.core.testing.FakeNotices
 import fr.bajou.core.testing.FakeOriginalReplacer
-import fr.bajou.core.testing.FakePlacelessStore
 import fr.bajou.core.testing.FakeRoutineStore
+import fr.bajou.core.testing.FakeSetAsideStore
 import fr.bajou.core.testing.FakeSortModeStore
 import fr.bajou.core.testing.FakeWallStore
 import fr.bajou.core.testing.FakeWriteAccess
@@ -55,7 +55,7 @@ class MemoryTest {
         val compression = FakeCompressionStore()
         val routineStore = FakeRoutineStore()
         val sortModes = FakeSortModeStore()
-        val placeless = FakePlacelessStore()
+        val placeless = FakeSetAsideStore()
         val notes = FakeMemoryNoteStore()
         val triage = Triage(library, decisions) { ZoneOffset.UTC }
         val wall = Wall(library, decisions, FakeWallStore())

@@ -8,7 +8,6 @@ import fr.bajou.core.details.DetailsEditor
 import fr.bajou.core.details.KnownPlace
 import fr.bajou.core.details.PlaceGap
 import fr.bajou.core.details.PlaceReader
-import fr.bajou.core.details.PlacelessStore
 import fr.bajou.core.details.SkipReason
 import fr.bajou.core.details.placeGaps
 import fr.bajou.core.details.shiftedDates
@@ -18,6 +17,7 @@ import fr.bajou.core.map.WorldMap
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKey
 import fr.bajou.core.media.MediaLibrary
+import fr.bajou.core.media.SetAsideStore
 import fr.bajou.data.MediaRequests
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
@@ -39,7 +39,7 @@ import kotlinx.coroutines.withContext
 
 /** What this feature needs. The map and the towns are read on first use. */
 class DetailsTools(
-    val reader: PlaceReader, val editor: DetailsEditor, val placeless: PlacelessStore, map: () -> WorldMap = WorldMap::bundled, places: () -> Places = Places::bundled,
+    val reader: PlaceReader, val editor: DetailsEditor, val placeless: SetAsideStore, map: () -> WorldMap = WorldMap::bundled, places: () -> Places = Places::bundled,
 ) {
     val map by lazy(map)
     val places by lazy(places)

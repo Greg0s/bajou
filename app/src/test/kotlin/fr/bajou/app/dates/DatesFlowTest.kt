@@ -34,10 +34,11 @@ import fr.bajou.core.media.MediaItem
 import fr.bajou.core.testing.FakeDecisionStore
 import fr.bajou.core.testing.FakeDetails
 import fr.bajou.core.testing.FakeMediaLibrary
-import fr.bajou.core.testing.FakePlacelessStore
+import fr.bajou.core.testing.FakeSetAsideStore
 import fr.bajou.core.testing.photo
 import fr.bajou.data.MediaRequests
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -62,7 +63,7 @@ class DatesFlowTest {
     private val received = photo(5, "2026-05-01", folder = "Pictures/WhatsApp/")
     private val all = listOf(placed, lost, lostToo, alone, received)
     private val details = FakeDetails(all, mapOf(placed to biarritz))
-    private val placeless = FakePlacelessStore()
+    private val placeless = FakeSetAsideStore()
     private var asked = emptyList<MediaItem>()
     private var accepts = true
 
@@ -74,14 +75,15 @@ class DatesFlowTest {
         }
     }
 
-    private fun start() {
-        val requests = object : MediaRequests {
-            override fun trash(items: List<MediaItem>) = error("Nothing goes to the trash here")
-            override fun edit(items: List<MediaItem>): IntentSender {
-                asked = items
-                return PendingIntent.getActivity(compose.activity, 0, Intent(), PendingIntent.FLAG_IMMUTABLE).intentSender
-            }
+    private val requests = object : MediaRequests {
+        override fun trash(items: List<MediaItem>) = error("Nothing goes to the trash here")
+        override fun edit(items: List<MediaItem>): IntentSender {
+            asked = items
+            return PendingIntent.getActivity(compose.activity, 0, Intent(), PendingIntent.FLAG_IMMUTABLE).intentSender
         }
+    }
+
+    private fun start() {
         val services = testServices(FakeMediaLibrary(*all.toTypedArray()), FakeDecisionStore(), requests, details = details, placeless = placeless)
         compose.setContent {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides system, LocalMapWork provides Dispatchers.Unconfined) {
@@ -168,6 +170,13 @@ class DatesFlowTest {
         tap("Dates et lieux")
         tap("Reproposer les 3 photos")
         waitFor("2 photos sans lieu")
+    }
+
+    @Test fun aFileMovedWhileMadeLighterIsStillNotSuggested() = runBlocking {
+        placeless.add(setOf(lost.key))
+        val moved = photo(9, "2026-08-12", folder = "Pictures/Light/")
+        testServices(FakeMediaLibrary(*all.toTypedArray()), FakeDecisionStore(), requests, placeless = placeless).follow(lost.key, moved)
+        assertTrue(moved.key in placeless.keys.value)
     }
 
     @Test fun changesFilesChosenByHand() {

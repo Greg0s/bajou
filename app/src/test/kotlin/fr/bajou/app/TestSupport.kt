@@ -21,11 +21,11 @@ import fr.bajou.core.compress.OriginalReplacer
 import fr.bajou.core.compress.SkippedException
 import fr.bajou.core.copies.CopyReader
 import fr.bajou.core.copies.CopyStore
-import fr.bajou.core.details.PlacelessStore
 import fr.bajou.core.folders.FileMover
 import fr.bajou.core.folders.FolderStore
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaLibrary
+import fr.bajou.core.media.SetAsideStore
 import fr.bajou.core.media.StorageSpace
 import fr.bajou.core.routines.RoutineStore
 import fr.bajou.core.routines.WriteAccess
@@ -37,8 +37,8 @@ import fr.bajou.core.testing.FakeFolderStore
 import fr.bajou.core.testing.FakeMemoryNoteStore
 import fr.bajou.core.testing.FakeNotices
 import fr.bajou.core.testing.FakeOriginalReplacer
-import fr.bajou.core.testing.FakePlacelessStore
 import fr.bajou.core.testing.FakeRoutineStore
+import fr.bajou.core.testing.FakeSetAsideStore
 import fr.bajou.core.testing.FakeSortModeStore
 import fr.bajou.core.testing.FakeWallStore
 import fr.bajou.core.testing.FakeWriteAccess
@@ -97,7 +97,7 @@ fun testServices(
     engine: CompressionEngine = FakeCompressionEngine(), replacer: OriginalReplacer = FakeOriginalReplacer(),
     walls: WallStore = FakeWallStore(), modes: SortModeStore = FakeSortModeStore(), folders: FolderStore = FakeFolderStore(), mover: FileMover = FileMover { _, _ -> error("Nothing to move here") },
     routines: RoutineStore = FakeRoutineStore(), access: WriteAccess = FakeWriteAccess(),
-    details: FakeDetails = FakeDetails(emptyList()), placeless: PlacelessStore = FakePlacelessStore(),
+    details: FakeDetails = FakeDetails(emptyList()), placeless: SetAsideStore = FakeSetAsideStore(),
     images: MediaImages = drawnImages, photoReader: PhotoReader = PhotoReader.None,
     notes: MemoryNoteStore = FakeMemoryNoteStore(MemoryNotes(met = true)), backups: BackupPlace = FakeBackupPlace(),
     copyReader: CopyReader = CopyReader.None, copyStore: CopyStore = FakeCopyStore(),

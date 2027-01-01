@@ -2,10 +2,10 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "15240a832decdf98b99c544b25de1e6c",
+    "identityHash": "991c8f7f4ed525effbe34198d0d4e725",
     "entities": [
       {
-        "tableName": "placeless",
+        "tableName": "set_aside",
         "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`mediaId` INTEGER NOT NULL, `name` TEXT NOT NULL, `addedAtMillis` INTEGER NOT NULL, PRIMARY KEY(`mediaId`))",
         "fields": [
           {
@@ -37,7 +37,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '15240a832decdf98b99c544b25de1e6c')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '991c8f7f4ed525effbe34198d0d4e725')"
     ]
   }
 }

@@ -5,6 +5,8 @@ What changes for the people who use Bajou, latest version first. The section of 
 ## 0.3.17 - 2027-01-01
 
 - "Dates et lieux" can stop suggesting a place for the photos you choose, with "Ne plus proposer". You can take it back at once, or bring them all back from the last screen.
+- Near-identical photos: slide through the whole photos and open them in full screen without choosing them. "Tout garder" keeps a whole series at once.
+- Identical copies open in full screen too.
 
 ## 0.3.16 - 2027-01-01
 

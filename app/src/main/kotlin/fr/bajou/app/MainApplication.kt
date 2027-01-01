@@ -12,8 +12,6 @@ import fr.bajou.core.compress.VideoCodec
 import fr.bajou.core.copies.Copies
 import fr.bajou.core.copies.CopyReader
 import fr.bajou.core.copies.CopyStore
-import fr.bajou.core.details.PlacelessStore
-import fr.bajou.core.details.follow
 import fr.bajou.core.folders.FileMover
 import fr.bajou.core.folders.Filing
 import fr.bajou.core.folders.FolderStore
@@ -23,6 +21,8 @@ import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKey
 import fr.bajou.core.media.MediaLibrary
 import fr.bajou.core.media.PhoneStorage
+import fr.bajou.core.media.SetAsideStore
+import fr.bajou.core.media.follow
 import fr.bajou.core.routines.Notices
 import fr.bajou.core.routines.RoutineStore
 import fr.bajou.core.routines.Routines
@@ -54,7 +54,7 @@ import fr.bajou.data.PrintStore
 import fr.bajou.data.RoomCopyStore
 import fr.bajou.data.RoomDecisionStore
 import fr.bajou.data.RoomFolderStore
-import fr.bajou.data.RoomPlacelessStore
+import fr.bajou.data.RoomSetAsideStore
 import fr.bajou.data.compress.DeviceCompressionEngine
 import fr.bajou.data.compress.MediaReplacer
 import fr.bajou.data.compress.RoomCompressionStore
@@ -113,6 +113,7 @@ class Services(
     /** A file that had to be copied to change folder has a new key. What the app knows about it follows. */
     suspend fun follow(old: MediaKey, new: MediaItem) {
         wall.follow(old, new.key)
+        details.placeless.follow(old, new.key)
         filing.follow(old, new)
     }
 
@@ -132,7 +133,7 @@ class MainApplication : Application() {
         val decisions = RoomDecisionStore(this)
         val inUse = FilesInUse { DeviceDetails.halfWritten(this) }
         val details = DeviceDetails(this, library, scope, inUse)
-        val placeless = RoomPlacelessStore(this)
+        val placeless = RoomSetAsideStore(this, "placeless.db")
         val images = DeviceMediaImages(this)
         val copies = RoomCopyStore(this)
         val mover = MediaMover(this)
@@ -153,7 +154,7 @@ class MainApplication : Application() {
         scope.launch { routineStore.memory.map { it.active to it.weeklyAt }.distinctUntilChanged().collect { (active, at) -> scheduler.match(active, at) } }
     }
 
-    private fun compression(library: MediaLibrary, decisions: DecisionStore, placeless: PlacelessStore, mover: FileMover, inUse: FilesInUse): Compression {
+    private fun compression(library: MediaLibrary, decisions: DecisionStore, placeless: SetAsideStore, mover: FileMover, inUse: FilesInUse): Compression {
         val engine = DeviceCompressionEngine(this)
         val store = RoomCompressionStore(this)
         val replacer = MediaReplacer(this)

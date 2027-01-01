@@ -1,7 +1,10 @@
 package fr.bajou.app.ui.choose
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -21,9 +25,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -39,10 +47,12 @@ import fr.bajou.app.ui.BlurredRoom
 import fr.bajou.app.ui.Check
 import fr.bajou.app.ui.EveningTheme
 import fr.bajou.app.ui.Glass
+import fr.bajou.app.ui.LargeView
 import fr.bajou.app.ui.Loading
 import fr.bajou.app.ui.MainButton
 import fr.bajou.app.ui.MediaPicture
 import fr.bajou.app.ui.Motion
+import fr.bajou.app.ui.OverPhoto
 import fr.bajou.app.ui.ProgressBar
 import fr.bajou.app.ui.ScreenHeader
 import fr.bajou.app.ui.compress.pane
@@ -60,6 +70,7 @@ import fr.bajou.core.media.MediaItem
 /** [onToggle] keeps a copy or not. */
 @Composable
 fun CopiesScreen(state: CopiesState?, onToggle: (CopyChoice, MediaItem) -> Unit, onConfirm: () -> Unit, onSeries: () -> Unit, onBack: () -> Unit) = EveningTheme {
+    var large by remember { mutableStateOf<MediaItem?>(null) }
     BlurredRoom {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             ScreenHeader(stringResource(R.string.copies_title), onBack)
@@ -67,10 +78,13 @@ fun CopiesScreen(state: CopiesState?, onToggle: (CopyChoice, MediaItem) -> Unit,
             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(12.dp, 4.dp, 12.dp, 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item(key = "summary") { Summary(state) }
                 if (state.series > 0) item(key = "series") { SeriesLine(state.series, onSeries) }
-                items(state.choices, key = { it.group.fingerprint.hex }) { choice -> Group(choice, enabled = state.compared == null, Modifier.animateItem()) { onToggle(choice, it) } }
+                items(state.choices, key = { it.group.fingerprint.hex }) { choice -> Group(choice, enabled = state.compared == null, Modifier.animateItem(), { large = it }) { onToggle(choice, it) } }
             }
             if (state.choices.isNotEmpty()) Bottom(state, onConfirm)
         }
+        // Copies are all alike: one is enough to look at.
+        val files = state?.choices.orEmpty().map { it.group.items.first() }
+        LargeView(files, files.indexOf(large), onPage = { large = files.getOrNull(it) }, onClose = { large = null })
     }
 }
 
@@ -101,10 +115,13 @@ private fun SeriesLine(series: Int, onSeries: () -> Unit) =
     }
 
 @Composable
-private fun Group(choice: CopyChoice, enabled: Boolean, modifier: Modifier, onToggle: (MediaItem) -> Unit) {
+private fun Group(choice: CopyChoice, enabled: Boolean, modifier: Modifier, onOpen: (MediaItem) -> Unit, onToggle: (MediaItem) -> Unit) {
     val items = choice.group.items
     Row(modifier.fillMaxWidth().pane(corner = 24.dp).padding(10.dp), Arrangement.spacedBy(12.dp)) {
-        MediaPicture(items.first(), 320, Modifier.size(92.dp).clip(RoundedCornerShape(16.dp)), crop = true, placeholder = Glass.Evening.tile)
+        Box(Modifier.size(92.dp).springy().clip(RoundedCornerShape(16.dp)).clickable(onClickLabel = stringResource(R.string.grid_enlarge)) { onOpen(items.first()) }) {
+            MediaPicture(items.first(), 320, Modifier.fillMaxSize(), crop = true, placeholder = Glass.Evening.tile)
+            Icon(painterResource(R.drawable.ic_enlarge), null, Modifier.align(Alignment.BottomEnd).padding(6.dp).background(OverPhoto, CircleShape).padding(5.dp).size(14.dp), tint = Color.White)
+        }
         Column(Modifier.weight(1f)) {
             Text(
                 "${formatDate(items.first().takenAt)} · ${formatSize(items.first().sizeBytes)}", Modifier.padding(4.dp, 2.dp, 4.dp, 0.dp),

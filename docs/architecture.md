@@ -23,7 +23,7 @@ The project is written mostly by AI, so the structure favours two things: a mist
 
 The same lot can be sorted in two ways, `SortMode`: a grid (`GridScreen`), where what is touched is discarded, or one by one (`SortPile`). Both read and write the same decisions, so a person can go from one to the other at any time, and `SortModeStore` remembers the last one used. In the grid, the rest is kept in one go (`SortActions.keepRest`), and only once the person has seen the end: nothing is decided about a photo that never showed.
 
-`ZoomablePicture` looks closer at a photo and `VideoPicture` plays a video in place, for any screen. Both read nothing large before the person asks: the sharp picture (`MediaImages.sharpest`) stays out of the shared memory, and the player exists only while its video is on screen. Sound is off until asked, and the music of another app goes on until then.
+`ZoomablePicture` looks closer at a photo and `VideoPicture` plays a video in place, for any screen. `LargeView` puts a list of files in full screen with both, and the button of the screen behind. Both read nothing large before the person asks: the sharp picture (`MediaImages.sharpest`) stays out of the shared memory, and the player exists only while its video is on screen. Sound is off until asked, and the music of another app goes on until then.
 
 A sorted month is saved, because it must stay sorted when a photo is added to it later.
 
@@ -111,7 +111,7 @@ A copy is a file with exactly the same bytes as another, anywhere in the library
 1. `SimilarPhotos.found` groups the photos still to sort: first by time (`sittings`), then by look (`Thumbprint`, 16 × 16 colors, saved in `PrintDatabase`). Only photos taken within a minute of each other are ever read.
 2. `FaceDetector` finds the faces with YuNet, a model of 212 KB run by `YuNet.kt` in plain Kotlin.
 3. `people()` follows each person from photo to photo by place and look, and marks the faces that change. Nobody is recognized.
-4. `app/ui/choose` shows the close-ups, with a face that was not found cut out where it should be. The person chooses, and `Triage.decide()` saves the verdicts like any other.
+4. `app/ui/choose` shows the whole photos, to slide through without choosing, above the close-ups, with a face that was not found cut out where it should be. The person chooses, and `Triage.decide()` saves the verdicts like any other.
 
 The thresholds lean the same way: when in doubt, a face is shown.
 

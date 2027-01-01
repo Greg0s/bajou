@@ -131,7 +131,7 @@ class GridFlowTest {
         open(a, b)
         waitFor("Tout garder")
         picture(2).performTouchInput { longClick() }
-        compose.waitUntil(PATIENCE) { compose.onAllNodes(hasContentDescription("Revenir à la grille")).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(PATIENCE) { compose.onAllNodes(hasContentDescription("Fermer")).fetchSemanticsNodes().isNotEmpty() }
         waitFor("2 août 2026, 4,0\u00A0Mo")
         val page = { day: Int -> compose.onAllNodes(hasContentDescription("Photo du $day août 2026")).let { it[it.fetchSemanticsNodes().lastIndex] } }
         page(2).performTouchInput { pinch(center - Offset(50f, 0f), center - Offset(300f, 0f), center + Offset(50f, 0f), center + Offset(300f, 0f)) }
@@ -144,7 +144,7 @@ class GridFlowTest {
         page(2).performTouchInput { swipeLeft() }
         waitFor("1 août 2026, 4,0\u00A0Mo")
         tap("Jeter"); waitFor("Garder finalement")
-        compose.onNodeWithContentDescription("Revenir à la grille").performClick()
+        compose.onNodeWithContentDescription("Fermer").performClick()
         waitFor("Garder 1, jeter 1")
         compose.waitUntil(PATIENCE) { verdicts == mapOf(a.key to Verdict.Discard) }
     }

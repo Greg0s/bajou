@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.bajou.app.ui.AppTheme
@@ -94,7 +95,7 @@ class ChooseFlowTest {
 
         waitFor("Une ligne par personne")
         choice(3).performClick()
-        waitFor("Photo 3 en entier")
+        waitFor("Photo 3 sur 4")
         tap("Garder 1, jeter 3")
         waitFor("C’est choisi")
         waitForVerdicts(solo, listOf(keep, discard, discard, discard, discard))
@@ -113,16 +114,43 @@ class ChooseFlowTest {
         assertEquals(emptyMap<Any, Any>(), store.history.value.verdicts)
     }
 
-    @Test fun holdingShowsTheWholePhotoWithoutChoosingIt() {
+    @Test fun lookingDecidesNothing() {
         start()
         waitFor("2 séries")
         compose.onNodeWithText("Doublons").performScrollTo().performClick()
-        waitFor("Le même visage")
-        choice(2).performTouchInput { longClick() }
-        compose.waitUntil(PATIENCE) { compose.onAllNodes(hasText("Photo 2")).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Photo 2").performClick()
-        compose.waitForIdle()
-        choice(2).assertIsOff()
+        waitFor("Photo 1 sur 5")
+        compose.onNodeWithContentDescription("Photo 1 en entier").performTouchInput { swipeLeft() }
+        waitFor("Photo 2 sur 5")
+        compose.onNodeWithContentDescription("Photo 2 en entier").performClick()
+        waitFor("Garder cette photo")
+        compose.onNodeWithContentDescription("Fermer").performClick()
+        compose.waitUntil(PATIENCE) { compose.onAllNodes(hasText("Garder cette photo")).fetchSemanticsNodes().isEmpty() }
+        for (i in 1..5) choice(i).assertIsOff()
         compose.onNodeWithText("Touche les photos à garder").assertIsNotEnabled()
+    }
+
+    @Test fun keepsOneFromTheLargeView() {
+        start()
+        waitFor("2 séries")
+        compose.onNodeWithText("Doublons").performScrollTo().performClick()
+        waitFor("Photo 1 sur 5")
+        choice(3).performTouchInput { longClick() }
+        tap("Garder cette photo")
+        waitFor("Gardée")
+        compose.onNodeWithContentDescription("Fermer").performClick()
+        waitFor("Garder 1, jeter 4")
+        choice(3).assertIsOn()
+    }
+
+    @Test fun keepsAWholeSeriesAtOnce() {
+        start()
+        waitFor("2 séries")
+        compose.onNodeWithText("Doublons").performScrollTo().performClick()
+        waitFor("Le même visage"); tap("Tout garder")
+        waitFor("Une ligne par personne")
+        compose.waitUntil(PATIENCE) { verdicts(solo).all { it == Verdict.Keep } }
+        tap("Annuler")
+        waitFor("Le même visage")
+        compose.waitUntil(PATIENCE) { verdicts(solo).all { it == null } }
     }
 }

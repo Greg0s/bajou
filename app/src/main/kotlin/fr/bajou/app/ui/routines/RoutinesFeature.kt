@@ -37,6 +37,7 @@ import fr.bajou.app.ui.formatDay
 import fr.bajou.app.ui.formatSize
 import fr.bajou.app.ui.formatTime
 import fr.bajou.app.ui.rememberSystemQuestion
+import fr.bajou.core.compress.Originals
 import fr.bajou.core.routines.NightBlock
 import fr.bajou.core.routines.Routine
 import fr.bajou.core.routines.RoutineMemory
@@ -63,8 +64,8 @@ private fun allowed(context: Context, services: Services) =
 
 class RoutinesViewModel(private val services: Services) : ViewModel() {
     /** Null until the library has been read. `on` still has to be matched with what Android allows. */
-    val state = combine(services.routines.memory, services.triage.overview, services.wall.photos) { memory, overview, wall ->
-        RoutinesState(overview.room, wall, memory.active, memory.lastNight, memory.block == NightBlock.NoSpace, memory.weeklyAt)
+    val state = combine(services.routines.memory, services.triage.overview, services.wall.photos, services.compression.store.originals) { memory, overview, wall, originals ->
+        RoutinesState(overview.room, wall, memory.active, memory.lastNight, memory.block == NightBlock.NoSpace, memory.weeklyAt, originals == Originals.Keep)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun turn(routine: Routine, on: Boolean) = services.routines.turn(routine, on)

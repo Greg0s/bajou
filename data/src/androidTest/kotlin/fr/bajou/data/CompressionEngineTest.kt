@@ -13,6 +13,7 @@ import fr.bajou.core.JpegContainer
 import fr.bajou.core.compress.*
 import fr.bajou.core.details.ArraySource
 import fr.bajou.core.details.DetailsFile
+import fr.bajou.core.details.ExtraTracks
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKind
 import fr.bajou.data.compress.DeviceCompressionEngine
@@ -169,6 +170,16 @@ class CompressionEngineTest {
         assertEquals("iPhone 15", labels["com.apple.quicktime.model"])
         assertNotNull("Android finds the place too", read(MediaMetadataRetriever.METADATA_KEY_LOCATION))
         assertTrue(read(MediaMetadataRetriever.METADATA_KEY_DATE)!!.startsWith("20260812"))
+    }
+
+    /** Subtitles and a time code here, the movements of the phone in videos of a Pixel. */
+    @Test fun videoKeepsTheTracksThatAreNeitherPictureNorSound() {
+        val item = addMedia("video-extras.mp4", MediaKind.Video)
+        val before = ArraySource(bytes(item))
+        compress(item, CompressionSettings(video = VideoSettings(codec = VideoCodec.Hevc)))
+        assertTrue(ExtraTracks.bytes(before) > 0)
+        assertTrue(ExtraTracks.same(before, ArraySource(target.readBytes())))
+        assertEquals("yes", read(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO))
     }
 
     @Test fun videoSmallerSlowerAndSilent() {

@@ -2,6 +2,7 @@ package fr.bajou.core.backup
 
 import fr.bajou.core.compress.CompressionSettings
 import fr.bajou.core.compress.Originals
+import fr.bajou.core.compress.Outputs
 import fr.bajou.core.compress.PhotoEffort
 import fr.bajou.core.compress.Preset
 import fr.bajou.core.media.MediaItem
@@ -49,6 +50,7 @@ data class Backup(
     val routines: Set<Routine> = emptySet(),
     val weeklyAt: WeeklyTime = WeeklyTime(),
     val originals: Originals = Originals.Remove,
+    val outputs: Outputs = Outputs(),
 )
 
 /** What a [Backup] gives on this phone, ready to be saved. */

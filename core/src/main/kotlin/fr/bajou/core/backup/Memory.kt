@@ -2,6 +2,7 @@ package fr.bajou.core.backup
 
 import fr.bajou.core.compress.CompressionStore
 import fr.bajou.core.compress.Originals
+import fr.bajou.core.compress.Outputs
 import fr.bajou.core.compress.Preset
 import fr.bajou.core.details.PlacelessStore
 import fr.bajou.core.folders.FolderStore
@@ -75,7 +76,7 @@ class Memory(
             },
             history.sortedMonths, folders.folders.first(), presets.map { SavedPreset(it.name.orEmpty(), it.settings) },
             presets.indexOfFirst { it.id == chosen }.takeIf { it >= 0 } ?: chosen.toInt(),
-            compression.effort.first(), sortModes.mode.first(), routines.memory.value.active, routines.memory.value.weeklyAt, compression.originals.first(),
+            compression.effort.first(), sortModes.mode.first(), routines.memory.value.active, routines.memory.value.weeklyAt, compression.originals.first(), compression.outputs.first(),
         )
     }
 
@@ -105,6 +106,8 @@ class Memory(
         compression.setEffort(backup.effort)
         // Never the other way round: an older backup says nothing of this choice, and originals would go without a word.
         if (backup.originals == Originals.Keep) compression.setOriginals(Originals.Keep)
+        val outputs = compression.outputs.first()
+        compression.setOutputs(Outputs(outputs.photos ?: backup.outputs.photos, outputs.videos ?: backup.outputs.videos))
         val known = compression.presets.first()
         val ids = backup.presets.map { saved ->
             known.firstOrNull { it.name == saved.name && it.settings == saved.settings.with(backup.effort) }?.id ?: compression.savePreset(saved.name, saved.settings)

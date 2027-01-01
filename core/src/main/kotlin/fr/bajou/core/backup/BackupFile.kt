@@ -12,6 +12,7 @@ import fr.bajou.core.compress.VideoCodec
 import fr.bajou.core.compress.VideoGoal
 import fr.bajou.core.compress.VideoSettings
 import fr.bajou.core.media.MediaKey
+import fr.bajou.core.media.MediaKind
 import fr.bajou.core.routines.Routine
 import fr.bajou.core.routines.WeeklyTime
 import fr.bajou.core.triage.SortMode
@@ -49,6 +50,7 @@ object BackupFile {
             add(listOf("chosen", backup.chosen))
             add(listOf("effort", backup.effort.name))
             add(listOf("originals", backup.originals.name))
+            MediaKind.entries.forEach { kind -> backup.outputs.of(kind)?.let { add(listOf("output", kind.name, it)) } }
             add(listOf("sorting", backup.sortMode.name))
             backup.routines.sorted().forEach { add(listOf("routine", it.name)) }
             add(listOf("weekly", backup.weeklyAt.day.value, backup.weeklyAt.time.toSecondOfDay() / 60))
@@ -103,6 +105,7 @@ object BackupFile {
                     "chosen" -> backup = backup.copy(chosen = f[1].toInt())
                     "effort" -> backup = backup.copy(effort = PhotoEffort.valueOf(f[1]))
                     "originals" -> backup = backup.copy(originals = Originals.valueOf(f[1]))
+                    "output" -> backup = backup.copy(outputs = backup.outputs.with(MediaKind.valueOf(f[1]), f[2]))
                     "sorting" -> SortMode.entries.firstOrNull { it.name == f[1] }?.let { backup = backup.copy(sortMode = it) }
                     "routine" -> Routine.entries.firstOrNull { it.name == f[1] }?.let { routines += it }
                     "weekly" -> backup = backup.copy(weeklyAt = WeeklyTime(DayOfWeek.of(f[1].toInt()), LocalTime.ofSecondOfDay(f[2].toLong() * 60)))

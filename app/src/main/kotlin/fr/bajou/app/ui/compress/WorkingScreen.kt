@@ -55,6 +55,7 @@ import fr.bajou.app.ui.plural
 import fr.bajou.app.ui.roomPanel
 import fr.bajou.core.compress.CompressionProgress
 import fr.bajou.core.compress.Originals
+import fr.bajou.core.compress.Outputs
 import fr.bajou.core.compress.SkipReason
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.triage.RoomState
@@ -138,7 +139,8 @@ fun ResultScreen(
             Modifier.padding(12.dp).fillMaxWidth().roomPanel(Glass.Evening, haze).verticalScroll(rememberScrollState()).padding(16.dp),
             Arrangement.spacedBy(12.dp),
         ) {
-            if (progress.compressed > 0) Text(if (copies) stringResource(R.string.result_copies_where) else plural(R.plurals.result_files, progress.compressed), style = MaterialTheme.typography.titleMedium)
+            if (progress.compressed > 0) Text(if (copies) stringResource(if (progress.outputs == Outputs()) R.string.result_copies_where else R.string.result_copies_elsewhere) else plural(R.plurals.result_files, progress.compressed), style = MaterialTheme.typography.titleMedium)
+            if (progress.unmoved > 0) Text(plural(R.plurals.result_unmoved, progress.unmoved), color = Glass.Evening.softText, style = MaterialTheme.typography.bodyMedium)
             val skipped = progress.skipped.entries.sortedByDescending { it.value }
             if (skipped.isNotEmpty()) Column {
                 Text(plural(R.plurals.result_skipped, skipped.sumOf { it.value }), style = MaterialTheme.typography.titleSmall)

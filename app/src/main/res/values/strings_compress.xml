@@ -69,11 +69,23 @@
     <string name="effort_thorough_why" formatted="false">Des photos environ 13 % plus légères, mais 2 à 3 fois plus long.</string>
     <string name="originals_keep">Garder les originaux</string>
     <string name="originals_removed">Remplacés, puis 30 jours dans la corbeille</string>
+    <string name="originals_kept_elsewhere">Copies : environ %1$s de plus</string>
     <string name="originals_kept">Copies à côté : environ %1$s de plus</string>
     <plurals name="compress_copies">
         <item quantity="one">Créer %1$s copie allégée</item>
         <item quantity="other">Créer %1$s copies allégées</item>
     </plurals>
+    <string name="output">Dossier de sortie</string>
+    <string name="output_same">Dossier d’origine</string>
+    <string name="output_same_photos">Chaque photo reste où elle est.</string>
+    <string name="output_same_videos">Chaque vidéo reste où elle est.</string>
+    <string name="output_title_photos">Où mettre les photos ?</string>
+    <string name="output_title_videos">Où mettre les vidéos ?</string>
+    <string name="output_all_photos">Toutes les photos allégées iront ici, même celles déjà rangées ailleurs.</string>
+    <string name="output_all_videos">Toutes les vidéos allégées iront ici, même celles déjà rangées ailleurs.</string>
+    <string name="output_copies">Les copies allégées iront ici. Les originaux restent où ils sont.</string>
+    <string name="output_apps">Celles de WhatsApp ou d’une autre messagerie ne s’afficheront plus dans tes conversations.</string>
+    <string name="output_backup">Si tu sauvegardes tes photos, ajoute ce dossier dans les réglages d’Immich ou de Google Photos.</string>
     <string name="see_effect">Voir l’effet</string>
     <string name="pro_mode">Mode pro</string>
     <string name="see">Voir</string>
@@ -179,6 +191,11 @@
         <item quantity="other">%1$s copies créées</item>
     </plurals>
     <string name="result_copies_where">Elles sont à côté des originaux, qui n’ont pas changé.</string>
+    <string name="result_copies_elsewhere">Elles sont dans les dossiers que tu as choisis. Les originaux n’ont pas changé.</string>
+    <plurals name="result_unmoved">
+        <item quantity="one">%1$s fichier est allégé, mais n’a pas pu changer de dossier.</item>
+        <item quantity="other">%1$s fichiers sont allégés, mais n’ont pas pu changer de dossier.</item>
+    </plurals>
     <plurals name="result_files">
         <item quantity="one">%1$s fichier allégé.</item>
         <item quantity="other">%1$s fichiers allégés.</item>

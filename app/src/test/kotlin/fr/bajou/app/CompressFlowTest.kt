@@ -9,6 +9,7 @@ import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -31,6 +32,7 @@ import fr.bajou.app.ui.AppTheme
 import fr.bajou.app.ui.Navigation
 import fr.bajou.core.compress.Metadata
 import fr.bajou.core.compress.Originals
+import fr.bajou.core.compress.Outputs
 import fr.bajou.core.compress.PhotoEffort
 import fr.bajou.core.compress.PhotoGoal
 import fr.bajou.core.compress.SkipReason
@@ -39,6 +41,7 @@ import fr.bajou.core.testing.FakeCompressionEngine
 import fr.bajou.core.testing.FakeCompressionStore
 import fr.bajou.core.testing.FakeDecisionStore
 import fr.bajou.core.testing.FakeMediaLibrary
+import fr.bajou.core.testing.FakeFolderStore
 import fr.bajou.core.testing.FakeOriginalReplacer
 import fr.bajou.core.testing.photo
 import fr.bajou.core.testing.video
@@ -62,6 +65,8 @@ class CompressFlowTest {
     private val engine = FakeCompressionEngine()
     private val replacer = FakeOriginalReplacer()
     private val store = FakeCompressionStore()
+    private val folders = FakeFolderStore()
+    private val moved = ArrayList<Pair<Long, String>>()
     private val asked = ArrayList<Int>()
     private var answer = Activity.RESULT_OK
 
@@ -81,7 +86,7 @@ class CompressFlowTest {
             override fun edit(items: List<MediaItem>) = PendingIntent.getActivity(compose.activity, 0, Intent(), PendingIntent.FLAG_IMMUTABLE).intentSender.also { asked += items.size }
         }
         val library = FakeMediaLibrary(*files)
-        val services = testServices(library, FakeDecisionStore(), requests, store, engine, replacer)
+        val services = testServices(library, FakeDecisionStore(), requests, store, engine, replacer, folders = folders, mover = { item, folder -> moved += item.id to folder; item.copy(folder = folder) })
         compose.setContent { CompositionLocalProvider(LocalActivityResultRegistryOwner provides system) { AppTheme { Navigation(services, false) {} } } }
         waitFor("Alléger")
         compose.onNodeWithText("Alléger").performScrollTo().performClick()
@@ -91,6 +96,7 @@ class CompressFlowTest {
     private fun waitFor(text: String, part: Boolean = false) =
         compose.waitUntil(PATIENCE) { compose.onAllNodes(hasText(text, substring = part)).fetchSemanticsNodes().isNotEmpty() }
     private fun tap(text: String, part: Boolean = false) = compose.onNodeWithText(text, substring = part).performClick()
+    private fun scrollAndTap(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
     private fun choose(name: String) = compose.onNodeWithContentDescription(name).performScrollTo().performClick()
 
     @Test fun compressesThenFreesTheOriginals() {
@@ -173,6 +179,22 @@ class CompressFlowTest {
         waitFor("Tout est léger")
     }
 
+    @Test fun videosGoToTheirFolderAndPhotosStay() {
+        runBlocking { folders.add("Pictures/Films/") }
+        start(photo(1), video(2))
+        compose.onAllNodes(hasText("Dossier d’origine")).assertCountEquals(2)
+        compose.onNode(hasText("Vidéos") and hasText("Dossier d’origine")).performClick()
+        waitFor("Où mettre les vidéos ?")
+        tap("Films")
+        waitFor("Toutes les vidéos allégées iront ici", part = true)
+        compose.onNodeWithContentDescription("Retour").performClick()
+        waitFor("Films")
+        assertEquals("remembered", Outputs(videos = "Pictures/Films/"), store.outputs.value)
+        tap("Alléger, gagner", part = true)
+        waitFor("2 fichiers allégés.")
+        assertEquals(listOf(2L to "Pictures/Films/"), moved)
+    }
+
     @Test fun manyFilesAreAskedByGroups() {
         start(1_200)
         tap("Alléger, gagner", part = true)
@@ -182,7 +204,7 @@ class CompressFlowTest {
 
     @Test fun aProSettingIsTunedNamedAndKept() {
         start(2)
-        tap("Mode pro")
+        scrollAndTap("Mode pro")
         waitFor("Je fixe")
         choose("Je fixe : Poids")
         choose("Poids : 500\u00A0ko")
@@ -221,7 +243,7 @@ class CompressFlowTest {
         tap("Prendre 1 fichier", part = true)
         waitFor("1 fichier choisi")
         assertAbsent("Rapidité")
-        tap("Mode pro")
+        scrollAndTap("Mode pro")
         waitFor("Images par seconde")
         assertAbsent("Photos")
         assertAbsent("Taille d’image")
@@ -229,14 +251,14 @@ class CompressFlowTest {
 
     @Test fun photosAloneOnlyHavePhotoSettings() {
         start(photo(1), photo(2))
-        tap("Mode pro")
+        scrollAndTap("Mode pro")
         waitFor("Taille d’image")
         assertAbsent("Vidéos")
     }
 
     @Test fun photosAndVideosHaveBothSettings() {
         start(photo(1), video(2))
-        tap("Mode pro")
+        scrollAndTap("Mode pro")
         waitFor("Taille d’image")
         tap("Vidéos")
         waitFor("Images par seconde")
@@ -290,7 +312,7 @@ class CompressFlowTest {
         engine.refused[1] = SkipReason.AlreadyLight
         engine.refused[3] = SkipReason.AlreadyLight
         start(photo(1, bytes = 10_000_000), photo(2, bytes = 8_000_000), photo(3, bytes = 6_000_000), photo(4, bytes = 4_000_000), photo(5, bytes = 100_000))
-        tap("Voir l’effet")
+        scrollAndTap("Voir l’effet")
         waitFor("Allégée · 2,0\u00A0Mo")
         tap("Autre exemple")
         waitFor("Allégée · 1,0\u00A0Mo")
@@ -302,14 +324,14 @@ class CompressFlowTest {
         engine.refused[1] = SkipReason.AlreadyLight
         engine.refused[2] = SkipReason.AlreadyLight
         start(2)
-        tap("Voir l’effet")
+        scrollAndTap("Voir l’effet")
         waitFor("aucun de tes fichiers", part = true)
         compose.onNodeWithText("Autre exemple").assertDoesNotExist()
     }
 
     @Test fun theEffectScreenChangesTheChosenPreset() {
         start(2)
-        tap("Voir l’effet")
+        scrollAndTap("Voir l’effet")
         compose.waitUntil(PATIENCE) { compose.onAllNodes(hasContentDescription("La même zone, allégée")).fetchSemanticsNodes().isNotEmpty() }
         choose("La même zone : Originale")
         compose.onNodeWithContentDescription("La même zone, originale").assertExists()

@@ -2,6 +2,14 @@
 
 What changes for the people who use Bajou, latest version first. The section of a version becomes the text of its [release](https://github.com/Greg0s/bajou/releases).
 
+## 0.3.17 - 2027-01-01
+
+- "Dates et lieux" can stop suggesting a place for the photos you choose, with "Ne plus proposer". You can take it back at once, or bring them all back from the last screen.
+
+## 0.3.16 - 2027-01-01
+
+- Choose where lighter files go: one folder for photos, another for videos. By default each file stays in its folder. Nights and the notification about new photos follow the same choice.
+
 ## 0.3.15 - 2027-01-01
 
 - Videos keep their hidden data when they are made lighter, such as the movements of the phone that a Pixel records with the picture. A video whose hidden data cannot be copied whole is left as it is.

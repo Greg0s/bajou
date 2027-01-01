@@ -1,5 +1,6 @@
 package fr.bajou.app
 
+import androidx.lifecycle.viewModelScope
 import fr.bajou.app.ui.ReviewViewModel
 import fr.bajou.core.testing.FakeDecisionStore
 import fr.bajou.core.testing.FakeMediaLibrary
@@ -10,7 +11,9 @@ import fr.bajou.core.triage.Verdict
 import fr.bajou.core.triage.Wall
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -35,7 +38,12 @@ class ReviewViewModelTest {
         for (item in listOf(a, b)) store.decide(item.key, Verdict.Discard, null)
         store.decide(c.key, Verdict.Keep, null)
         val model = Triage(library, store).let { ReviewViewModel(it, Wall(library, store, FakeWallStore())) }
-        withTimeout(PATIENCE) { model.state.first { it?.rows?.size == 2 }; test(model) }
+        try {
+            withTimeout(PATIENCE) { model.state.first { it?.rows?.size == 2 }; test(model) }
+        } finally {
+            // Its work uses the main dispatcher, which must be free before it is put back.
+            model.viewModelScope.coroutineContext.job.cancelAndJoin()
+        }
     }
 
     @Test fun onlyFilesThatReallyLeftAreCountedAsTrashed() = review { model ->

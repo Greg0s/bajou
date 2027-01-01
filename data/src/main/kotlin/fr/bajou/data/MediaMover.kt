@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
+import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import android.provider.MediaStore.MediaColumns
 import android.util.Log
@@ -75,7 +76,10 @@ class MediaMover(context: Context) : FileMover {
         ) { "No place for the copy" }
         var done = false
         try {
-            val written = checkNotNull(resolver.openOutputStream(copy)).use { out -> checkNotNull(resolver.openInputStream(original)).use { it.digest(out::write) } }
+            val written = ParcelFileDescriptor.AutoCloseOutputStream(checkNotNull(resolver.openFileDescriptor(copy, "w"))).use { out ->
+                // On the disk for good before the original goes: a power cut would take both.
+                checkNotNull(resolver.openInputStream(original)).use { it.digest(out::write) }.also { out.fd.sync() }
+            }
             // Without a date inside, as in messaging apps, the date of the file is the only one there is.
             check(File(resolver.text(copy, MediaColumns.DATA)).setLastModified(resolver.text(item.uri(), MediaColumns.DATE_MODIFIED).toLong() * 1_000)) { "Date not kept" }
             resolver.update(copy, ContentValues().apply { put(MediaColumns.IS_PENDING, 0) }, null)

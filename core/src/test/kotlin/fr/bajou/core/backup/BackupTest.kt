@@ -3,6 +3,7 @@ package fr.bajou.core.backup
 import fr.bajou.core.compress.CompressionSettings
 import fr.bajou.core.compress.Metadata
 import fr.bajou.core.compress.Originals
+import fr.bajou.core.compress.Outputs
 import fr.bajou.core.compress.PhotoEffort
 import fr.bajou.core.compress.PhotoGoal
 import fr.bajou.core.compress.PhotoSettings
@@ -52,7 +53,7 @@ class BackupTest {
             SavedPreset("Brut", CompressionSettings(PhotoSettings(PhotoGoal.Jpeg(80)), VideoSettings(VideoGoal.Weight(16_000_000)))),
             SavedPreset("Optimal bis", CompressionSettings.Light),
         ),
-        1, PhotoEffort.Fast, SortMode.OneByOne, setOf(Routine.Weekly), WeeklyTime(DayOfWeek.TUESDAY, LocalTime.of(18, 30)), Originals.Keep,
+        1, PhotoEffort.Fast, SortMode.OneByOne, setOf(Routine.Weekly), WeeklyTime(DayOfWeek.TUESDAY, LocalTime.of(18, 30)), Originals.Keep, Outputs("Pictures/A\tb/", "DCIM/Camera/"),
     )
 
     @Test fun `what is written is read back whole`() = assertEquals(full, BackupFile.read(BackupFile.write(full).inputStream()))

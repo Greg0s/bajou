@@ -26,6 +26,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -64,14 +65,21 @@ import fr.bajou.core.folders.Folder
 import fr.bajou.core.folders.Folders
 import fr.bajou.core.folders.Move
 import fr.bajou.core.folders.folderName
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+/** A folder whose files have just gone to the trash. */
+data class DeletedFolder(val name: String, val trashed: Int)
 
 class FoldersViewModel(private val filing: Filing) : ViewModel() {
     /** Null until the library has been read. */
     val folders = filing.folders.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val mover = MoveRunner(filing, viewModelScope)
+
+    /** Said once, until the person opens something else. */
+    val deleted = MutableStateFlow<DeletedFolder?>(null)
 
     fun create(name: String) { viewModelScope.launch { filing.create(name) } }
 }
@@ -81,6 +89,7 @@ private val tileShape = RoundedCornerShape(20.dp)
 @Composable
 fun FoldersScreen(
     folders: Folders?, move: MoveState, onOpen: (place: String) -> Unit, onCreate: (String) -> Unit, onMove: (List<Move>) -> Unit, onBack: () -> Unit,
+    deleted: DeletedFolder? = null,
 ) = BlurredRoom {
     var naming by rememberSaveable { mutableStateOf(false) }
     if (naming) NewFolderDialog(onCreate) { naming = false }
@@ -89,7 +98,13 @@ fun FoldersScreen(
         if (folders == null) return@Column Loading()
         val opening = rememberOpening()
         CompositionLocalProvider(LocalContentColor provides Glass.Day.text) {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp), Arrangement.spacedBy(12.dp)) {
+            val scroll = rememberScrollState()
+            LaunchedEffect(deleted) { if (deleted != null) scroll.animateScrollTo(0) }
+            Column(Modifier.verticalScroll(scroll).padding(12.dp), Arrangement.spacedBy(12.dp)) {
+                if (deleted != null) Column(Modifier.fillMaxWidth().pane().padding(16.dp), Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.folder_deleted, deleted.name), style = MaterialTheme.typography.titleMedium)
+                    Text(plural(R.plurals.review_trashed, deleted.trashed), style = MaterialTheme.typography.bodyLarge)
+                }
                 if (folders.planned.isNotEmpty() || move != MoveState.Idle) Planned(folders.planned, move, onMove, Modifier.rises(opening))
                 Mine(folders.mine, onOpen, Modifier.rises(opening, 1)) { naming = true }
                 ToOrder(folders, onOpen, Modifier.rises(opening, 2))

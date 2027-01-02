@@ -12,6 +12,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -54,6 +55,8 @@ class FoldersFlowTest {
     private val decisions = FakeDecisionStore()
     private val folders = FakeFolderStore(family)
     private var accepts = true
+    /** Files Android leaves in place even after a yes. */
+    private var stuck = emptySet<MediaItem>()
     private var asked = emptyList<MediaItem>()
     private fun folderOf(id: Long) = library.items.value.first { it.id == id }.folder
 
@@ -68,8 +71,9 @@ class FoldersFlowTest {
 
     private fun start() = compose.setContent {
         val requests = object : MediaRequests {
-            override fun trash(items: List<MediaItem>) = error("Filing never discards")
-            override fun edit(items: List<MediaItem>) = PendingIntent.getActivity(compose.activity, 0, Intent(), PendingIntent.FLAG_IMMUTABLE).intentSender.also { asked = items }
+            override fun trash(items: List<MediaItem>) = intent().also { asked = items; if (accepts) library.remove(*(items - stuck).toTypedArray()) }
+            override fun edit(items: List<MediaItem>) = intent().also { asked = items }
+            private fun intent() = PendingIntent.getActivity(compose.activity, 0, Intent(), PendingIntent.FLAG_IMMUTABLE).intentSender
         }
         val services = testServices(library, decisions, requests, folders = folders, mover = FakeFileMover(library), modes = FakeSortModeStore(SortMode.OneByOne))
         CompositionLocalProvider(LocalActivityResultRegistryOwner provides system) { AppTheme { Navigation(services, false) {} } }
@@ -137,6 +141,63 @@ class FoldersFlowTest {
         waitFor("2 éléments sont rangés.")
         assertEquals(listOf(family, family), listOf(folderOf(3), folderOf(4)))
         assertEquals(setOf(Verdict.Keep), decisions.history.value.verdicts.values.toSet())
+    }
+
+    private fun fillFamily() = listOf(photo(5, folder = family), photo(6, folder = family)).onEach(library::add)
+    private fun openFamily() {
+        start()
+        scrollAndTap("Mes dossiers")
+        scrollAndTap("Famille")
+        waitFor("Supprimer ce dossier")
+    }
+
+    @Test fun aWholeFolderGoesToTheTrash() {
+        val files = fillFamily()
+        openFamily()
+        tap("Supprimer ce dossier")
+        tap("Annuler")
+        assertEquals("nothing is asked before the person confirms", emptyList<MediaItem>(), asked)
+        accepts = false
+        tap("Supprimer ce dossier")
+        tap("Mettre 2 éléments à la corbeille")
+        waitFor("Supprimer ce dossier")
+        assertEquals("refused by the person", setOf(family), folders.folders.value)
+        accepts = true
+        tap("Supprimer ce dossier")
+        tap("Mettre 2 éléments à la corbeille")
+        waitFor("Le dossier Famille est supprimé")
+        waitFor("2 éléments sont dans la corbeille. Tu peux les récupérer pendant 30 jours.")
+        assertEquals(files.toSet(), asked.toSet())
+        assertEquals(emptySet<String>(), folders.folders.value)
+        assertEquals("the other folders are untouched", setOf(1L, 2L, 3L, 4L), library.items.value.map { it.id }.toSet())
+    }
+
+    @Test fun aFolderStaysWithTheFileThatCouldNotLeave() {
+        stuck = setOf(fillFamily()[0])
+        openFamily()
+        tap("Supprimer ce dossier")
+        tap("Mettre 2 éléments à la corbeille")
+        waitFor("1 élément n’a pas pu partir à la corbeille. Il est resté à sa place.")
+        assertEquals(setOf(family), folders.folders.value)
+    }
+
+    @Test fun onlyTheChosenFilesGoToTheTrash() {
+        val files = fillFamily()
+        openFamily()
+        compose.onAllNodes(isToggleable())[0].performClick()
+        tap("Mettre 1 élément à la corbeille")
+        waitFor("1 élément est dans la corbeille. Tu peux le récupérer pendant 30 jours.")
+        assertEquals(1, asked.size)
+        assertEquals(files - asked.toSet(), library.items.value.filter { it.folder == family })
+        assertEquals(setOf(family), folders.folders.value)
+    }
+
+    @Test fun theFolderOfTheCameraCannotBeDeleted() {
+        start()
+        scrollAndTap("Mes dossiers")
+        scrollAndTap("Appareil photo")
+        waitFor("Tout choisir")
+        compose.onNodeWithText("Supprimer ce dossier").assertDoesNotExist()
     }
 
     @Test fun oneFolderIsSortedOnItsOwn() {

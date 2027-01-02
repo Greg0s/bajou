@@ -108,6 +108,24 @@ class FilingTest {
         assertEquals(listOf(a, b), library.items.value)
     }
 
+    @Test fun `files in the trash lose their decision and their plan`() = runTest {
+        file(a, family); file(b, family)
+        library.remove(a)
+        assertEquals(setOf(a.key), filing.settleTrashed(setOf(a.key, b.key)))
+        assertEquals(setOf(b.key), verdicts.keys)
+        assertEquals(mapOf(b.key to family), store.plans.value)
+    }
+
+    @Test fun `a folder only leaves the list once it is empty`() = runTest {
+        val late = photo(8, folder = "pictures/famille/")
+        library.add(late)
+        assertFalse(filing.releaseIfEmpty(family))
+        assertEquals(setOf(family), store.folders.value)
+        library.remove(late)
+        assertTrue(filing.releaseIfEmpty(family))
+        assertEquals(emptySet<String>(), store.folders.value)
+    }
+
     @Test fun `one folder can be sorted on its own`() = runTest {
         val shared = photo(7, folder = "Pictures/Partage/")
         library.add(shared)

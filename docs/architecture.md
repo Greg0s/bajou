@@ -115,8 +115,9 @@ A copy is a file with exactly the same bytes as another, anywhere in the library
 
 1. `Copies.found` groups the files by weight, which the index already gives. Only files that weigh the same are opened.
 2. `fingerprint()` reads at most 192 KB of each: both ends and four parts in between. `CopyDatabase` keeps the result until the file changes.
-3. `keepFirst` proposes the copy to keep. The person can keep another one, or several: that group is then left alone until a new copy arrives.
-4. `Copies.settle()` compares each copy whole with one that stays, then marks it to discard. Files only leave through the review screen, like any other.
+3. Files that still look alike are read whole (`wholePrint`) before they show, and the result is kept in the same way: a group on screen is certain.
+4. `keepFirst` proposes the copy to keep. The person can keep another one, or several: that group is then left alone until a new copy arrives.
+5. `Copies.settle()` compares each copy once more with one that stays, as a file may have changed meanwhile, then marks it to discard. Files only leave through the review screen, like any other.
 
 ## How near-identical photos are compared
 

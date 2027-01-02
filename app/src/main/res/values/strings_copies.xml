@@ -2,8 +2,8 @@
     <string name="copies_title">Identical copies</string>
     <string name="copies_size">%1$s of extra copies</string>
     <plurals name="copies_help">
-        <item quantity="one">%1$s file has an exact duplicate. You lose nothing by discarding the copy.</item>
-        <item quantity="other">%1$s copies exactly identical to another file. You lose nothing by discarding them.</item>
+        <item quantity="one">%1$s file has an exact duplicate. I read both in full: same picture, quality, date and place. You lose nothing by discarding the copy.</item>
+        <item quantity="other">%1$s copies exactly identical to another file. I read them all in full: same picture, quality, date and place. You lose nothing by discarding them.</item>
     </plurals>
     <string name="copies_searching">Still looking…</string>
     <plurals name="copies_series">
@@ -16,9 +16,10 @@
     </plurals>
     <string name="copies_series_detail">Choose the best photos</string>
     <string name="copies_kept">Kept</string>
+    <string name="copies_certain">100% identical</string>
     <string name="copies_leaves">To discard</string>
     <string name="copies_app_warning">A photo discarded from a messaging app’s folder also disappears from your chats.</string>
-    <string name="copies_before">Each copy is read in full first, and nothing goes without your confirmation.</string>
+    <string name="copies_before">I compare them once more just before, and nothing goes without your confirmation.</string>
     <plurals name="copies_discard">
         <item quantity="one">Discard %1$s copy (%2$s)</item>
         <item quantity="other">Discard %1$s copies (%2$s)</item>

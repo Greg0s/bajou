@@ -29,12 +29,16 @@ interface CopyReader {
     /** The files that could be read. Those already read and not changed since are remembered. */
     suspend fun fingerprints(items: List<MediaItem>): Map<MediaKey, Fingerprint>
 
+    /** The same from every byte of each file, which takes much longer. */
+    suspend fun wholePrints(items: List<MediaItem>): Map<MediaKey, Fingerprint>
+
     /** Whether both files are there and hold exactly the same bytes, read now. */
     suspend fun identical(a: MediaItem, b: MediaItem): Boolean
 
     /** Reads nothing, for tests about something else. */
     object None : CopyReader {
         override suspend fun fingerprints(items: List<MediaItem>) = emptyMap<MediaKey, Fingerprint>()
+        override suspend fun wholePrints(items: List<MediaItem>) = emptyMap<MediaKey, Fingerprint>()
         override suspend fun identical(a: MediaItem, b: MediaItem) = false
     }
 }
@@ -72,7 +76,8 @@ data class CopiesSettled(val discarded: Int, val different: Int)
 
 /**
  * Finds files present several times in the whole library, sorted or not.
- * Only files that weigh exactly the same are opened, and only a few parts of them: a full reading waits until something is about to go.
+ * Only files that weigh exactly the same are opened, and only a few parts of them. Those that still look alike are read whole before the
+ * person sees them: a group on screen is certain.
  */
 class Copies(
     private val library: MediaLibrary, private val triage: Triage, folders: Flow<Set<String>>, hung: Flow<List<MediaKey>>,
@@ -89,9 +94,14 @@ class Copies(
         val parts = sameSize.parts()
         for ((i, part) in parts.withIndex()) {
             val prints = reader.fingerprints(part.flatten())
-            for (files in part) groups += files.filter { it.key in prints }.groupBy { prints.getValue(it.key) }
-                .filter { (print, copies) -> copies.size > maxOf(1, accepted[print] ?: 1) }
-                .map { (print, copies) -> CopyGroup(print, copies) }
+            fun alike(files: List<MediaItem>) = files.filter { it.key in prints }.groupBy { prints.getValue(it.key) }
+                .filter { (print, copies) -> copies.size > maxOf(1, accepted[print] ?: 1) }.toList()
+            val toRead = part.flatMap(::alike).chunked(READ_WHOLE)
+            for ((j, some) in toRead.withIndex()) {
+                val whole = reader.wholePrints(some.flatMap { it.second })
+                for ((print, files) in some) groups += certain(print, files, whole)
+                if (j < toRead.lastIndex) emit(CopiesFound(groups.sortedByDescending { it.extraBytes }, searching = true))
+            }
             emit(CopiesFound(groups.sortedByDescending { it.extraBytes }, searching = i < parts.lastIndex))
         }
         if (parts.isEmpty()) emit(CopiesFound(emptyList(), searching = false))
@@ -147,6 +157,15 @@ private val SAVE_EVERY = 1.seconds
 /** Files that could be the same, by size. */
 internal fun sameSize(items: List<MediaItem>): List<List<MediaItem>> =
     items.filter { it.sizeBytes > 0 }.groupBy { it.sizeBytes }.values.filter { it.size > 1 }.sortedByDescending { it.first().sizeBytes }
+
+/** Groups read whole at once, which can take seconds for videos. */
+private const val READ_WHOLE = 8
+
+/** Splits files that looked alike by what they hold. A file that could not be read whole is left out. */
+private fun certain(print: Fingerprint, files: List<MediaItem>, whole: Map<MediaKey, Fingerprint>): List<CopyGroup> {
+    val same = files.filter { it.key in whole }.groupBy { whole.getValue(it.key) }
+    return same.filterValues { it.size > 1 }.map { (content, copies) -> CopyGroup(if (same.size == 1) print else content, copies) }
+}
 
 /** Read by parts, so that the first results show early. */
 private fun List<List<MediaItem>>.parts(): List<List<List<MediaItem>>> = chunked(100)

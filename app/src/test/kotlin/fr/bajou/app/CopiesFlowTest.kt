@@ -41,6 +41,7 @@ class CopiesFlowTest {
     private var identical = true
     private val reader = object : CopyReader {
         override suspend fun fingerprints(items: List<MediaItem>) = items.associate { it.key to Fingerprint("${it.sizeBytes}") }
+        override suspend fun wholePrints(items: List<MediaItem>) = fingerprints(items)
         override suspend fun identical(a: MediaItem, b: MediaItem) = identical
     }
 

@@ -95,9 +95,11 @@ class CopiesTest {
         runBlocking {
             val first = measureTime { assertEquals("alike at first sight", 1, reader.fingerprints(items).values.toSet().size) }
             val again = measureTime { assertEquals(COUNT, reader.fingerprints(items).size) }
+            val every = measureTime { assertEquals("told apart", 2, reader.wholePrints(items).values.toSet().size) }
+            val everyAgain = measureTime { assertEquals(COUNT, reader.wholePrints(items).size) }
             val whole = measureTime { assertTrue(reader.identical(items[0], items[1])) }
             assertFalse("one byte differs", reader.identical(items.first(), items.last()))
-            Log.i("Bajou", "copies: $COUNT files of 4 MB read in $first, again in $again, two compared whole in $whole")
+            Log.i("Bajou", "copies: $COUNT files of 4 MB read in $first, again in $again, every byte in $every, again in $everyAgain, two compared whole in $whole")
         }
     }
 

@@ -82,7 +82,7 @@ fun CopiesScreen(state: CopiesState?, onToggle: (CopyChoice, MediaItem) -> Unit,
             }
             if (state.choices.isNotEmpty()) Bottom(state, onConfirm)
         }
-        // Copies are all alike: one is enough to look at.
+        // Copies were read whole and are all alike: one is enough to look at.
         val files = state?.choices.orEmpty().map { it.group.items.first() }
         LargeView(files, files.indexOf(large), onPage = { large = files.getOrNull(it) }, onClose = { large = null })
     }
@@ -127,6 +127,10 @@ private fun Group(choice: CopyChoice, enabled: Boolean, modifier: Modifier, onOp
                 "${formatDate(items.first().takenAt)} · ${formatSize(items.first().sizeBytes)}", Modifier.padding(4.dp, 2.dp, 4.dp, 0.dp),
                 color = Glass.Evening.softText, style = MaterialTheme.typography.bodyMedium,
             )
+            Row(Modifier.padding(4.dp, 2.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+                Icon(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp))
+                Text(stringResource(R.string.copies_certain), style = MaterialTheme.typography.bodyMedium)
+            }
             for (item in items) {
                 // Two copies in the same folder only differ by their name.
                 val twins = items.count { sameFolder(it.folder, item.folder) } > 1

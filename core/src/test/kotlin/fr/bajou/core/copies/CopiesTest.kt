@@ -20,6 +20,8 @@ import kotlin.time.TestTimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
@@ -34,8 +36,13 @@ class CopiesTest {
     /** What each file holds, by id. Files with the same size and no entry are different. */
     private val contents = HashMap<Long, String>()
     private val opened = mutableListOf<Long>()
+    /** What only a full reading shows. */
+    private val inside = HashMap<Long, String>()
+    private val readWhole = mutableListOf<Long>()
+    private val unreadable = HashSet<Long>()
     private val reader = object : CopyReader {
         override suspend fun fingerprints(items: List<MediaItem>) = items.onEach { opened += it.id }.associate { it.key to Fingerprint(contents[it.id] ?: "own ${it.id}") }
+        override suspend fun wholePrints(items: List<MediaItem>) = items.filter { it.id !in unreadable }.onEach { readWhole += it.id }.associate { it.key to Fingerprint(inside[it.id] ?: "alike") }
         override suspend fun identical(a: MediaItem, b: MediaItem) = contents[a.id] != null && contents[a.id] == contents[b.id]
     }
     private val mine = MutableStateFlow(emptySet<String>())
@@ -61,6 +68,28 @@ class CopiesTest {
 
     @Test fun theSameWeightIsNotEnough() = runBlocking {
         assertEquals(emptyList<Any>(), copies(camera, received).all())
+    }
+
+    /** DSC_0343, DSC_0344 and DSC_0345, taken one after the other. */
+    @Test fun aGroupIsReadWholeBeforeItShows() = runBlocking {
+        val burst = (1L..4L).map { photo(it, bytes = 100) }
+        burst.forEach { contents[it.id] = "same" }
+        inside[3] = "another smile"
+        assertEquals("only what is the same to the last byte", listOf(listOf(1L, 2L, 4L)), copies(*burst.toTypedArray(), photo(9, bytes = 100)).all())
+        assertEquals("nothing else is read whole", setOf(1L, 2L, 3L, 4L), readWhole.toSet())
+        inside[4] = "another smile"
+        val two = copies(*burst.toTypedArray()).found.first { !it.searching }.groups
+        assertEquals(setOf(setOf(1L, 2L), setOf(3L, 4L)), two.map { group -> group.items.map { it.id }.toSet() }.toSet())
+        assertEquals("each group is told apart", 2, two.map { it.fingerprint }.toSet().size)
+        unreadable += 2
+        assertEquals("a file that cannot be read whole is no copy", listOf(listOf(3L, 4L)), copies(*burst.toTypedArray()).all())
+    }
+
+    @Test fun manyGroupsShowAsTheyAreRead() = runBlocking {
+        val items = pairs(20)
+        val seen = copies(*items.toTypedArray()).found.transformWhile { emit(it); it.searching }.toList()
+        assertEquals(listOf(8, 16, 20), seen.map { it.groups.size })
+        assertEquals(listOf(true, true, false), seen.map { it.searching })
     }
 
     @Test fun alreadySortedFilesCountButNotDiscardedOnes() = runBlocking {
@@ -174,7 +203,9 @@ class CopiesTest {
     @Test fun everyByteCountsBeforeAnythingGoes() {
         val file = Random(1).nextBytes(3_000_000)
         assertTrue(sameContent(ArraySource(file), ArraySource(file.clone())))
+        assertEquals(wholePrint(ArraySource(file)), wholePrint(ArraySource(file.clone())))
         for (at in listOf(0, 70_000, 262_144, file.lastIndex)) {
+            assertNotEquals("byte $at", wholePrint(ArraySource(file)), wholePrint(ArraySource(file.clone().also { it[at] = (it[at] + 1).toByte() })))
             assertFalse("byte $at", sameContent(ArraySource(file), ArraySource(file.clone().also { it[at] = (it[at] + 1).toByte() })))
         }
     }

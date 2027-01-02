@@ -5,7 +5,7 @@ import java.nio.ByteBuffer
 import java.security.MessageDigest
 import kotlin.math.min
 
-/** What a few parts of a file look like. Two files with the same content always have the same one; [sameContent] proves the reverse. */
+/** Made from a few parts of a file by [fingerprint], or from every byte by [wholePrint]. Two files with the same content always have the same one. */
 data class Fingerprint(val hex: String)
 
 private const val EDGE = 65_536
@@ -27,19 +27,32 @@ fun fingerprint(source: ByteSource): Fingerprint {
         for (part in 1..INSIDE_PARTS) add(EDGE + (size - 2 * EDGE - INSIDE) * part / (INSIDE_PARTS + 1), INSIDE.toLong())
         add(size - EDGE, EDGE.toLong())
     }
-    return Fingerprint(digest.digest().joinToString("") { "%02x".format(it) })
+    return digest.print()
+}
+
+/** Reads every byte. Two files with the same one hold the same content, for certain. */
+fun wholePrint(source: ByteSource, keepGoing: () -> Unit = {}): Fingerprint {
+    val digest = MessageDigest.getInstance("SHA-256")
+    source.forEachStep { offset, count -> keepGoing(); digest.update(source.read(offset, count)); true }
+    return digest.print()
 }
 
 /** Compares every byte, and stops at the first difference. */
 fun sameContent(a: ByteSource, b: ByteSource, keepGoing: () -> Unit = {}): Boolean {
-    val size = a.size
-    if (size != b.size) return false
+    if (a.size != b.size) return false
+    return a.forEachStep { offset, count -> keepGoing(); a.read(offset, count).contentEquals(b.read(offset, count)) }
+}
+
+/** Goes through the file until [step] says to stop. Returns whether it went to the end. */
+private inline fun ByteSource.forEachStep(step: (offset: Long, count: Int) -> Boolean): Boolean {
+    val size = size
     var offset = 0L
     while (offset < size) {
-        keepGoing()
         val count = min(STEP.toLong(), size - offset).toInt()
-        if (!a.read(offset, count).contentEquals(b.read(offset, count))) return false
+        if (!step(offset, count)) return false
         offset += count
     }
     return true
 }
+
+private fun MessageDigest.print() = Fingerprint(digest().joinToString("") { "%02x".format(it) })

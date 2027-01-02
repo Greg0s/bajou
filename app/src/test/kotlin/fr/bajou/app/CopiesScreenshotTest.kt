@@ -3,8 +3,16 @@ package fr.bajou.app
 import android.graphics.BitmapFactory
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RoborazziOptions
@@ -50,12 +58,16 @@ class CopiesScreenshotTest {
         group(photo(7, "2026-04-18", 2_900_000), photo(107, "2026-04-18", 2_900_000, whatsApp)),
     )
 
-    private fun check(name: String, state: CopiesState, fontScale: Float = 1f) {
+    private fun hasClickLabel(label: String) = SemanticsMatcher(label) { it.config.getOrNull(SemanticsActions.OnClick)?.label == label }
+
+    private fun check(name: String, state: CopiesState, fontScale: Float = 1f, before: () -> Unit = {}) {
         compose.setContent {
             CompositionLocalProvider(LocalMediaImages provides images, LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                 AppTheme(false) { CopiesScreen(state, { _, _ -> }, {}, {}, {}) }
             }
         }
+        compose.waitForIdle()
+        before()
         compose.waitForIdle()
         compose.onRoot().captureRoboImage(
             "src/test/screenshots/$name.png", RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.002f)),
@@ -63,6 +75,12 @@ class CopiesScreenshotTest {
     }
 
     @Test fun choosing() = check("copies", CopiesState(choices, searching = false, series = 12))
+    @Test fun enlarged() = check("copies-enlarged", CopiesState(choices.drop(1), searching = false, series = 0)) {
+        compose.onAllNodes(hasClickLabel("Agrandir")).onFirst().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Copie 1 sur 3", substring = true).assertExists()
+        compose.onRoot().performTouchInput { swipeLeft() }
+    }
     @Test fun comparing() = check("copies-comparing", CopiesState(choices, searching = false, series = 12, compared = 3))
     @Test fun largeText() = check("copies-large-text", CopiesState(choices.drop(1), searching = true, series = 0), fontScale = 2f)
 }

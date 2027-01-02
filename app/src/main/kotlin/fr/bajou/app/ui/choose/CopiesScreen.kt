@@ -47,12 +47,14 @@ import fr.bajou.app.ui.BlurredRoom
 import fr.bajou.app.ui.Check
 import fr.bajou.app.ui.EveningTheme
 import fr.bajou.app.ui.Glass
+import fr.bajou.app.ui.LargeButton
 import fr.bajou.app.ui.LargeView
 import fr.bajou.app.ui.Loading
 import fr.bajou.app.ui.MainButton
 import fr.bajou.app.ui.MediaPicture
 import fr.bajou.app.ui.Motion
 import fr.bajou.app.ui.OverPhoto
+import fr.bajou.app.ui.Palette
 import fr.bajou.app.ui.ProgressBar
 import fr.bajou.app.ui.ScreenHeader
 import fr.bajou.app.ui.compress.pane
@@ -82,9 +84,18 @@ fun CopiesScreen(state: CopiesState?, onToggle: (CopyChoice, MediaItem) -> Unit,
             }
             if (state.choices.isNotEmpty()) Bottom(state, onConfirm)
         }
-        // Copies are all alike: one is enough to look at.
-        val files = state?.choices.orEmpty().map { it.group.items.first() }
-        LargeView(files, files.indexOf(large), onPage = { large = files.getOrNull(it) }, onClose = { large = null })
+        // Every copy shows, with its name: nobody has to take the word of the app for it.
+        val choice = state?.choices?.firstOrNull { choice -> choice.group.items.any { it.key == large?.key } }
+        val files = choice?.group?.items.orEmpty()
+        LargeView(
+            files, files.indexOfFirst { it.key == large?.key }, onPage = { large = files.getOrNull(it) }, onClose = { large = null },
+            label = { stringResource(R.string.copies_large_label, it.name, folderPath(it.folder), files.indexOf(it) + 1, files.size) },
+        ) { item ->
+            if (choice != null && state.compared == null) {
+                if (item.key in choice.kept) LargeButton(R.string.copies_kept, R.drawable.ic_check, Palette.Honey) { onToggle(choice, item) }
+                else LargeButton(R.string.copies_keep_this, R.drawable.ic_plus, Color.White) { onToggle(choice, item) }
+            }
+        }
     }
 }
 
@@ -136,6 +147,8 @@ private fun Group(choice: CopyChoice, enabled: Boolean, modifier: Modifier, onOp
     }
 }
 
+private fun folderPath(folder: String) = folder.trim('/').replace("/", " › ")
+
 /** The path always shows: two folders can have the same name. */
 @Composable
 private fun Place(name: String, folder: String, kept: Boolean, enabled: Boolean, onToggle: () -> Unit) {
@@ -152,7 +165,7 @@ private fun Place(name: String, folder: String, kept: Boolean, enabled: Boolean,
                 Icon(painterResource(R.drawable.ic_folder), null, Modifier.size(14.dp), tint = Glass.Evening.softText)
                 // The end of a long path says the most.
                 Text(
-                    folder.trim('/').replace("/", " › "), color = Glass.Evening.softText, maxLines = 1, overflow = TextOverflow.StartEllipsis,
+                    folderPath(folder), color = Glass.Evening.softText, maxLines = 1, overflow = TextOverflow.StartEllipsis,
                     style = MaterialTheme.typography.bodySmall,
                 )
             }

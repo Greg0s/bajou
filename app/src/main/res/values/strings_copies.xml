@@ -16,6 +16,8 @@
     </plurals>
     <string name="copies_series_detail">Choisir les plus belles photos</string>
     <string name="copies_kept">Gardée</string>
+    <string name="copies_large_label">%1$s\n%2$s\nCopie %3$d sur %4$d</string>
+    <string name="copies_keep_this">Garder cette copie</string>
     <string name="copies_leaves">À jeter</string>
     <string name="copies_app_warning">Une photo jetée depuis le dossier d’une messagerie disparaît aussi de tes conversations.</string>
     <string name="copies_before">Chaque copie est relue en entier avant, et rien ne part sans ta confirmation.</string>

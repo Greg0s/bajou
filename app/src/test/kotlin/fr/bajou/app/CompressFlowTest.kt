@@ -115,7 +115,7 @@ class CompressFlowTest {
         waitFor("8,0\u00A0Mo libérés")
         assertEquals(0L, replacer.kept)
         finishTheScene()
-        waitFor("Tout est léger")
+        waitFor("Rien à alléger")
     }
 
     /** Android forgets the agreements of the person when the app is stopped by force or the phone restarts. */
@@ -176,7 +176,7 @@ class CompressFlowTest {
         assertEquals(listOf(1L, 2L), replacer.copied.sorted())
         assertEquals("remembered", Originals.Keep, store.originals.value)
         tap("Terminer")
-        waitFor("Tout est léger")
+        waitFor("Rien à alléger")
     }
 
     @Test fun videosGoToTheirFolderAndPhotosStay() {
@@ -304,6 +304,26 @@ class CompressFlowTest {
         tap("Prendre 1 fichier", part = true)
         waitFor("1 fichier choisi")
         tap("Tout")
+        waitFor("3 fichiers à alléger")
+    }
+
+    @Test fun someAreNeverOfferedAgain() {
+        start(3)
+        tap("Choisir")
+        tap("Août 2026")
+        compose.onAllNodes(hasContentDescription("Photo du", substring = true)).onFirst().performClick()
+        tap("Ne plus proposer ce fichier")
+        waitFor("1 fichier ne sera plus proposé")
+        compose.waitUntil(PATIENCE) { store.leftAlone.keys.value.size == 1 }
+        tap("Annuler")
+        compose.waitUntil(PATIENCE) { store.leftAlone.keys.value.isEmpty() }
+
+        compose.onNodeWithContentDescription("Choisir tout : Août 2026").performClick()
+        tap("Ne plus proposer ces 3 fichiers")
+        waitFor("3 fichiers ne seront plus proposés")
+        assertEquals("no file was touched", emptyList<Long>(), replacer.replaced)
+        compose.onNodeWithContentDescription("Retour").performClick()
+        tap("Reproposer les 3 fichiers", part = true)
         waitFor("3 fichiers à alléger")
     }
 

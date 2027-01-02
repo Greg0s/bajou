@@ -14,7 +14,9 @@ import fr.bajou.core.compress.compressible
 import fr.bajou.core.compress.estimate
 import fr.bajou.core.compress.lightenings
 import fr.bajou.core.compress.plan
+import fr.bajou.core.compress.settled
 import fr.bajou.core.media.MediaItem
+import fr.bajou.core.media.MediaKey
 import fr.bajou.core.media.MediaKind
 import fr.bajou.data.MediaRequests
 import kotlinx.coroutines.Dispatchers
@@ -45,14 +47,16 @@ data class ChoiceState(
     val only: MediaKind? = null,
     val originals: Originals = Originals.Remove,
     val outputs: Outputs = Outputs(),
+    /** How many files the person wants to leave as they are. */
+    val leftAlone: Int = 0,
 ) {
     fun after(choice: PresetChoice) = before - choice.plan.gain
 }
 
 /** The files a compression could make lighter. */
 internal fun candidates(services: Services): Flow<List<MediaItem>> =
-    combine(services.library.items, services.compression.store.handled, services.triage.overview) { items, handled, overview ->
-        compressible(items, handled, overview.verdicts)
+    combine(services.library.items, services.compression.store.settled, services.triage.overview) { items, settled, overview ->
+        compressible(items, settled, overview.verdicts)
     }.flowOn(Dispatchers.Default)
 
 fun compressionGain(services: Services): Flow<Long?> =
@@ -70,16 +74,23 @@ class CompressViewModel(private val services: Services, private val ids: Set<Lon
     /** The choice being made on the screen that lists the files, null outside of it. */
     val picking = MutableStateFlow<Set<Long>?>(null)
 
-    private val places = combine(compression.store.originals, compression.store.outputs, ::Pair)
+    /** Files just left alone: the person can still change their mind. */
+    val dropped = MutableStateFlow(emptyList<MediaKey>())
+
+    private val leftAlone = combine(services.library.items, compression.store.handled, compression.store.leftAlone.keys) { items, handled, keys ->
+        if (keys.isEmpty()) emptyList() else items.filter { it.key in keys && it.key !in handled && (ids == null || it.id in ids) }.map { it.key }
+    }
+
+    private val options = combine(compression.store.originals, compression.store.outputs, leftAlone, ::Triple)
 
     /** Null while the library is being read. */
-    val choice = combine(candidates(services), compression.store.presets, compression.store.chosen, places, picked) { all, presets, chosen, (originals, outputs), picked ->
+    val choice = combine(candidates(services), compression.store.presets, compression.store.chosen, options, picked) { all, presets, chosen, (originals, outputs, leftAlone), picked ->
         val offered = if (ids == null) all else all.filter { it.id in ids }
         val items = if (picked == null) offered else offered.filter { it.id in picked }
         val choices = presets.map { PresetChoice(it, plan(items, it.settings)) }
         val worth = choices.flatMapTo(HashSet()) { it.plan.items }
         ChoiceState(choices, choices.firstOrNull { it.preset.id == chosen.id } ?: choices.first(), worth.sumOf { it.sizeBytes }, lightenings(offered, chosen.settings), picked != null,
-            items.mapTo(HashSet()) { it.kind }.singleOrNull(), originals, outputs)
+            items.mapTo(HashSet()) { it.kind }.singleOrNull(), originals, outputs, leftAlone.size)
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** The room behind the result, as sorted as the phone is. Null while the library is being read. */
@@ -104,7 +115,7 @@ class CompressViewModel(private val services: Services, private val ids: Set<Lon
     }
 
     /** Starts empty rather than full: someone who picks wants a few files, and one tap takes them all. */
-    fun openPicking() { picking.value = picked.value ?: emptySet() }
+    fun openPicking() { dropped.value = emptyList(); picking.value = picked.value ?: emptySet() }
     fun pick(files: Set<Long>) { picking.value = files }
     fun cancelPicking() { picking.value = null }
     fun keepPicking() {
@@ -113,6 +124,27 @@ class CompressViewModel(private val services: Services, private val ids: Set<Lon
         picked.value = files.takeIf { it.isNotEmpty() && !all }
         picking.value = null
     }
+    /** The files picked on the screen that lists them will never be offered again, at night either. */
+    fun never() {
+        val files = picking.value ?: return
+        val keys = choice.value?.offered.orEmpty().filter { it.item.id in files }.map { it.item.key }.ifEmpty { return }
+        picking.value = emptySet()
+        picked.value = picked.value?.minus(files)?.ifEmpty { null }
+        dropped.value = keys
+        viewModelScope.launch { compression.store.leftAlone.add(keys) }
+    }
+
+    fun undoNever() {
+        val keys = dropped.value
+        dropped.value = emptyList()
+        viewModelScope.launch { compression.store.leftAlone.remove(keys) }
+    }
+
+    fun bringBack() {
+        dropped.value = emptyList()
+        viewModelScope.launch { compression.store.leftAlone.remove(leftAlone.first()) }
+    }
+
     fun pickAll() { picked.value = null }
 
     fun choose(preset: Preset) { viewModelScope.launch { compression.store.choose(preset.id) } }

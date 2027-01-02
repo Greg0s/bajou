@@ -62,6 +62,7 @@ import fr.bajou.app.ui.MainButton
 import fr.bajou.app.ui.Motion
 import fr.bajou.app.ui.Palette
 import fr.bajou.app.ui.ProgressBar
+import fr.bajou.app.ui.QuietButton
 import fr.bajou.app.ui.ScreenHeader
 import fr.bajou.app.ui.formatSize
 import fr.bajou.app.ui.plural
@@ -95,7 +96,7 @@ internal fun EveningScreen(
 fun CompressScreen(
     state: ChoiceState?, keptBytes: Long, hasAv1: Boolean, onChoose: (Preset) -> Unit, onEffort: (PhotoEffort) -> Unit, onDelete: (Preset) -> Unit,
     onOriginals: (Originals) -> Unit, onFree: () -> Unit, onBack: () -> Unit, onEffect: () -> Unit, onPro: () -> Unit, onStart: () -> Unit, onPick: () -> Unit, onPickAll: () -> Unit,
-    onOutput: (MediaKind) -> Unit,
+    onOutput: (MediaKind) -> Unit, onBringBack: () -> Unit,
 ) {
     if (state == null) return BlurredRoom { Loading() }
     val gain = state.chosen.plan.gain
@@ -103,6 +104,8 @@ fun CompressScreen(
     EveningScreen(
         stringResource(R.string.compress), onBack,
         bottom = {
+            // Without any file left, the screen that lists them cannot be opened.
+            if (state.offered.isEmpty() && state.leftAlone > 0) QuietButton(plural(R.plurals.pick_bring_back, state.leftAlone), onClick = onBringBack)
             if (gain == 0L) Text(stringResource(R.string.compress_nothing), Modifier.fillMaxWidth().padding(16.dp), textAlign = TextAlign.Center)
             else MainButton(
                 if (state.originals == Originals.Keep) plural(R.plurals.compress_copies, state.chosen.plan.items.size) else stringResource(R.string.compress_action, formatSize(gain)),

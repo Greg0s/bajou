@@ -2,7 +2,7 @@
     <string name="compress">Alléger</string>
     <string name="compress_kept_files">Alléger ce que je garde</string>
     <string name="compress_tile_gain">%1$s à gagner</string>
-    <string name="compress_tile_done">Tout est léger</string>
+    <string name="compress_tile_done">Rien à alléger</string>
     <plurals name="compress_files">
         <item quantity="one">%1$s fichier</item>
         <item quantity="other">%1$s fichiers</item>
@@ -60,6 +60,18 @@
     <plurals name="pick_done">
         <item quantity="one">%1$s fichier choisi</item>
         <item quantity="other">%1$s fichiers choisis</item>
+    </plurals>
+    <plurals name="pick_never">
+        <item quantity="one">Ne plus proposer ce fichier</item>
+        <item quantity="other">Ne plus proposer ces %1$s fichiers</item>
+    </plurals>
+    <plurals name="pick_dropped">
+        <item quantity="one">%1$s fichier ne sera plus proposé</item>
+        <item quantity="other">%1$s fichiers ne seront plus proposés</item>
+    </plurals>
+    <plurals name="pick_bring_back">
+        <item quantity="one">Reproposer le fichier laissé tel quel</item>
+        <item quantity="other">Reproposer les %1$s fichiers laissés tels quels</item>
     </plurals>
     <string name="effort">Rapidité</string>
     <string name="effort_hint">photos, à qualité égale</string>

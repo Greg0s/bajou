@@ -2,6 +2,10 @@
 
 What changes for the people who use Bajou, latest version first. The section of a version becomes the text of its [release](https://github.com/Greg0s/bajou/releases).
 
+## 0.3.19 - 2027-01-02
+
+- "Alléger" can leave the files you choose as they are, with "Ne plus proposer" in the list of files. Nights leave them alone too. You can take it back at once, or offer them all again from the end of the list.
+
 ## 0.3.18 - 2027-01-01
 
 - Delete a whole folder, or only the photos and videos you choose in it. They stay 30 days in the trash of the phone. Bajou first says what leaves and what stays. The folder of the camera cannot be deleted whole.

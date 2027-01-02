@@ -5,6 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.bajou.core.compress.*
+import fr.bajou.core.compress.settled
 import fr.bajou.core.testing.FakeCompressionStore
 import fr.bajou.core.testing.photo
 import fr.bajou.data.compress.RoomCompressionStore
@@ -55,6 +56,14 @@ class RoomCompressionStoreTest {
         assertEquals(setOf(photo(1).key), both { it.markHandled(photo(1).key); it.markHandled(photo(1).key) }.first)
         val two = setOf(photo(1).key, photo(2).key)
         assertEquals(two, both { it.markHandled(photo(1).key); it.markHandled(two) }.first)
+    }
+
+    @Test fun filesLeftAloneAreNotHandled() {
+        both {
+            it.leftAlone.add(listOf(photo(1).key, photo(2).key)); it.leftAlone.remove(listOf(photo(2).key)); it.markHandled(photo(3).key)
+            assertEquals(setOf(photo(3).key), it.handled.first())
+            assertEquals(setOf(photo(1).key, photo(3).key), it.settled.first())
+        }
     }
 
     @Test fun theEffortAppliesToEveryPreset() {

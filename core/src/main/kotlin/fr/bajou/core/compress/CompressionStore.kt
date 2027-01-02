@@ -1,7 +1,9 @@
 package fr.bajou.core.compress
 
 import fr.bajou.core.media.MediaKey
+import fr.bajou.core.media.SetAsideStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 
 /** A setting the person can pick. The built-in ones have no name here: the interface names them. */
 data class Preset(val id: Long, val name: String?, val settings: CompressionSettings) {
@@ -22,6 +24,9 @@ interface CompressionStore {
 
     /** All or nothing. */
     suspend fun markHandled(keys: Set<MediaKey>)
+
+    /** Files the person wants to leave as they are. Unlike [handled], they can change their mind. */
+    val leftAlone: SetAsideStore
 
     /** Applies to every preset. It has no effect on videos. */
     val effort: Flow<PhotoEffort>
@@ -48,3 +53,6 @@ interface CompressionStore {
     val chosen: Flow<Preset>
     suspend fun choose(id: Long)
 }
+
+/** Every file never to offer: dealt with, or left alone. Nights follow it like the screens. */
+val CompressionStore.settled: Flow<Set<MediaKey>> get() = combine(handled, leftAlone.keys) { handled, leftAlone -> handled + leftAlone }

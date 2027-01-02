@@ -96,7 +96,7 @@ class CompressTest {
             assertTrue("${lighter.size} of ${original.size}", lighter.size < original.size * 0.9)
             assertEquals("the original is in the trash", trashedBefore + 1, trashed())
             screen.onNodeWithText("Terminer").performClick()
-            waitFor("Tout est léger")
+            waitFor("Rien à alléger")
         }
     }
 

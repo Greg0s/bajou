@@ -63,9 +63,12 @@ class ChooseFlowTest {
     private fun waitFor(text: String) = compose.waitUntil(PATIENCE) { compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty() }
     private fun verdicts(series: DrawnSeries) = series.photos.map { store.history.value.verdicts[it.key] }
 
-    /** They are saved in the background, and the screen moves on without waiting for that. */
+    /**
+     * They are saved in the background, and the screen moves on without waiting for that. Saving comes back to the main thread
+     * in between, which only runs when the test lets it.
+     */
     private fun waitForVerdicts(series: DrawnSeries, expected: List<Verdict>) {
-        runCatching { compose.waitUntil(PATIENCE) { verdicts(series) == expected } }
+        runCatching { compose.waitUntil(PATIENCE) { compose.waitForIdle(); verdicts(series) == expected } }
         assertEquals(expected, verdicts(series))
     }
 
@@ -89,7 +92,7 @@ class ChooseFlowTest {
 
         tap("Annuler")
         waitFor("Garder 2, jeter 3")
-        compose.waitUntil(PATIENCE) { verdicts(solo).all { it == null } }
+        compose.waitUntil(PATIENCE) { compose.waitForIdle(); verdicts(solo).all { it == null } }
         choice(5).performClick()
         tap("Garder 1, jeter 4")
 
@@ -148,9 +151,9 @@ class ChooseFlowTest {
         compose.onNodeWithText("Doublons").performScrollTo().performClick()
         waitFor("Le même visage"); tap("Tout garder")
         waitFor("Une ligne par personne")
-        compose.waitUntil(PATIENCE) { verdicts(solo).all { it == Verdict.Keep } }
+        compose.waitUntil(PATIENCE) { compose.waitForIdle(); verdicts(solo).all { it == Verdict.Keep } }
         tap("Annuler")
         waitFor("Le même visage")
-        compose.waitUntil(PATIENCE) { verdicts(solo).all { it == null } }
+        compose.waitUntil(PATIENCE) { compose.waitForIdle(); verdicts(solo).all { it == null } }
     }
 }

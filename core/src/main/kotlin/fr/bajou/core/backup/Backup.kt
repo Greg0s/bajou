@@ -32,6 +32,8 @@ data class SavedFile(
     val frame: Int? = null,
     /** The person wants no place for it. */
     val placeless: Boolean = false,
+    /** The person wants it never made lighter. */
+    val leftAlone: Boolean = false,
 )
 
 data class SavedPreset(val name: String, val settings: CompressionSettings)
@@ -61,6 +63,7 @@ data class Restored(
     /** From the first frame to the last. */
     val wall: List<MediaKey>,
     val placeless: Set<MediaKey>,
+    val leftAlone: Set<MediaKey>,
     /** Files of the backup that were found on this phone. */
     val found: Int,
     /** Files of the backup that are not on this phone, or that could be mistaken for another one. */
@@ -105,6 +108,7 @@ fun Backup.restoreOn(items: List<MediaItem>, decided: Map<MediaKey, Verdict> = e
         plans = here.mapNotNull { (saved, item) -> saved.plan?.takeIf { verdicts[item.key] == Verdict.Keep }?.let { item.key to it } }.toMap(),
         wall = here.filterKeys { it.frame != null }.entries.sortedBy { it.key.frame }.map { it.value.key },
         placeless = here.filterKeys { it.placeless }.values.mapTo(HashSet()) { it.key },
+        leftAlone = here.filterKeys { it.leftAlone }.values.mapTo(HashSet()) { it.key },
         found = here.size,
         missing = files.count { it.sizeBytes >= 0 && it !in here },
     )

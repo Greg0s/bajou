@@ -58,6 +58,12 @@ class RoutinesTest {
         assertEquals(emptyList<String>(), notices.shown)
     }
 
+    @Test fun `a night leaves alone what the person wants as it is`() = runTest {
+        compression.leftAlone.add(listOf(old[1].key))
+        routines(Routine.Night).night()
+        assertEquals(listOf(1L, 3L), replacer.replaced)
+    }
+
     @Test fun `someone who keeps the originals never finds them replaced in the morning`() = runTest {
         compression.setOriginals(Originals.Keep)
         val routines = routines(Routine.Night, Routine.RightAfter)

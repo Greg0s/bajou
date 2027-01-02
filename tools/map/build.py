@@ -141,7 +141,7 @@ def build_places():
     tree = shapely.STRtree([a[0] for a in areas])
     places = sorted(json.loads((SRC / "cities500.json").read_text()).values(), key=lambda c: (-c["population"], c["geonameid"]))
     nearest = tree.nearest(shapely.points([(c["longitude"], c["latitude"]) for c in places]))
-    regions, rows = {}, []
+    regions, rows, english_regions, english_names = {}, [], [], []
     for c, area in zip(places, nearest):
         p = areas[area][1]
         region = (p.get("name_fr") or p.get("name") or "") if p["iso_a2"] == c["countrycode"] else ""
@@ -152,6 +152,10 @@ def build_places():
         keys = list(dict.fromkeys(k for k in (key(translated), key(name)) if k))
         if not keys: continue
         number = regions.setdefault((c["countrycode"], region), len(regions))
+        # Natural Earth writes "Pyrenees-Atlantic": French departments keep their own names.
+        if number == len(english_regions): english_regions.append(region if c["countrycode"] == "FR" or not region else p.get("name_en") or p.get("name") or "")
+        # GeoNames writes its own names in English, or as they are written there.
+        if translated != name: english_names.append(f"{len(rows)}\t{name}")
         rows.append((translated.replace("\n", " "), "|".join(keys), round(c["latitude"] * 1e5), round(c["longitude"] * 1e5), number, c["population"]))
     out = bytearray(struct.pack(">ii", len(rows), len(regions)))
     for column in (2, 3, 5): out += struct.pack(f">{len(rows)}i", *(r[column] for r in rows))
@@ -160,6 +164,8 @@ def build_places():
         data = text.encode()
         out += struct.pack(">i", len(data)) + data
     (OUT / "places.bin").write_bytes(out)
+    # `places.bin` is in French. This file holds what reads differently in English: every region, then the towns by their number.
+    (OUT / "english.txt").write_text("\n".join(english_regions) + "\n\t\n" + "\n".join(english_names), encoding="utf-8")
     print(len(rows), "places", len(regions), "regions", len(out), "bytes")
 
 

@@ -14,7 +14,7 @@
 
 </div>
 
-Bajou is an Android app that makes room on a phone without losing what matters. Its hamster lives in a room that follows the real state of the phone: boxes leave as photos get sorted, books and frames come in. The interface is in French.
+Bajou is an Android app that makes room on a phone without losing what matters. Its hamster lives in a room that follows the real state of the phone: boxes leave as photos get sorted, books and frames come in. The interface is in French and English.
 
 > [!NOTE]
 > Bajou is in development and not on the Play Store yet. Keep a backup of your photos while you try it.

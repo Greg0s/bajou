@@ -2,6 +2,14 @@
 
 What changes for the people who use Bajou, latest version first. The section of a version becomes the text of its [release](https://github.com/Greg0s/bajou/releases).
 
+## 0.3.21 - 2027-01-02
+
+- Identical copies are certain: Bajou now reads each file in full before it shows a group, and says so.
+
+## 0.3.20 - 2027-01-02
+
+- Bajou speaks English. It follows the language of the phone, or the one you pick in "Réglages", the new name of the "À propos" page. On a phone in any other language than French, Bajou is in English.
+
 ## 0.3.19 - 2027-01-02
 
 - "Alléger" can leave the files you choose as they are, with "Ne plus proposer" in the list of files. Nights leave them alone too. You can take it back at once, or offer them all again from the end of the list.

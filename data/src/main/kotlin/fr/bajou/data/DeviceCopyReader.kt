@@ -5,6 +5,7 @@ import fr.bajou.core.copies.CopyReader
 import fr.bajou.core.copies.Fingerprint
 import fr.bajou.core.copies.fingerprint
 import fr.bajou.core.copies.sameContent
+import fr.bajou.core.copies.wholePrint
 import fr.bajou.core.details.ByteSource
 import fr.bajou.core.media.MediaItem
 import fr.bajou.core.media.MediaKey
@@ -35,6 +36,20 @@ class DeviceCopyReader internal constructor(private val saved: RoomCopyStore, pr
         }.filterNotNull().toMap()
         if (read.isNotEmpty()) saved.save(read)
         return known + read.mapKeys { it.key.key }
+    }
+
+    override suspend fun wholePrints(items: List<MediaItem>): Map<MediaKey, Fingerprint> {
+        val known = saved.findWhole(items)
+        return known + coroutineScope {
+            items.filter { it.key !in known }.map { item ->
+                async(Dispatchers.IO) {
+                    slots.withPermit {
+                        // Saved one by one: a long reading that stops halfway goes on from there.
+                        readOrNull { open(item).use { file -> wholePrint(file.bytes) { ensureActive() } } }?.let { saved.saveWhole(item, it); item.key to it }
+                    }
+                }
+            }.awaitAll()
+        }.filterNotNull()
     }
 
     override suspend fun identical(a: MediaItem, b: MediaItem): Boolean = withContext(Dispatchers.IO) {

@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import fr.bajou.app.R
+import fr.bajou.app.appLocale
 import fr.bajou.app.ui.MainButton
 import fr.bajou.app.ui.Zone
 import fr.bajou.app.ui.formatSize
@@ -87,7 +88,7 @@ fun EffectScreen(state: EffectState, @StringRes keepLabel: Int, onPick: (Preset)
                         Zoomed(result, lighter, zone, stringResource(R.string.effect_picture, version.lowercase())) { zone = it }
                         val bytes = if (lighter) result.bytes else state.item?.sizeBytes ?: 0
                         Label(stringResource(R.string.effect_tag, version, formatSize(bytes)), Modifier.align(Alignment.TopStart))
-                        val zoom = "%.1f".format(zone.zoom).removeSuffix("0").trimEnd(',', '.')
+                        val zoom = "%.1f".format(appLocale(), zone.zoom).removeSuffix("0").trimEnd(',', '.')
                         Label(
                             stringResource(R.string.effect_zoom, zoom),
                             Modifier.align(Alignment.TopEnd).clip(CircleShape).clickable(onClickLabel = stringResource(R.string.effect_closer)) {

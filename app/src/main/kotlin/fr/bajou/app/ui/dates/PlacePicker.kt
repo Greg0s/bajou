@@ -62,8 +62,8 @@ fun PlacePicker(draft: Draft, atlas: Atlas?, dots: List<GeoPoint>, onBack: () ->
     val work = LocalMapWork.current
     val results by produceState<List<Found>?>(null, query, atlas) {
         value = if (query.isBlank() || atlas == null) null else withContext(work) {
-            GeoPoint.parse(query)?.let { listOf(Found(formatCoordinates(it), atlas.places.nearest(it)?.name.orEmpty(), it, 12.0)) }
-                ?: atlas.places.search(query).map { Found(it.name, formatRegion(it), it.point, 11.0) }
+            GeoPoint.parse(query)?.let { listOf(Found(formatCoordinates(it), atlas.places.nearest(it)?.let { town -> formatTown(town) }.orEmpty(), it, 12.0)) }
+                ?: atlas.places.search(query).map { Found(formatTown(it), formatRegion(it), it.point, 11.0) }
         }
     }
     fun choose(found: Found) {

@@ -1,0 +1,55 @@
+<resources>
+    <string name="routines">Routines</string>
+    <string name="routines_title">Pendant que tu dors</string>
+    <string name="routines_tile_none">Aucune active</string>
+    <string name="routines_tile_night">Chaque nuit</string>
+    <string name="routines_tile_weekly">%1$s, %2$s</string>
+    <string name="routines_tile_right_after">Après tes photos</string>
+    <string name="routines_tile_gained">%1$s gagnés</string>
+    <string name="routine_night">Alléger la nuit</string>
+    <string name="routine_night_text">Les fichiers de plus de 30 jours, quand le téléphone charge.</string>
+    <string name="routine_weekly">Le petit tri de la semaine</string>
+    <string name="routine_weekly_text">Un rappel par semaine, seulement s’il y a quelque chose à trier.</string>
+    <string name="weekly_at">%1$s vers %2$s</string>
+    <string name="weekly_change">Changer le jour et l’heure</string>
+    <string name="weekly_title">Quand te le rappeler ?</string>
+    <string name="weekly_about">%1$s vers %2$s. Android peut décaler un peu le rappel.</string>
+    <string name="weekly_save">Enregistrer</string>
+    <string name="routine_right_after">Alléger aussitôt</string>
+    <string name="routine_right_after_text">Une notification peu après tes photos. Un appui, et c’est fait.</string>
+    <plurals name="routines_last_night">
+        <item quantity="one">Dernière nuit : %1$s fichier allégé, %2$s gagnés.</item>
+        <item quantity="other">Dernière nuit : %1$s fichiers allégés, %2$s gagnés.</item>
+    </plurals>
+    <string name="routines_no_space">Les nuits sont en pause : il reste peu de place. Libère les originaux gardés, dans Alléger.</string>
+    <string name="routines_keeping">Les nuits sont en pause : tu as choisi de garder les originaux, donc alléger prendrait de la place au lieu d’en libérer.</string>
+    <string name="routines_never_replaced">Rien n’est jamais jeté automatiquement. Tes originaux restent où ils sont, avec une copie légère à côté.</string>
+    <string name="routines_never_discard">Rien n’est jamais jeté automatiquement. Les originaux allégés restent 30 jours dans la corbeille.</string>
+
+    <string name="ask_media_title">Laisser Bajou travailler seul ?</string>
+    <string name="ask_media_text">Dans l’écran suivant, active l’autorisation de Bajou. Android ne te demandera plus de confirmer quand Bajou allège, range ou met à la corbeille. Bajou, lui, te laissera toujours choisir ce que tu jettes.</string>
+    <string name="ask_notifications_title">Les notifications sont coupées</string>
+    <string name="ask_notifications_text">Cette routine passe par une notification. Tu peux les activer dans les réglages d’Android.</string>
+    <string name="ask_open_settings">Ouvrir les réglages</string>
+
+    <string name="notice_sort_title">Le petit tri de la semaine</string>
+    <plurals name="notice_sort">
+        <item quantity="one">%1$s élément à trier, quand tu veux.</item>
+        <item quantity="other">%1$s éléments à trier, quand tu veux.</item>
+    </plurals>
+    <string name="notice_fresh_title">Alléger ce que tu viens de prendre ?</string>
+    <plurals name="notice_fresh">
+        <item quantity="one">%1$s fichier, %2$s à gagner. Touche pour alléger.</item>
+        <item quantity="other">%1$s fichiers, %2$s à gagner. Touche pour alléger.</item>
+    </plurals>
+    <plurals name="notice_fresh_copies">
+        <item quantity="one">%1$s fichier. Touche pour ajouter une copie légère, l’original reste.</item>
+        <item quantity="other">%1$s fichiers. Touche pour ajouter des copies légères, les originaux restent.</item>
+    </plurals>
+    <string name="notice_night_title">Les nuits sont en pause</string>
+    <plurals name="notice_night_access">
+        <item quantity="one">Ouvre Bajou une fois, et %1$s fichier sera allégé la nuit prochaine.</item>
+        <item quantity="other">Ouvre Bajou une fois, et %1$s fichiers seront allégés dès la nuit prochaine.</item>
+    </plurals>
+    <string name="notice_night_space">Il reste peu de place. Libère les originaux gardés, dans Alléger.</string>
+</resources>

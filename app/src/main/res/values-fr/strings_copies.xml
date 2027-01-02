@@ -1,0 +1,33 @@
+<resources>
+    <string name="copies_title">Copies identiques</string>
+    <string name="copies_size">%1$s en trop</string>
+    <plurals name="copies_help">
+        <item quantity="one">%1$s fichier est en double, exactement le même. J’ai lu les deux en entier : même image, qualité, date et lieu. Tu ne perds rien en jetant la copie.</item>
+        <item quantity="other">%1$s copies exactement identiques à un autre fichier. Je les ai lues en entier : même image, qualité, date et lieu. Tu ne perds rien en les jetant.</item>
+    </plurals>
+    <string name="copies_searching">Je cherche encore…</string>
+    <plurals name="copies_series">
+        <item quantity="one">%1$s série presque identique</item>
+        <item quantity="other">%1$s séries presque identiques</item>
+    </plurals>
+    <plurals name="copies_different">
+        <item quantity="one">En la relisant en entier, j’ai vu que cette copie n’était pas identique. Je n’y touche pas.</item>
+        <item quantity="other">En les relisant en entier, j’ai vu que ces %1$s copies n’étaient pas identiques. Je n’y touche pas.</item>
+    </plurals>
+    <string name="copies_series_detail">Choisir les plus belles photos</string>
+    <string name="copies_kept">Gardée</string>
+    <string name="copies_certain">Identiques à 100 %</string>
+    <string name="copies_leaves">À jeter</string>
+    <string name="copies_app_warning">Une photo jetée depuis le dossier d’une messagerie disparaît aussi de tes conversations.</string>
+    <string name="copies_before">Je les compare encore une fois juste avant, et rien ne part sans ta confirmation.</string>
+    <plurals name="copies_discard">
+        <item quantity="one">Jeter %1$s copie (%2$s)</item>
+        <item quantity="other">Jeter %1$s copies (%2$s)</item>
+    </plurals>
+    <string name="copies_keep_all">Tout garder</string>
+    <string name="copies_comparing">Je compare en entier… %1$s sur %2$s</string>
+    <plurals name="copies_tile">
+        <item quantity="one">%1$s copie</item>
+        <item quantity="other">%1$s copies</item>
+    </plurals>
+</resources>

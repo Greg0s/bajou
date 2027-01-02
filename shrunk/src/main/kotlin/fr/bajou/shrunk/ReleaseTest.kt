@@ -62,8 +62,15 @@ class ReleaseTest {
 
     @Test fun everythingReachedByNameIsStillThere() {
         open()
-        // Only asked the first time.
-        tap("Commencer")
+        // Only asked the first time. The emulator speaks English.
+        tap("Get started")
+        // Android starts the screens again in the chosen language, at the same page.
+        find(By.desc("Settings")).click()
+        tap("Language")
+        tap("Français")
+        see("Réglages")
+        see("Mémoire de Bajou")
+        device.pressBack()
         // The face model, and the database of the prints.
         tap("Doublons")
         see("Le même visage sur 5 photos")

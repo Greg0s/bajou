@@ -20,7 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledIconButton
@@ -48,25 +48,19 @@ import fr.bajou.core.media.MediaKind
 
 /** [open]: the file to show over the screen behind, below 0 for none. [button] decides about it. */
 @Composable
-internal fun LargeView(
-    files: List<MediaItem>, open: Int, onPage: (Int) -> Unit = {}, onClose: () -> Unit,
-    label: @Composable (MediaItem) -> String = { stringResource(R.string.lot_detail, formatDate(it.takenAt), formatSize(it.sizeBytes)) },
-    button: @Composable (MediaItem) -> Unit = {},
-) {
+internal fun LargeView(files: List<MediaItem>, open: Int, onPage: (Int) -> Unit = {}, onClose: () -> Unit, button: @Composable (MediaItem) -> Unit = {}) {
     // Kept while it closes: there would be nothing left to fade.
     var last by remember { mutableIntStateOf(0) }
     if (open >= 0) last = open
     BackHandler(open >= 0, onClose)
     AnimatedVisibility(open >= 0, enter = fadeIn(Motion.out(180)) + scaleIn(Motion.out(260), 0.94f), exit = fadeOut(Motion.out(160)) + scaleOut(Motion.out(180), 0.96f)) {
-        LargePages(files, last.coerceIn(files.indices), { last = it; onPage(it) }, onClose, label, button)
+        LargePages(files, last.coerceIn(files.indices), { last = it; onPage(it) }, onClose, button)
     }
 }
 
 /** One file as large as the screen. A finger slides to its neighbours. */
 @Composable
-private fun LargePages(
-    files: List<MediaItem>, start: Int, onPage: (Int) -> Unit, onClose: () -> Unit, label: @Composable (MediaItem) -> String, button: @Composable (MediaItem) -> Unit,
-) = Box(Modifier.fillMaxSize().background(Color(0xFF120E26))) {
+private fun LargePages(files: List<MediaItem>, start: Int, onPage: (Int) -> Unit, onClose: () -> Unit, button: @Composable (MediaItem) -> Unit) = Box(Modifier.fillMaxSize().background(Color(0xFF120E26))) {
     val pages = rememberPagerState(start) { files.size }
     LaunchedEffect(pages.settledPage) { onPage(pages.settledPage) }
     HorizontalPager(pages, Modifier.fillMaxSize(), pageSpacing = 16.dp, key = { files[it].id }) { page ->
@@ -84,8 +78,8 @@ private fun LargePages(
             Icon(painterResource(R.drawable.ic_close), stringResource(R.string.large_close))
         }
         Text(
-            label(item),
-            Modifier.padding(start = 12.dp).background(OverPhoto, RoundedCornerShape(20.dp)).padding(14.dp, 8.dp), color = Color.White, style = MaterialTheme.typography.labelMedium,
+            stringResource(R.string.lot_detail, formatDate(item.takenAt), formatSize(item.sizeBytes)),
+            Modifier.background(OverPhoto, CircleShape).padding(14.dp, 8.dp), color = Color.White, style = MaterialTheme.typography.labelMedium,
         )
     }
     Box(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(16.dp)) { button(item) }

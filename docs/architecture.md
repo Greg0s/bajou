@@ -53,6 +53,17 @@ New files only add boxes and floor photos: they never take a book or a frame awa
 
 The room is alive, within limits. `ui/RoomLife.kt` holds the slow movements (Bajou breathing and blinking, leaves, light) as plain functions of time, `ui/RoomTouch.kt` the short answer of each thing that is touched. Touches add up, softly limited: a new one never restarts the movement of the one before. A finger that slides on Bajou strokes it, and the page only scrolls when the finger started elsewhere (`StrokesTest`). They only move pictures at drawing time: 30 times a second for the slow movements, every frame for an answer. And nothing is drawn any more after 30 seconds without a touch. `SmoothnessTest` measures this on the emulator.
 
+## Languages
+
+Bajou speaks French and English, and follows the phone until the person picks one in the settings (`Language.kt`). A phone in any other language gets English.
+
+- Since Android 13 the system keeps the choice and restarts the screens. On Android 12, `LanguageChoice` keeps it and `MainActivity` applies it. It stays out of the backup: a new phone has its own language.
+- A text that exists in one language only fails `lintDebug`.
+- Dates, sizes and numbers go through `Format.kt` and `DatesFormat.kt`, which follow the same language as the texts. Never format one with the phone's own locale: a phone in Spanish would mix both.
+- Outside of a screen, such as in a notification, read texts from `inAppLanguage()` and format with its `locale`: with every screen closed, the app may be back in the language of the phone.
+- `places.bin` holds the French names of towns and regions, `english.txt` what reads differently in English. A search finds both.
+- Names already given by the person, such as folders and presets, are never translated.
+
 ## Motion and rewards
 
 The app has to feel like a tidy room: soothing first.
@@ -90,7 +101,7 @@ Something new to remember goes in `Backup`, `Memory` and `BackupFile`, on a line
 
 A feature is a tile on the home screen and the screens behind it. Several are built at the same time, so each one stays in its own files:
 
-1. Rules in `core/<feature>`, access to files in `data`, screens in `app/ui/<feature>`, texts in `strings_<feature>.xml`.
+1. Rules in `core/<feature>`, access to files in `data`, screens in `app/ui/<feature>`, texts in `strings_<feature>.xml`, once in `values` (English) and once in `values-fr`.
 2. A function `fun myFeature(services: Services) = Feature(...)`, and one line in `features()` (`Features.kt`). The tile, the navigation and the extra pieces of the sorting screen follow from it.
 3. Changing files the app did not create needs the person's agreement: `services.requests.edit(items)` shown by `rememberSystemQuestion`. At most `MediaRequests.MAX_ITEMS` files at once.
 4. Rewrite a file in place, so that its `MediaKey` and the decisions about it stay valid. Then call `library.refresh()`.
@@ -104,8 +115,9 @@ A copy is a file with exactly the same bytes as another, anywhere in the library
 
 1. `Copies.found` groups the files by weight, which the index already gives. Only files that weigh the same are opened.
 2. `fingerprint()` reads at most 192 KB of each: both ends and four parts in between. `CopyDatabase` keeps the result until the file changes.
-3. `keepFirst` proposes the copy to keep. The person can keep another one, or several: that group is then left alone until a new copy arrives.
-4. `Copies.settle()` compares each copy whole with one that stays, then marks it to discard. Files only leave through the review screen, like any other.
+3. Files that still look alike are read whole (`wholePrint`) before they show, and the result is kept in the same way: a group on screen is certain.
+4. `keepFirst` proposes the copy to keep. The person can keep another one, or several: that group is then left alone until a new copy arrives.
+5. `Copies.settle()` compares each copy once more with one that stays, as a file may have changed meanwhile, then marks it to discard. Files only leave through the review screen, like any other.
 
 ## How near-identical photos are compared
 
@@ -141,7 +153,7 @@ HEIC photos, the format of iPhones, stay HEIC (`HeicPhoto`): only the tiles of t
 - `SafeWriter` saves the bytes about to be replaced before it touches a file. After a power cut, the feature offers to put the file back before anything else.
 - Android does not list places, so `DeviceDetails` opens each camera photo once and remembers the result in its own `PlaceDatabase`.
 - `placeGaps` groups photos without a place and suggests the one of photos taken around the same time. `SetAsideStore` remembers the files the person wants to leave without a place: they are never suggested again, unless the person asks for them back.
-- `core/map` holds a map of the world and 235,000 towns, bundled in the app (about 9 MB in the APK), so that choosing a place needs no internet access. It shows towns and main roads, not streets: for more precision the person taps one of their own photos or pastes coordinates. `tools/map/build.py` rebuilds both files.
+- `core/map` holds a map of the world and 235,000 towns, bundled in the app (about 9 MB in the APK), so that choosing a place needs no internet access. It shows towns and main roads, not streets: for more precision the person taps one of their own photos or pastes coordinates. `tools/map/build.py` rebuilds these files.
 - `FilesInUse` keeps an edit and a compression away from the same file, and compression away from a file whose edit was cut short.
 
 ## How routines work

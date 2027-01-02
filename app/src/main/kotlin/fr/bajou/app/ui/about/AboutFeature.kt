@@ -4,6 +4,8 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -14,6 +16,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import fr.bajou.app.LanguageChoice
 import fr.bajou.app.R
 import fr.bajou.app.Services
 import fr.bajou.app.ui.BlurredRoom
@@ -24,21 +27,30 @@ import fr.bajou.app.ui.memory.MemoryRoute
 import fr.bajou.app.ui.memory.MemoryViewModel
 import kotlinx.serialization.Serializable
 
-@Serializable data object AboutRoute : NavKey
+@Serializable data object SettingsRoute : NavKey
 @Serializable data object PrivacyRoute : NavKey
 @Serializable data object LicensesRoute : NavKey
 @Serializable data class LicenseRoute(val work: Work) : NavKey
 
 fun EntryProviderScope<NavKey>.aboutScreens(services: Services, navigator: Navigator) {
-    entry<AboutRoute> {
+    entry<SettingsRoute> {
         val model = viewModel { MemoryViewModel(services) }
         val room by model.room.collectAsStateWithLifecycle()
         val context = LocalContext.current
         val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
+        val activity = LocalActivity.current
+        val choice = remember { LanguageChoice(context.applicationContext) }
+        var language by remember { mutableStateOf(choice.value) }
         var noMailApp by rememberSaveable { mutableStateOf(false) }
         room?.let { (room, wall) ->
-            AboutScreen(
-                version, room, wall, noMailApp, onMemory = { navigator.open(MemoryRoute) }, onPrivacy = { navigator.open(PrivacyRoute) },
+            SettingsScreen(
+                version, room, wall, language, noMailApp,
+                onLanguage = {
+                    language = it
+                    choice.value = it
+                    if (Build.VERSION.SDK_INT < 33) activity?.recreate()
+                },
+                onMemory = { navigator.open(MemoryRoute) }, onPrivacy = { navigator.open(PrivacyRoute) },
                 onWrite = { noMailApp = !context.write(version) }, onLicenses = { navigator.open(LicensesRoute) }, onBack = navigator::back,
             )
         } ?: BlurredRoom { Loading() }

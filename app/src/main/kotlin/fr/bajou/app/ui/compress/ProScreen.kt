@@ -45,6 +45,7 @@ import fr.bajou.app.ui.MainButton
 import fr.bajou.app.ui.Motion
 import fr.bajou.app.ui.Palette
 import fr.bajou.app.ui.ProgressBar
+import fr.bajou.app.ui.formatRoundSize
 import fr.bajou.app.ui.formatSize
 import fr.bajou.app.ui.springy
 import fr.bajou.core.compress.CompressionSettings
@@ -116,7 +117,7 @@ private fun Photos(photo: PhotoSettings, sample: MediaItem, onChange: (PhotoSett
     when (goal) {
         is PhotoGoal.Quality -> Segments(stringResource(R.string.pro_quality), levels(), goal.level, showLabel = false) { onChange(photo.copy(goal = PhotoGoal.Quality(it))) }
         is PhotoGoal.Weight -> Segments(
-            stringResource(R.string.pro_weight), listOf(MB / 2, MB, 2 * MB, 3 * MB).map { it to formatSize(it).replace(",0", "") }, goal.bytes, showLabel = false,
+            stringResource(R.string.pro_weight), listOf(MB / 2, MB, 2 * MB, 3 * MB).map { it to formatRoundSize(it) }, goal.bytes, showLabel = false,
         ) { onChange(photo.copy(goal = PhotoGoal.Weight(it))) }
         is PhotoGoal.Jpeg -> Segments(jpeg, listOf(60, 75, 85, 95).map { it to "$it" }, goal.value, showLabel = false) { onChange(photo.copy(goal = PhotoGoal.Jpeg(it))) }
     }

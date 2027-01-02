@@ -15,6 +15,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
@@ -34,6 +35,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import fr.bajou.app.ui.AppTheme
 import fr.bajou.app.ui.EveningTheme
 import fr.bajou.app.ui.FeatureTile
@@ -65,7 +67,9 @@ import fr.bajou.app.ui.compress.ProScreen
 import fr.bajou.app.ui.compress.ResultScreen
 import fr.bajou.app.ui.compress.Samples
 import fr.bajou.app.ui.compress.WorkingScreen
-import fr.bajou.app.ui.about.AboutScreen
+import fr.bajou.app.ui.formatSize
+import fr.bajou.app.ui.plural
+import fr.bajou.app.ui.about.SettingsScreen
 import fr.bajou.app.ui.about.LicenseScreen
 import fr.bajou.app.ui.about.LicensesScreen
 import fr.bajou.app.ui.about.PrivacyScreen
@@ -142,17 +146,17 @@ class ScreenshotTest {
         compose.onRoot().captureRoboImage("src/test/screenshots/$name.png", options)
     }
 
-    /** As many tiles as the app will have, with the longest texts. Two features bring their own label and icon later. */
-    private val features = listOf(
-        FeatureTile(R.string.compress, R.drawable.ic_shrink, 11_600_000_000, "11,6 Go à gagner") {},
-        FeatureTile(R.string.choose_tile, R.drawable.ic_choose, 14L, "214 copies") {},
+    /** As many tiles as the app will have, with the longest texts. */
+    @Composable private fun features() = listOf(
+        FeatureTile(R.string.compress, R.drawable.ic_shrink, 11_600_000_000, stringResource(R.string.compress_tile_gain, formatSize(11_600_000_000))) {},
+        FeatureTile(R.string.choose_tile, R.drawable.ic_choose, 14L, plural(R.plurals.copies_tile, 214)) {},
         FeatureTile(R.string.dates_title, R.drawable.ic_place, null, null) {},
-        FeatureTile(R.string.folders_title, R.drawable.ic_folder, 128L, "128 à ranger") {},
-        FeatureTile(R.string.routines, R.drawable.ic_clock, 1L, "Aucune active") {},
+        FeatureTile(R.string.folders_title, R.drawable.ic_folder, 128L, plural(R.plurals.folders_left, 128)) {},
+        FeatureTile(R.string.routines, R.drawable.ic_clock, 1L, stringResource(R.string.routines_tile_none)) {},
     )
 
     @Composable private fun Home(history: TriageHistory, wall: List<MediaItem> = emptyList(), partial: Boolean = false, emptyFrame: Boolean = false, pick: FramePick? = null) = HomeScreen(
-        HomeState(overview(library, history, ZoneOffset.UTC), wall, StorageSpace(118_000_000_000, 128_000_000_000), emptyFrame, pick), partial, features, {}, {}, {}, {}, noAction, {},
+        HomeState(overview(library, history, ZoneOffset.UTC), wall, StorageSpace(118_000_000_000, 128_000_000_000), emptyFrame, pick), partial, features(), {}, {}, {}, {}, noAction, {},
     )
     private val noAction = object : FrameActions {
         override fun open(frame: Int) {}
@@ -192,6 +196,11 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "fr-w411dp-h923dp-420dpi")
     fun homeInTheEveningFitsBetweenTheSystemBars() =
         fitsBetweenTheSystemBars("home-evening-system-bars", TriageHistory(kept(library.drop(6)) + library.subList(3, 6).associate { it.key to Verdict.Discard }, months(1, 2, 3, 4, 5, 6, 7, 8)))
+    /** English words have other lengths: the page with the least room to spare, and the one with the most settings. */
+    @Test @Config(qualifiers = "en-rUS-w411dp-h923dp-420dpi")
+    fun homeInEnglishFitsBetweenTheSystemBars() = fitsBetweenTheSystemBars("home-english", someDiscarded)
+    @Test @Config(qualifiers = "en-rUS-w412dp-h915dp-420dpi")
+    fun compressInEnglish() = check("compress-english") { Compress(mine) }
     private fun fitsBetweenTheSystemBars(name: String, history: TriageHistory) {
         lateinit var view: View
         val bars = WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.systemBars(), Insets.of(0, 150, 0, 63)).build()
@@ -339,9 +348,15 @@ class ScreenshotTest {
     private val messy = room(someDiscarded)
     @Composable private fun MemoryPage(state: MemoryState = MemoryState(), room: RoomState = messy, savedAt: Instant? = Instant.parse("2026-08-20T12:00:00Z")) =
         MemoryScreen(room, library.take(2), state, savedAt, {}, {}, {})
-    @Composable private fun About(noMailApp: Boolean = false) = AboutScreen("1.0", messy, library.take(2), noMailApp, {}, {}, {}, {}, {})
-    @Test fun about() = check("about") { About() }
-    @Test fun aboutLargeText() = check("about-large-text", fontScale = 2f) { About(noMailApp = true) }
+    @Composable private fun Settings(noMailApp: Boolean = false) = SettingsScreen("1.0", messy, library.take(2), Language.Phone, noMailApp, {}, {}, {}, {}, {}, {})
+    @Test fun settings() = check("settings") { Settings() }
+    @Test fun settingsLanguage() {
+        compose.setContent { CompositionLocalProvider(LocalMediaImages provides drawnImages) { AppTheme(false) { Settings() } } }
+        compose.onNodeWithText("Langue").performClick()
+        compose.waitForIdle()
+        captureScreenRoboImage("src/test/screenshots/settings-language.png", RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.002f)))
+    }
+    @Test fun settingsLargeText() = check("settings-large-text", fontScale = 2f) { Settings(noMailApp = true) }
     @Test fun privacy() = check("privacy") { EveningTheme { PrivacyScreen {} } }
     @Test fun licenses() = check("licenses") { EveningTheme { LicensesScreen({}, {}) } }
     @Test fun license() = check("license") { EveningTheme { LicenseScreen(Work.MozJpeg, Work.MozJpeg.license(LocalContext.current), {}) } }

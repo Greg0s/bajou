@@ -38,6 +38,13 @@ class MapTest {
         assertTrue(places.search("a").size == 20 && places.search(" - ").isEmpty() && places.search("zzzzqq").isEmpty())
     }
 
+    @Test fun `knows towns and regions in English too`() {
+        fun english(text: String) = places.search(text).first().run { "$englishName, $englishRegion" }
+        assertEquals("London, Westminster", english("londres"))
+        assertEquals("Munich, Bavaria", english("munich"))
+        assertEquals("Biarritz, Pyrénées-Atlantiques", english("biarritz"))
+    }
+
     @Test fun `names a point`() {
         assertEquals("Biarritz", places.nearest(GeoPoint(43.4832, -1.5586))!!.name)
         assertEquals("a point of Paris is not in the suburb next to it", "Paris", places.nearest(GeoPoint(48.8584, 2.2945))!!.name)

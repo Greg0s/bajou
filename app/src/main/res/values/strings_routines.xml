@@ -1,55 +1,55 @@
 <resources>
     <string name="routines">Routines</string>
-    <string name="routines_title">Pendant que tu dors</string>
-    <string name="routines_tile_none">Aucune active</string>
-    <string name="routines_tile_night">Chaque nuit</string>
+    <string name="routines_title">While you sleep</string>
+    <string name="routines_tile_none">None active</string>
+    <string name="routines_tile_night">Every night</string>
     <string name="routines_tile_weekly">%1$s, %2$s</string>
-    <string name="routines_tile_right_after">Après tes photos</string>
-    <string name="routines_tile_gained">%1$s gagnés</string>
-    <string name="routine_night">Alléger la nuit</string>
-    <string name="routine_night_text">Les fichiers de plus de 30 jours, quand le téléphone charge.</string>
-    <string name="routine_weekly">Le petit tri de la semaine</string>
-    <string name="routine_weekly_text">Un rappel par semaine, seulement s’il y a quelque chose à trier.</string>
-    <string name="weekly_at">%1$s vers %2$s</string>
-    <string name="weekly_change">Changer le jour et l’heure</string>
-    <string name="weekly_title">Quand te le rappeler ?</string>
-    <string name="weekly_about">%1$s vers %2$s. Android peut décaler un peu le rappel.</string>
-    <string name="weekly_save">Enregistrer</string>
-    <string name="routine_right_after">Alléger aussitôt</string>
-    <string name="routine_right_after_text">Une notification peu après tes photos. Un appui, et c’est fait.</string>
+    <string name="routines_tile_right_after">After your photos</string>
+    <string name="routines_tile_gained">%1$s freed</string>
+    <string name="routine_night">Compress at night</string>
+    <string name="routine_night_text">Files older than 30 days, while the phone charges.</string>
+    <string name="routine_weekly">The little weekly sort</string>
+    <string name="routine_weekly_text">One reminder a week, only if there is something to sort.</string>
+    <string name="weekly_at">%1$s around %2$s</string>
+    <string name="weekly_change">Change the day and time</string>
+    <string name="weekly_title">When should I remind you?</string>
+    <string name="weekly_about">%1$s around %2$s. Android may shift the reminder a little.</string>
+    <string name="weekly_save">Save</string>
+    <string name="routine_right_after">Compress right away</string>
+    <string name="routine_right_after_text">A notification shortly after your photos. One tap, and it’s done.</string>
     <plurals name="routines_last_night">
-        <item quantity="one">Dernière nuit : %1$s fichier allégé, %2$s gagnés.</item>
-        <item quantity="other">Dernière nuit : %1$s fichiers allégés, %2$s gagnés.</item>
+        <item quantity="one">Last night: %1$s file compressed, %2$s freed.</item>
+        <item quantity="other">Last night: %1$s files compressed, %2$s freed.</item>
     </plurals>
-    <string name="routines_no_space">Les nuits sont en pause : il reste peu de place. Libère les originaux gardés, dans Alléger.</string>
-    <string name="routines_keeping">Les nuits sont en pause : tu as choisi de garder les originaux, donc alléger prendrait de la place au lieu d’en libérer.</string>
-    <string name="routines_never_replaced">Rien n’est jamais jeté automatiquement. Tes originaux restent où ils sont, avec une copie légère à côté.</string>
-    <string name="routines_never_discard">Rien n’est jamais jeté automatiquement. Les originaux allégés restent 30 jours dans la corbeille.</string>
+    <string name="routines_no_space">Nights are paused: there is little space left. Free up the originals kept, in Compress.</string>
+    <string name="routines_keeping">Nights are paused: you chose to keep originals, so compressing would take up space instead of freeing it.</string>
+    <string name="routines_never_replaced">Nothing is ever discarded automatically. Your originals stay where they are, with a compressed copy next to them.</string>
+    <string name="routines_never_discard">Nothing is ever discarded automatically. Compressed originals stay in the trash for 30 days.</string>
 
-    <string name="ask_media_title">Laisser Bajou travailler seul ?</string>
-    <string name="ask_media_text">Dans l’écran suivant, active l’autorisation de Bajou. Android ne te demandera plus de confirmer quand Bajou allège, range ou met à la corbeille. Bajou, lui, te laissera toujours choisir ce que tu jettes.</string>
-    <string name="ask_notifications_title">Les notifications sont coupées</string>
-    <string name="ask_notifications_text">Cette routine passe par une notification. Tu peux les activer dans les réglages d’Android.</string>
-    <string name="ask_open_settings">Ouvrir les réglages</string>
+    <string name="ask_media_title">Let Bajou work on its own?</string>
+    <string name="ask_media_text">On the next screen, turn on the permission for Bajou. Android will no longer ask you to confirm when Bajou compresses, files or moves to the trash. Bajou will still always let you choose what you discard.</string>
+    <string name="ask_notifications_title">Notifications are off</string>
+    <string name="ask_notifications_text">This routine relies on a notification. You can turn them on in Android’s settings.</string>
+    <string name="ask_open_settings">Open settings</string>
 
-    <string name="notice_sort_title">Le petit tri de la semaine</string>
+    <string name="notice_sort_title">The little weekly sort</string>
     <plurals name="notice_sort">
-        <item quantity="one">%1$s élément à trier, quand tu veux.</item>
-        <item quantity="other">%1$s éléments à trier, quand tu veux.</item>
+        <item quantity="one">%1$s item to sort, whenever you like.</item>
+        <item quantity="other">%1$s items to sort, whenever you like.</item>
     </plurals>
-    <string name="notice_fresh_title">Alléger ce que tu viens de prendre ?</string>
+    <string name="notice_fresh_title">Compress what you just took?</string>
     <plurals name="notice_fresh">
-        <item quantity="one">%1$s fichier, %2$s à gagner. Touche pour alléger.</item>
-        <item quantity="other">%1$s fichiers, %2$s à gagner. Touche pour alléger.</item>
+        <item quantity="one">%1$s file, %2$s to free up. Tap to compress.</item>
+        <item quantity="other">%1$s files, %2$s to free up. Tap to compress.</item>
     </plurals>
     <plurals name="notice_fresh_copies">
-        <item quantity="one">%1$s fichier. Touche pour ajouter une copie légère, l’original reste.</item>
-        <item quantity="other">%1$s fichiers. Touche pour ajouter des copies légères, les originaux restent.</item>
+        <item quantity="one">%1$s file. Tap to add a compressed copy, the original stays.</item>
+        <item quantity="other">%1$s files. Tap to add compressed copies, the originals stay.</item>
     </plurals>
-    <string name="notice_night_title">Les nuits sont en pause</string>
+    <string name="notice_night_title">Nights are paused</string>
     <plurals name="notice_night_access">
-        <item quantity="one">Ouvre Bajou une fois, et %1$s fichier sera allégé la nuit prochaine.</item>
-        <item quantity="other">Ouvre Bajou une fois, et %1$s fichiers seront allégés dès la nuit prochaine.</item>
+        <item quantity="one">Open Bajou once, and %1$s file will be compressed next night.</item>
+        <item quantity="other">Open Bajou once, and %1$s files will be compressed from next night on.</item>
     </plurals>
-    <string name="notice_night_space">Il reste peu de place. Libère les originaux gardés, dans Alléger.</string>
+    <string name="notice_night_space">There is little space left. Free up the originals kept, in Compress.</string>
 </resources>

@@ -41,6 +41,7 @@ import fr.bajou.app.ui.Motion
 import fr.bajou.app.ui.Palette
 import fr.bajou.app.ui.formatDay
 import fr.bajou.app.ui.formatTime
+import fr.bajou.app.ui.is24Hour
 import fr.bajou.app.ui.springy
 import fr.bajou.core.routines.WeeklyTime
 import java.time.DayOfWeek
@@ -51,7 +52,7 @@ import java.time.LocalTime
 @Composable
 internal fun WeeklyTimeDialog(at: WeeklyTime, onDismiss: () -> Unit, onSave: (WeeklyTime) -> Unit) {
     var day by rememberSaveable { mutableStateOf(at.day) }
-    val clock = rememberTimePickerState(at.time.hour, at.time.minute, is24Hour = true)
+    val clock = rememberTimePickerState(at.time.hour, at.time.minute, is24Hour = is24Hour())
     val time = LocalTime.of(clock.hour, clock.minute)
     AlertDialog(
         onDismiss,
@@ -73,7 +74,7 @@ internal fun WeeklyTimeDialog(at: WeeklyTime, onDismiss: () -> Unit, onSave: (We
                     ),
                 )
                 Text(
-                    stringResource(R.string.weekly_about, formatDay(day), formatTime(time)),
+                    stringResource(R.string.weekly_about, formatDay(day), formatTime(time, clock.is24hour)),
                     Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium,
                 )
             }

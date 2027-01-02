@@ -13,9 +13,9 @@ android {
         applicationId = "fr.bajou.app"
         minSdk = 31
         targetSdk = 36
-        versionCode = 23
-        versionName = "0.3.19"
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        versionCode = 25
+        versionName = "0.3.21"
+        testInstrumentationRunner = "fr.bajou.app.FrenchRunner"
         // mozjpeg is built for these. No phone with Android 12 needs another one.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
@@ -41,6 +41,14 @@ android {
     // The test APK is downloaded by hand on a phone: compressed code halves it. The Play Store does its own packaging.
     packaging { dex { useLegacyPackaging = true } }
     buildFeatures { compose = true }
+    androidResources {
+        // Without the other languages that libraries bring, a phone in Spanish gets Bajou and its calendar both in English.
+        localeFilters += listOf("en", "fr")
+        // Lists them in Android's own settings.
+        generateLocaleConfig = true
+    }
+    // The language can be changed in the app: the Play Store must not leave one out.
+    bundle { language { enableSplit = false } }
     // The page "Licences" shows these files as they are.
     sourceSets.getByName("main") { assets.directories += "../third_party/licenses" }
     testOptions {
@@ -56,6 +64,8 @@ android {
             }
         }
     }
+    // French says "one" for 0 too. Texts such as "Ne plus proposer ce fichier" are only shown for one file or more.
+    lint { disable += "ImpliedQuantity" }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

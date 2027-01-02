@@ -46,6 +46,22 @@ class DeviceCopyReaderTest {
         assertEquals("every file is closed", 0, stillOpen)
     }
 
+    @Test fun filesAreReadWholeOnceUntilTheyChange() = runBlocking {
+        reader.fingerprints(items)
+        val whole = reader.wholePrints(items)
+        assertEquals(items.take(3).map { it.key }.toSet(), whole.keys)
+        assertEquals(whole[items[0].key], whole[items[1].key])
+        assertNotEquals(whole[items[0].key], whole[items[2].key])
+        opened.clear()
+        assertEquals(whole, reader.wholePrints(items.take(3)))
+        assertEquals(emptyList<Long>(), opened)
+        val edited = items[1].copy(modifiedAt = items[1].modifiedAt.plusSeconds(60))
+        files[2] = "beech"
+        reader.fingerprints(listOf(edited))
+        assertNotEquals(whole[items[0].key], reader.wholePrints(listOf(edited))[edited.key])
+        assertEquals(0, stillOpen)
+    }
+
     @Test fun onlyWholeReadableFilesAreIdentical() = runBlocking {
         assertTrue(reader.identical(items[0], items[1]))
         assertFalse(reader.identical(items[0], items[2]))

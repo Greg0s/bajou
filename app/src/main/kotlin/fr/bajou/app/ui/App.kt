@@ -36,7 +36,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import fr.bajou.app.Services
-import fr.bajou.app.ui.about.AboutRoute
+import fr.bajou.app.ui.about.SettingsRoute
 import fr.bajou.app.ui.about.aboutScreens
 import fr.bajou.app.ui.compress.RepairCutReplacement
 import fr.bajou.app.ui.memory.Meeting
@@ -110,7 +110,7 @@ fun Navigation(services: Services, partialAccess: Boolean, onReady: () -> Unit =
                     HomeScreen(
                         state, partialAccess, featureTiles(features, navigator),
                         onSort = { navigator.open(SortRoute(it.code)) }, onLots = { navigator.open(LotsRoute) },
-                        onReview = { navigator.open(ReviewRoute) }, onChangeAccess, model.frames, onAbout = { navigator.open(AboutRoute) },
+                        onReview = { navigator.open(ReviewRoute) }, onChangeAccess, model.frames, onSettings = { navigator.open(SettingsRoute) },
                     )
                 }
                 entry<LotsRoute> {

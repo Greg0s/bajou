@@ -1,0 +1,5629 @@
+Shanghai
+Beijing
+Guangdong
+Kinshasa
+Istanbul
+Lagos
+Ho Chi Minh
+Sichuan
+Punjab
+Maharashtra
+São Paulo
+Mexico
+Sindh
+Tianjin
+Delhi
+Hubei
+Moscow
+Dhaka
+Seoul
+Tokyo
+Cairo
+Shaanxi
+Gauteng
+Jiangsu
+Zhejiang
+Westminster
+New York
+Jakarta
+Karnataka
+Hanoi
+Taipei
+Lima
+Bogotá
+Chongqing
+Wan Chai
+Baghdad
+Ningxia
+Shandong
+Tehran
+Liaoning
+Telangana
+Rio de Janeiro
+Gujarat
+Lagunes
+New South Wales
+Central Singapore Community Development Council
+Victoria
+Dar es Salaam
+Saint Petersburg
+Alexandria
+Heilongjiang
+Bangkok
+Anhui
+Kano State
+Santiago
+Western Cape
+Khyber Pakhtunkhwa
+Jilin
+Makkah
+Tamil Nadu
+West Bengal
+Fujian
+Yangon
+Kabul
+Nairobi
+Giza
+Shanxi
+Henan
+Bamako
+Riyadh
+New Taipei
+Yuen Long
+Hebei
+Chattogram
+Addis Ababa
+Yunnan
+Guangxi
+California
+Emirate of Dubai
+Kanagawa Prefecture
+Grand Casablanca
+Oyo State
+Ankara
+Berlin
+KwaZulu-Natal
+Busan
+Community of Madrid
+Pyongyang
+Bursa
+Hunan
+Quezon City
+Rajasthan
+Guizhou
+Xinjiang
+East Java
+Incheon
+Gansu
+Capital
+Kyiv
+İzmir
+Buenos Aires
+Hainan
+Taichung City
+Uttar Pradesh
+Ontario
+Pichincha
+Queensland
+Luanda
+Ōsaka Prefecture
+Kaohsiung
+Guayas
+Minas Gerais
+Bahia
+Federal Capital Territory
+Illinois
+West Java
+Dakar
+Haiphong
+Banaadir
+Ashanti
+North Sumatra
+Kadiogo
+Ceará
+Valle del Cauca
+Western Australia
+Daegu
+Algiers
+Jiangxi
+Baku
+Inner Mongolia
+Aichi Prefecture
+Rome
+Texas
+Razavi Khorasan
+Kowloon City
+Gaziantep
+Katanga
+Amazonas
+Lusaka
+Federal
+Nacional
+Maritime
+Havana
+Paris
+Rivers State
+Córdoba
+Kasaï-Oriental
+Aleppo
+Nineveh
+Basra
+La Paz
+Antioquia
+Madhya Pradesh
+Brazzaville
+Tashkent
+Almaty
+Khartoum
+Hamburg
+Hokkaidō
+Greater Accra
+Paraná
+Sanaa
+Conakry
+Banten
+Baja California
+Beirut
+Bucharest
+Western
+Tainan
+Kaduna State
+Davao
+Diyarbakır
+Santa Cruz
+Adana
+Emirate of Abu Dhabi
+South Sumatra
+Emirate of Sharjah
+Edo State
+Quebec
+Zulia
+Minsk
+Budapest
+Andhra Pradesh
+Malabon
+Masovian Voivodeship
+Central Java
+Puebla
+Vienna
+Barcelona
+Bihar
+Kampala
+Qinghai
+Rabat-Salé-Zemmour-Zaër
+Pernambuco
+Arizona
+State of Mexico
+Carabobo
+Punjab
+Novosibirsk
+Erbil
+Fukuoka Prefecture
+Metro Manila
+Querétaro
+Guanajuato
+Pennsylvania
+Phnom Penh
+Damascus
+Balochistan
+Anambra State
+Auckland
+Isfahan
+Nur-Sultan
+Harare
+Montserrado
+Goiás
+Hyōgo Prefecture
+Stockholm
+Chihuahua
+Hậu Giang
+Bavaria
+Khulna
+Pará
+Sverdlovsk
+Rio Grande do Sul
+Asunción
+Jalisco
+South Sulawesi
+South Australia
+Kyōto Prefecture
+Kuala Lumpur
+Kayseri
+Alborz
+Bagmati Zone
+Daejeon
+Konya
+East Azerbaijan
+Kharkiv
+Haryana
+South Jeolla
+Thừa Thiên Huế
+Milan
+N'Djamena
+Antananarivo
+Jharkhand
+Littoral
+Antalya
+Saitama Prefecture
+Niamey
+Taguig City
+Alberta
+Tripoli District
+Al Madinah
+Centre
+Riau Islands
+Da Nang
+Amman
+Maguindanao
+Belgrade
+Đông Nam Bộ
+Montevideo
+Nizhny Novgorod
+Maputo
+Eastern
+Fars
+Kasaï-Occidental
+Republic of Tatarstan
+Lara
+Qalyubia
+Ouest
+Gyeonggi
+Callao
+Odisha
+Karbala
+Coast
+Mandalay
+Jammu and Kashmir
+Atlántico
+Chelyabinsk
+Yucatán
+Hiroshima Prefecture
+Turkistan
+Santiago
+Arequipa
+Fès-méknas-boulmane
+Nouakchott
+Orientale
+Omsk
+Riau
+Lampung
+Prague
+Samara
+Abia State
+Birmingham
+Denmark
+Sofia
+Yerevan
+Nuevo León
+Kigali
+Rostov
+Cotabato
+Diourbel
+Bashkortostan
+Lilongwe
+Borno State
+Mwanza
+Ulsan
+Miyagi Prefecture
+Krasnoyarsk Krai
+Oslo
+Kwara State
+'Adan
+La Libertad
+Eastern Cape
+Tbilisi
+Voronezh
+Sokoto State
+Plateau State
+Tangier-Tetouan
+Pointe-Noire
+Alagoas
+Rangpur
+Kirkuk
+Ahal
+Chhattisgarh
+South Gyeongsang
+North Rhine-Westphalia
+Dublin
+Brussels Capital
+Zamboanga Peninsula
+Volgograd
+Odessa
+Florida
+Marrakesh-Tensift-El Haouz
+Guatemala
+Perm Krai
+Chiba Prefecture
+Bolívar
+Managua
+Jerusalem
+Chandigarh
+Dnipropetrovsk
+Cebu
+Assam
+Central and Western District
+Enugu State
+Santa Fe
+West Sumatra
+Ta'izz
+Saint Andrew
+Eskişehir
+Maranhão
+Bolívar
+Marikina
+Ohio
+North Carolina
+Delta State
+Naples
+Mato Grosso do Sul
+Houet
+Blantyre
+Donetsk
+Al Anbar
+Qom
+Bishkek
+Krasnodar Krai
+Rio Grande do Norte
+Quintana Roo
+Indiana
+Sulaymaniyah
+Bouches-du-Rhône
+Piauí
+South Holland
+East Kalimantan
+Johor
+Mandaluyong
+North Chungcheong
+Kerala
+Francisco Morazán
+Thanh Hóa
+Turin
+Estuaire
+Saratov
+Ulaanbaatar
+Takéo
+Cochabamba
+Khuzestan
+Vientiane Prefecture
+Selangor
+Vallée du Bandama
+Valencia
+Paraíba
+South Kivu
+Lesser Poland Voivodeship
+Anzoátegui
+Bangui
+Sonora
+Sinaloa
+Oran
+Western Area
+Cortés
+Niigata Prefecture
+Muscat
+Zarqa
+Shizuoka Prefecture
+Nghệ An
+Washington
+Port Said
+Norte de Santander
+Homs
+Ibb
+Nampula
+Bujumbura Mairie
+Tyumen
+Erzurum
+Dodoma
+Rajshahi
+Perak
+Benghazi
+Malatya
+Manitoba
+Andijan
+Al-Qassim
+Michoacán
+Riga
+North Holland
+Cagayan de Oro
+Kumamoto Prefecture
+Coahuila
+Ogun State
+Al Hudaydah
+Ondo State
+Colorado
+Valenzuela City
+Azad Kashmir
+Okayama Prefecture
+San Luis Potosí
+Aguascalientes
+General Santos
+Lviv
+Namangan
+Zaporizhzhia
+Mjini Magharibi
+Latakia
+Parañaque
+Santo Domingo
+Suez
+Suss-Massa-Draa
+Sarajevo Canton
+Bauchi State
+Tunis
+Tennessee
+Sofala
+Zaragoza
+Seville
+West Kalimantan
+Oklahoma
+Dushanbe
+Littoral
+Lower Silesian Voivodeship
+Bali
+Katsina State
+Tabuk
+Copperbelt
+Bulawayo
+Sergipe
+Attica
+Zagreb
+British Columbia
+Uusimaa
+South Chungcheong
+Guerrero
+South Kalimantan
+Puducherry
+Cundinamarca
+Massachusetts
+Oregon
+Hesse
+Macau
+Palermo
+Udmurt Republic
+Colombo
+Monagas
+Michigan
+Osun State
+Nevada
+Łódź Voivodeship
+North Jeolla
+Al Ahmadi
+Azuay
+Chișinău
+Jambi
+Altai Republic
+Piura
+Ulyanovsk
+Djibouti
+Glasgow
+Kentucky
+Irkutsk
+Dakahlia
+Kermanshah
+Khabarovsk Krai
+Mato Grosso
+Arusha
+Las Pinas
+Baden-Württemberg
+Lambayeque
+Yaroslavl
+Västra Götaland
+Ha'il
+Primorsky Krai
+Chiapas
+Islamabad Capital Territory
+Huíla
+Gandaki Zone
+
+Republic of Dagestan
+Huambo
+Samarqand
+Kagoshima Prefecture
+Hadhramaut
+Gilan
+Gharbia
+Málaga
+Tamaulipas
+Bình Dương
+Ibaraki Prefecture
+Maryland
+Santander
+Liguria
+Khánh Hòa
+Melaka
+Kerman
+West Azerbaijan
+Laguna
+Herat
+Tomsk
+Rift Valley
+Irbid
+Manchester
+Kelantan
+Meknès-Tafilalet
+South Darfur
+Saxony
+Orenburg
+New Mexico
+Anseba
+Wisconsin
+Gombe State
+South Hamgyong
+Kemerovo
+Dhi Qar
+Free State
+Sheffield
+Santiago de Cuba
+Benguela
+Muntinlupa
+Sistan and Baluchestan
+Kosovo and Metohija
+Cabinda
+Rondônia
+Tucumán
+Pahang
+
+Free Hanseatic Bremen
+Imo State
+Kedah
+Vilnius
+Mbeya
+Cross River State
+Oriental
+Ryazan
+Mersin
+Leeds
+Greater Poland Voivodeship
+Astrakhan
+Wakiso
+Al-Raqqah
+Tolima
+Antwerp
+Asyut
+Hamadan
+San Salvador
+Van
+Penza
+Balkh
+Kandahar
+Uttarakhand
+Rhône
+Salta
+Espírito Santo
+Bình Định
+Faiyum
+Tochigi Prefecture
+Durango
+Lisbon
+Lower Saxony
+Edinburgh
+Amapá
+Haute-Garonne
+Ehime Prefecture
+Georgia
+Makati
+Lipetsk
+Bandundu
+Santa Catarina
+Tuen Mun
+Kirov
+Najran
+Markazi
+Gomel
+Aktobe
+Sabah
+Magdalena
+Lapu-Lapu
+Karaganda
+Liverpool
+Sha Tin
+Chuvash Republic
+North Gyeongsang
+Córdoba
+Central
+Cesar
+Emirate of Ajman
+Red Sea
+Jeju
+Pomeranian Voivodeship
+Nebraska
+Angeles
+Somali
+Tula
+Najaf
+Cavite
+Kogi State
+Bristol
+Tibet
+Yazd
+Ōita Prefecture
+Taoyuan
+Missouri
+Kaliningrad
+Čair
+East Nusa Tenggara
+Iloilo
+Murcia
+Nova Scotia
+Morogoro
+Gharb-Chrarda-Béni Hssen
+Mykolaiv
+Risaralda
+Ishikawa Prefecture
+Amhara
+Bà Rịa-Vũng Tàu
+Aragua
+Northern
+Qena
+Hama
+Adamawa State
+Kiên Giang
+North Sulawesi
+Santo Domingo de los Tsáchilas
+Tartus
+Tigray
+Oromia
+Junín
+Babylon
+Équateur
+South Pyongan
+Malanje
+Bacolod
+Virginia
+Shinyanga
+Hsinchu
+Batman
+Central Equatoria
+Bắc Giang
+Şanlıurfa
+Kursk
+Nam Định
+Constantine
+Elazığ
+West Nusa Tenggara
+Savanes
+Bissau
+Mon State
+Balearic Islands
+Akwa Ibom State
+Ekiti State
+Caldas
+Đắk Lắk
+Stavropol Krai
+Tel Aviv
+
+Sham Shui Po
+Al Sharqia
+Vinnytsia
+Ismailia
+Cusco Departament
+Veracruz
+
+Bryansk
+Sumqayit
+Terengganu
+Kongo Central
+Niger State
+Bratislava
+Al-Hasakah
+Luxor
+Southern Nations
+Manica
+Haut-Sassandra
+Northwest
+Tver
+Thái Nguyên
+Roraima
+Acre
+Canterbury
+Kagawa Prefecture
+Tirana
+Puerto Rico
+Pasay
+Toyama Prefecture
+Zürich
+Phú Thọ
+Sai Kung
+Minnesota
+Papua
+Ardabil
+Gaza
+Aswan
+Nagasaki Prefecture
+Panamá
+Ivanovo
+Sucre
+Sarawak
+Gifu Prefecture
+Tarlac
+Kassala
+Miyazaki Prefecture
+Antofagasta
+Tripura
+Hatay
+Nyanza
+Luhansk
+Bengkulu
+Barinas
+Kansas
+Taza-Al Hoceïma-Taounate
+West Pomeranian Voivodeship
+Bologna
+Samsun
+Harju
+Tanga
+North Kordofan
+Lunda Sul
+Nariño
+Bas-Sassandra
+Benue State
+Central Sulawesi
+Western
+Samut Prakan
+'Asir
+Napo
+Khomas
+Atlantique
+Kahramanmaraş
+Las Palmas
+Wellington
+South Moravian
+Iași
+Loreto
+Utrecht
+Yogyakarta
+Wakayama Prefecture
+North West
+Mpumalanga
+West
+Gunma Prefecture
+Negeri Sembilan
+Nagano Prefecture
+Cardiff
+Uşak
+Narayani Zone
+Leicester
+Australian Capital Territory
+Nara Prefecture
+Florence
+Bradford
+Navotas
+Bayelsa State
+Miranda
+Al Qadarif
+Grodno
+Louisiana
+Keelung
+Skåne
+Maradi
+Republic of Buryatia
+Maseru
+Vitebsk
+Jambyl
+Bulacan
+Zanjan
+Huila
+Fukushima Prefecture
+Vladimir
+Tete
+Misrata
+Bié
+Kyzylorda
+Tabasco
+Mahilioŭ
+Hormozgan
+Emirate of Ras Al Khaimah
+Southeast Sulawesi
+Hawaii
+Zambezia
+Arkhangelsk
+Wassoulou
+Kurdistan
+Zabaykalsky Krai
+Alicante
+Ombella-M'Poko Prefecture
+Sagaing
+Belfast
+Camagüey
+Biscay
+Maluku
+Brest
+Corrientes
+Coventry
+Belgorod
+Toamasina
+Shiga Prefecture
+White Nile
+Doha
+Nueva Ecija
+Dire Dawa
+Annaba
+Alpes-Maritimes
+Iligan
+Duhok
+Kaluga
+Banjul
+Morelos
+North Hwanghae
+Doukkala Abda
+Lublin Voivodeship
+San José
+Valparaíso
+Qazvin
+Nayarit
+Gangwon
+Al Jazirah
+Karakalpakstan
+Kōchi Prefecture
+Blida
+Kwai Tsing
+Ganja
+Kuyavian-Pomeranian Voivodeship
+Smolensk
+West Kazakhstan
+Lorestan
+Plovdiv
+Kangwon
+Brent
+Pavlodar
+Aksaray
+Eastern
+North Hamgyong
+Ucayali
+Córdoba
+Halton
+Loire-Atlantique
+Nottingham
+Maysan
+Uíge
+Osh
+Manabí
+Meta
+Islington
+Holguín
+East Kazakhstan
+Tsuen Wan
+Zinder
+Republic of Mordovia
+Al-Qādisiyyah
+Varna
+Seine-et-Marne
+Central Kalimantan
+Beheira
+Cauca
+Oxfordshire
+Geita
+Constanța
+Centre Macedonia
+Thiès
+Okinawa Prefecture
+Áncash
+Bari
+Vologda
+Wasit
+Far North
+Kingston upon Hull
+Lancashire
+Denizli
+Catania
+Butuan
+Kurgan
+Tabora
+Akita Prefecture
+Tocantins
+Republic of North Ossetia-Alania
+Nord-Ouest
+Damietta
+Misiones
+Mie Prefecture
+Quindío
+Rukwa
+Oryol
+Styria
+Alto Paraná
+Northwestern
+South Dublin
+Valladolid
+Khanty-Mansi Autonomous Okrug
+Swansea
+Newcastle upon Tyne
+Northern Bahr el Ghazal
+Merida
+Fergana
+Kaolack
+Aomori Prefecture
+Chechen Republic
+Podlaskie Voivodeship
+Murmansk
+Southend-on-Sea
+Hordaland
+Tambov
+Pontevedra
+Mizoram
+Adıyaman
+Chaco
+Atyrau
+Iwate Prefecture
+Tachira
+Alaska
+Batna
+Kaunas
+El Oro
+Central
+North Pyongan
+Bắc Ninh
+Silesian Voivodeship
+Sakarya
+Cluj
+Ruvuma
+North Kivu
+Tacna
+An Giang
+Haifa
+Central Denmark
+Brighton and Hove
+Port Moresby
+Minya
+Pasig
+Chernihiv
+Ica
+New Jersey
+Kocaeli
+Niassa
+Sfax
+Bukhara
+Moravian-Silesian
+Poltava
+Karelia
+Quảng Ngãi
+Qashqadaryo
+Sucre
+Kostroma
+Manipur
+Fromager
+South East Community Development Council
+Lacs
+Bas-Rhin
+Khmelnytskyi
+Loja
+Tai Po
+Khujand
+Moxico
+Beni Suef
+Guantánamo
+Baguio
+Al Rayyan
+Limpopo
+Ljubljana
+Nangarhar
+Deir ez-Zor
+Asturias
+Tiền Giang
+Derby
+Quảng Ninh
+Cherkasy
+Southampton
+Çorum
+Mari El Republic
+Aceh
+Monufia
+Tokushima Prefecture
+Sohag
+Artibonite
+Hà Tĩnh
+Saskatchewan
+Djelfa
+Yamaguchi Prefecture
+Pwani
+North East Community Development Council
+Gironde
+East Flanders
+Lanao del Norte
+East Darfur
+Ouémé
+Chernivtsi
+Chimborazo
+Sivas
+Wolverhampton
+North District
+Chiayi
+South West Community Development Council
+Fukui Prefecture
+Zhytomyr
+Simiyu
+Pirkanmaa
+Boeny
+Plymouth
+Gilgit-Baltistan
+Lanao del Sur
+Tacloban
+Central
+Stoke-on-Trent
+Verona
+Lâm Đồng
+Jujuy
+Araba / Álava
+Hidalgo
+Sumy
+Milton Keynes
+Borgou
+Mazandaran
+Eastern
+Oaxaca
+Namibe
+Tasmania
+North West
+Nonthaburi
+Saint-Louis
+Brașov
+Porto
+Schleswig-Holstein
+North Darfur
+Santiago del Estero
+Sétif
+Afyonkarahisar
+Pampanga
+Cuando Cubango
+Timiș
+Villa Clara
+A Coruña
+Baja California Sur
+Sennar
+Nišava
+Nkhata Bay
+Yamagata Prefecture
+Hérault
+Entre Ríos
+San Miguel
+Lunda Norte
+Falcón
+Gaborone
+Los Lagos
+Northamptonshire
+Puno
+Marahoué
+Komi Republic
+Golestan
+Groningen
+Bhojpur
+Trujillo
+Bago
+Saxony-Anhalt
+Trabzon
+Manisa
+Rivne
+Dix-Huit Montagnes
+Arica y Parinacota
+Hải Dương
+Kabardino-Balkaria
+Nord
+Ormoc
+Kigoma
+Ivano-Frankivsk
+Adamawa
+Balıkesir
+Araucanía
+Batangas
+Oldham
+Ayeyarwady
+Sylhet
+Podgorica
+North Brabant
+Idaho
+Sakha Republic
+East Berbice-Corentyne
+Lower Juba
+Maniema
+Dolj
+El Paraíso
+Southern
+Granada
+Saga Prefecture
+Davao del Norte
+Cabo Delgado
+Singida
+Rizal
+Neuquén
+Lebap
+Lower Shebelle
+North
+Ordu
+Apure
+Lucena
+Bình Thuận
+Jazan
+Bexley
+New Providence
+Central
+Ille-et-Vilaine
+Zamfara State
+Southern
+Penang
+Quảng Nam
+Changhua
+Nzérékoré Prefecture
+Cà Mau
+Bangka Belitung Islands
+Luton
+Ternopil
+Amur
+Southwest
+Košice
+Chuquisaca
+Manicaland
+Cork
+Paramaribo
+Bukidnon
+Biobío
+Rhineland-Palatinate
+Novgorod
+Puerto Princesa
+South Hwanghae
+Formosa
+Atlántida
+Kilimanjaro
+Sousse
+Zaire
+Sóc Trăng
+Kankan
+Mbarara
+Olongapo
+Imbabura
+Banja Luka
+Campeche
+West Papua
+Messina
+Kirovohrad
+Chon Buri
+Thuringia
+Esmeraldas
+Barking and Dagenham
+San Pedro de Macorís
+Galați
+Sør-Trøndelag
+Nueva Esparta
+Northern Ostrobothnia
+Volyn
+Haringey
+Utah
+South Bačka
+Long An
+Alabama
+Ziguinchor
+Khatlon
+Cần Thơ
+Chaouia-Ouardigha
+Iowa
+Los Ríos
+Cádiz
+Mureș
+O'Higgins
+Central
+Alta Verapaz
+Đồng Tháp
+Santa Cruz de Tenerife
+Negros Occidental
+North Maluku
+Burgas
+Pskov
+Tadla-Azilal
+Sidi Bel Abbès
+Kostanay
+Chagang
+Oruro
+La Romana
+Navarre
+Portsmouth
+Ninh Thuận
+Red Sea
+Finland Proper
+Zamboanga del Sur
+Yaracuy
+Cuanza Sul
+Ségou
+Kon Tum
+Cotopaxi
+Gorontalo
+Upper Austria
+Seti Zone
+Biskra
+Katavi
+Trieste
+Murqub
+Padua
+Las Tunas
+Shimane Prefecture
+Haute Matsiatra
+Osmaniye
+Arkansas
+Tekirdağ
+Iringa
+Debrecen
+Barisal
+South Cotabato
+Geneva
+Swindon
+Cajamarca
+Daşoguz
+North Kazakhstan
+
+Brescia
+Hainaut
+Lạng Sơn
+Bari
+Zawiya
+Jigawa State
+Tarapacá
+North Sinai
+Dudley
+Sakhalin
+Al Daayen
+Aberdeen
+Taranto
+Podkarpackie Voivodeship
+Mecklenburg-Western Pomerania
+Parma
+Maule
+South Khorasan
+Almería
+Huanuco
+Marne
+
+Logone Occidental
+Durrës
+Janakpur Zone
+Liège
+Prato
+Lumbini Zone
+Kayes
+Kafr el-Sheikh
+Tébessa
+Coyah Prefecture
+Düzce
+Braga
+
+Granma
+Świętokrzyskie Voivodeship
+Waikato
+North Khorasan
+Songkhla
+Mukono
+Rhode Island
+Yamanashi Prefecture
+Tottori Prefecture
+Portuguesa
+Shan State
+La Guajira
+Sorsogon
+Sutton
+Pinar del Río
+Kırıkkale
+Adjara
+Cienfuegos
+El Oued
+Mopti
+Blue Nile
+Seine-Maritime
+Gipuzkoa
+Capiz
+Kütahya
+Brandenburg
+Modena
+Bolu
+Val-d'Oise
+Merseyside
+Bihor
+Saarland
+Mara
+Skikda
+Surxondaryo
+Reggio Calabria
+Dubréka Prefecture
+Eastern
+Kamchatka Krai
+Southern Denmark
+Quetzaltenango
+Prahova
+Edirne
+Rakhine State
+Vĩnh Phúc
+Northern
+Albay
+Jizzakh
+Tiaret
+La Rioja
+Suffolk
+Buikwe
+Atsimo-Andrefana
+Chlef
+Southern
+Basel-Stadt
+Gulu
+Gelderland
+Uppsala
+Santa Ana
+Muharraq
+Matrouh
+Flevoland
+Burgos
+Loire
+Béjaïa
+Wigan
+Karaman
+Diyala
+Naga
+Saladin
+Cantabria
+Tlemcen
+Himachal Pradesh
+Croydon
+Tanintharyi
+Albacete
+Litoral
+Boyacá
+Western
+Isparta
+Warrington
+Klaipėda
+Walsall
+Nottinghamshire
+Reggio Emilia
+Castellón
+South Dakota
+Plužine
+Dagupan
+Luapula
+Sunderland
+Zacatecas
+San Luis
+Ouargla
+Warmian-Masurian Voivodeship
+Jaffna
+Arad
+Plzeň-
+Var
+Guárico State
+Casanare
+Caquetá
+Maine-et-Loire
+Redbridge
+West Greece
+Bình Phước
+Cagayan
+Mary
+Östergötland
+Bheri Zone
+Bushehr
+Béchar
+Semnan
+Slough
+Zenica-Doboj Canton
+Quảng Trị
+Hawally
+Republic of Ingushetia
+Isabela
+Ogooué-Maritime
+Bournemouth
+South
+Ad Dhahirah
+North Eastern
+Peterborough
+Dhofar
+Aydın
+West Soudan
+Mostaganem
+Kunduz
+Tây Ninh
+Cuanza Norte
+Newport
+Coquimbo
+Kindia
+Bay of Plenty
+Szeged
+Upper Nile
+West Bank
+Trà Vinh
+Boulkiemdé
+Dhamar
+Côte-d'Or
+Manouba
+Colima
+Jalapa
+Tahoua
+Tarija
+Catamarca
+Bordj Bou Arréridj
+
+Isère
+Midlands
+Southern District
+Salzburg
+Livorno
+Harari
+Bender
+Enfield
+Escuintla
+Bataan
+Lampang
+York
+Bạc Liêu
+Örebro
+Bioko Norte
+Phú Yên
+Telford and Wrekin
+Port Louis
+
+Brăila
+Miskolc
+Gaza
+San Cristóbal
+Limassol
+Mississippi
+Overijssel
+Souk Ahras
+Northern
+Sơn La
+Al Muthanna
+Rogaland
+Poole
+Eastern
+La Rioja
+Balqa
+Erzincan
+Kırşehir
+Akmola
+Badajoz
+Ñuble
+Mardin
+Dili
+Split-Dalmatia
+Agadez
+Sabha
+Cagliari
+Harrow
+Tambacounda
+Kirklees
+Central Finland
+Rimini
+Northern Borders
+Gard
+Dundee
+Siguiri Prefecture
+Puy-de-Dôme
+Venice
+Connecticut
+Šumadija
+Mangystau
+Capital
+Thessalia
+Matanzas
+Yvelines
+Blackburn with Darwen
+Dakhlet Nouadhibou
+Puerto Plata
+Pangasinan
+Jutiapa
+Cambridgeshire
+Médéa
+Pécs
+Saint Catherine
+Blackpool
+Xorazm
+Kagera
+Finistère
+Essex
+Salamanca
+León
+Sarthe
+Huelva
+Navoiy
+Çanakkale
+Occidental Mindoro
+Meghalaya
+Norfolk
+Somme
+North Denmark
+Benguet
+Ghardaïa
+Middlesbrough
+Saïda
+Tuzla Canton
+South Carolina
+Northern Cape
+Ciego de Ávila
+Republic of Adygea
+Indre-et-Loire
+Zanzan
+Quiché
+Tarragona
+Butnan
+Bolton
+Argeș
+Potosí
+Haute-Vienne
+Ghazni
+Ilam
+Chubut
+Lleida
+Coimbra
+Mtwara
+Olancho
+Prachin Buri
+Ayacucho
+Al Batinah North
+Ouaddaï
+Northern Territory
+Siem Reap
+Mubarak Al-Kabeer
+Vaud
+Kairouan
+Stockport
+Moyen-Chari
+Misamis Oriental
+Bizerte
+East
+Sud-Est
+Quezon
+Vĩnh Long
+Praia
+Gampaha
+Crete
+Foggia
+Diana
+Hà Nam
+Sud-Bandama
+Bacău
+Nagaland
+Imereti
+Nord
+Laghouat
+San Juan
+Sibiu
+Ebonyi State
+Şırnak
+Quảng Bình
+Northern
+Los Ríos
+Buckinghamshire
+Gao
+M'Sila
+Haut-Ogooué
+Otago
+Tyrol
+Gloucestershire
+Surat Thani
+Ferrara
+Ajdabiya
+Jijel
+Comoé
+Devon
+Volta
+Lào Cai
+Nuqat al Khams
+Udon Thani
+San Juan
+Koulikoro
+Västerbotten
+Masaya
+Mount Lebanon
+Bay
+
+Tokat
+Jabal al Akhdar
+Győr
+Atacama
+Chocó
+Guelmim-Es Semara
+Chaharmahal and Bakhtiari
+Mambéré-Kadéï
+Bingöl
+Idlib
+Leiria
+Doubs
+Al-Jowf
+Kvemo Kartli
+Västmanland
+Staffordshire
+Opole Voivodeship
+Comayagua
+Yevlakh
+Western Bahr el Ghazal
+Chiang Mai
+Nasarawa State
+Sancti Spíritus
+Magway
+Negros Oriental
+Solihull
+Inhambane
+Nakhon Ratchasima
+Chinandega
+Prachuap Khiri Khan
+Amazonas
+Yobe State
+Sud
+Salerno
+Savannakhet
+Hertfordshire
+Giresun
+Kastamonu
+Ajloun
+Northern Savonia
+Karabük
+Kent
+Samut Sakhon
+Bălți
+Curaçao
+León
+Duarte
+La Libertad
+Yatenga
+Ağrı
+Friesland
+Bến Tre
+Monza and Brianza
+Yoro
+West Sussex
+Moselle
+La Altagracia
+Relizane
+Boumerdès
+Jalal-Abad
+Kalinga
+Hoima
+Ubon Ratchathani
+Karachay-Cherkess Republic
+Limburg
+Sanmatenga
+Bern
+Päijänne Tavastia
+Syracuse
+Mubende
+Stara Zagora
+Cunene
+Bergamo
+Ruse
+Niari
+Ben Arous
+Trentino
+Cojedes
+Perugia
+Guelma
+Galguduud
+Nabatieh
+Al Batinah South
+Ratchaburi
+Rize
+Pescara
+Lira
+Battambang
+Emirate of Fujairah
+Reykjavík
+Hà Giang
+Red River Delta
+Pathum Thani
+North Dakota
+West Flanders
+Zomba
+Davao del Sur
+Lubusz Voivodeship
+Setúbal
+Mendoza
+Nakhon Pathom
+Zou
+Centre
+Taraba State
+Ibanda
+Nyíregyháza
+Rotherham
+Comoé
+Magellan and the Chilean Antarctic
+Mashonaland West
+Vest-Agder
+Montana
+Moravica
+Moyen-Cavally
+Tuva Republic
+Sultan Kudarat
+Forlì-Cesena
+Masaka
+Loiret
+Njombe
+Oum El Bouaghi
+Kissidougou Prefecture
+Lantau Island
+Central
+Zakarpattia
+Kasese
+Camarines Sur
+Vacoas-Phoenix
+Vlorë
+Amasya
+Shirak
+Khenchela
+Khon Kaen
+Gia Lai
+Salto
+Siirt
+Doncaster
+Jaén
+Louga
+Boké
+Derbyshire
+Jönköping
+Satu Mare
+Ilocos Norte
+Andaman and Nicobar Islands
+River Nile
+Vicenza
+Colón
+Rif Dimashq
+Kandy
+Kilis
+Chiquimula
+Western
+Haut-Rhin
+Beau Bassin-Rose Hill
+Mbale
+Terni
+Namur
+Pyrénées-Orientales
+Calvados
+Manzini
+Newfoundland and Labrador
+Masindi
+Agusan del Sur
+New Hampshire
+Gabès
+Yamalo-Nenets Autonomous Okrug
+Somerset
+Pisa
+Kecskemét
+Wakefield
+Waltham Forest
+Matagalpa
+Maramureș
+Mascara
+
+Baghlan
+Trincomalee
+Santiago
+Kebbi State
+Primorje-Gorski
+Yunlin
+Samar
+Hampshire
+Labé Prefecture
+Trentino-South Tyrol
+Kosovska Mitrovica
+Republic of Kalmykia
+Bedford
+Vargas state
+Rayong
+Sirte
+Nabeul
+Miaoli
+Yevlakh
+Buskerud
+Davao Oriental
+Madeira
+Nantou
+Hòa Bình
+Ourense
+Mityana
+Meurthe-et-Moselle
+Tuyên Quang
+Herzegovina-Neretva Canton
+Tizi Ouzou
+Kara
+Worodougou
+Totonicapán
+Surrey
+Lincolnshire
+Malé
+Piacenza
+Paktia
+Kolda
+Viseu
+Buzău
+Francistown
+Taitung
+Sandwell
+Bouenza
+Sagarmatha Zone
+Liberec
+La Pampa
+Neamț
+Al Qubbah
+La Vega
+Goa
+Limerick
+Nakhon Si Thammarat
+Maldonado
+Novara
+Zonguldak
+Iğdır
+East Sussex
+Worcestershire
+Székesfehérvár
+Bath and North East Somerset
+South
+Medway
+N'zi-Comoé
+Flemish Brabant
+Sulu
+Elbasan
+Arezzo
+Yên Bái
+Izabal
+Carinthia
+Sikkim
+Girona
+Ampara
+Udine
+Eastern
+North Bačka
+Surigao del Sur
+Chanthaburi
+Barletta-Andria-Trani
+Delta Amacuro
+Olomouc
+Šiauliai
+Hualien
+Beni
+Banteay Meanchey
+Thimphu
+Saint Michael
+Dadra and Nagar Haveli and Daman and Diu
+Lugo
+Daraa
+Orkhon
+Ryanggang
+Northern Samar
+Gambela
+Rochdale
+Grand'Anse
+West Coast
+Nakhchivan
+Chimaltenango
+Tumbes
+
+Kohgiluyeh and Boyer-Ahmad
+Kouritenga
+Estelí
+Davao de Oro
+Maribor
+Seine-Saint-Denis
+Khost
+Cáceres
+Brong-Ahafo
+Santa Cruz
+Shkodër
+Río Negro
+Burdur
+Gafsa
+Labuan
+Lindi
+Aqaba
+Havering
+Donga
+Jablanica
+Yilan
+Gjakova
+Mashonaland East
+Hillingdon
+Yala
+Zamboanga del Norte
+Guadalajara
+South Bohemian
+Monastir
+La Spezia
+Vâlcea
+Galle
+Misamis Occidental
+Jinja
+South
+San Marcos
+Magadan
+Darlington
+Muğla
+Alessandria
+Central
+Sassari
+Balkan
+Sefton
+Kars
+Tartu
+Upper West
+Muchinga
+Niğde
+Kırklareli
+Kachin State
+Khammouane
+'Amran
+Hradec Králové
+Çankırı
+Cheshire West and Chester
+Retalhuleu
+Manawatū-Whanganui
+Sirdaryo
+Ústí nad Labem
+Masvingo
+Pleven
+Sarangani
+Taranaki
+Botoșani
+
+Ancona
+Vaucluse
+Leningrad
+Thurrock
+Akershus
+Granada
+Lankaran
+Medenine
+Nippes
+Aklan
+North Yorkshire
+Sava
+Toledo
+Hartlepool
+Warwickshire
+Pardubice
+Al-Baha
+Mahakali Zone
+Hawke's Bay
+Yozgat
+Dinagat Islands
+South Kordofan
+Southern
+Hammersmith and Fulham
+Derry
+Tuy
+Brindisi
+Lerik
+Batticaloa
+Hauts-de-Seine
+Al Farwaniyah
+Carchi
+Bohol
+Nitra
+North East Lincolnshire
+New Brunswick
+Sheema
+Bong
+Raška
+Melilla
+Vienne
+Galway
+Panevėžys
+Treviso
+Arauca
+El Bayadh
+North-West
+Marj
+Northern
+Đắk Nông
+Madre de Dios
+Mafraq
+Val-de-Marne
+Como
+Rivera
+Điện Biên
+
+Tlaxcala
+Tunceli
+Kasserine
+Issyk-Kul
+Suceava
+Tombouctou
+Darkhan-Uul
+Østfold
+Sliven
+North Tyneside
+Varese
+Ceuta
+Satakunta
+New Valley
+Ouaka Prefecture
+La Union
+Prešov
+Chiriquí
+North Somerset
+Saint James
+
+Pyrénées-Atlantiques
+Tandjilé
+Calderdale
+Muş
+Pernik
+Madaba
+Nakhon Sawan
+Upper East
+Agnéby
+Tamanghasset
+Lucca
+Bartın
+Lucerne
+North
+North Lincolnshire
+Paysandú
+
+Caraș-Severin
+Žilina
+Aveiro
+Ravenna
+Lecce
+Plateaux
+Ad Dakhiliyah
+Aïn Defla
+Hambantota
+Stockton-on-Tees
+
+Central Banat
+Huehuetenango
+Dosso
+Phuket
+Guéckédou Prefecture
+Mamou Prefecture
+Catanzaro
+Bistrița-Năsăud
+Chiang Rai
+Palencia
+Curepipe
+Cumbria
+North Karelia
+Ealing
+Beqaa
+Camarines Norte
+Daugavpils
+Lori
+Kymenlaakso
+Szombathely
+Warrap
+Colón
+Trapani
+Champasak
+Norrbotten
+Hakkâri
+Limburg
+Gateshead
+Lisburn
+Northern
+Suchitepéquez
+Quatre Bornes
+Renfrewshire
+Pesaro and Urbino
+Barahona
+Wandsworth
+Charente-Maritime
+Shropshire
+Palawan
+Luxembourg
+South Banat
+Cheshire East
+
+Latina
+Morobe
+Matara
+Sakon Nakhon
+Hhohho
+Bracknell Forest
+Faryab
+Santa Elena
+Choluteca
+Grand Bassa
+St. Gallen
+Kotido
+Una-Sana Canton
+Osijek-Baranja
+Nevşehir
+Kotayk
+South Lanarkshire
+Rasina
+Kampong Chhnang
+Kavango
+Catanduanes
+Amambay
+Kumanovo
+Caltanissetta
+Bengo
+Itapúa
+Gävleborg
+Kweneng
+Northern Red Sea
+Andjazîdja
+Ciudad Real
+Salamat
+Banská Bystrica
+Bilecik
+Pas-de-Calais
+Asti
+Ragusa
+West Sulawesi
+Pistoia
+Prilep
+Al Buraimi
+Jewish
+Erongo
+Cao Bằng
+Gorj
+Tower Hamlets
+Monseñor Nouel
+Bitlis
+Gourma
+Sihanoukville
+Gedo
+Zlín
+San Juan
+Woleu-Ntem
+South Karelia
+Caserta
+Sejong
+Arua
+Shumen
+Apurímac
+Suva Reka
+Larnaca
+Nana-Mambéré Prefecture
+Republic of Khakassia
+Southwark
+Barnsley
+Chuy
+Eastern Samar
+Yalova
+Szolnok
+Kronoberg
+Anosy
+Cremona
+Ash Sharqiyah
+Logone Oriental
+Delaware
+Aïn Témouchent
+Agusan del Norte
+Mayo-Kebbi Ouest
+Halland
+Windsor and Maidenhead
+Faro
+Şirvan
+Faranah
+
+Moquegua
+Artemisa
+Ostrobothnia
+Benishangul-Gumuz
+Canelones
+Central Bohemian
+Rhondda Cynon Taf
+Chitipa
+Dobrich
+Bitola
+Androy
+Hunedoara
+São Vicente
+Mayabeque
+Drenthe
+Bouïra
+Tavastia Proper
+Shaki
+Isingiro
+Adrar
+Merton
+Hackney
+Macenta Prefecture
+Cher
+Nicosia
+Vaslui
+Blagoevgrad
+Kamuli
+Saraburi
+Apac
+Khachmaz
+Torbay
+Manyara
+Chaguanas
+Liepāja
+Södermanland
+Basilan
+Zadar
+Dâmbovița
+Tataouine
+Maine
+Southern Ostrobothnia
+Matale
+Trang
+Peravia
+Blekinge
+Vrancea
+Zambales
+
+Lambeth
+Hounslow
+El Tarf
+Rason
+Kasungu
+Tissemsilt
+Oriental Mindoro
+Kherson
+Tatabánya
+Barnet
+Pavia
+Wrexham
+Lapland
+Tulcea
+Epirus
+Luuka
+Abkhazia
+
+Baja Verapaz
+Belize
+Wyoming
+Naama
+Bamyan
+Parwan
+Gitega
+Busia
+Leicestershire
+Massa-Carrara
+Butel
+Alibori
+Crotone
+Haskovo
+Koboko
+Kratié
+Brunei-Muara
+Vestfold
+Kaposvár
+Takhar
+Alba
+Fria Prefecture
+Perlis
+Drôme
+Newtownabbey
+Cosenza
+Copán
+Penghu
+Kanchanaburi
+Mayo-Kebbi Est
+Yambol
+Mouhoun
+Nong Khai
+Zlatibor
+Flintshire
+Nimba
+Olt
+Mila
+Ticino
+Tetovo
+Fier
+Limón
+Yau Tsim Mong
+Trnava
+Phitsanulok
+Trafford
+Érd
+Sopron
+Berat
+Assaba
+Podunavlje
+
+Boulgou
+Leribe
+Zalaegerszeg
+Espaillat
+Zamora
+Kampong Cham
+Ngozi
+Tipasa
+Savoie
+Beja
+
+Värmland
+Soum
+Savona
+Mudug
+Bury
+Kolubara
+North Down
+Anuradhapura
+Grosseto
+Soroti
+Kabarole
+Aube
+Bromley
+Tacuarembó
+Zacapa
+Herefordshire
+Matera
+Olbia-Tempio
+Mangochi
+Vavuniya
+Nueva Vizcaya
+Kilkenny
+Capital
+Hodh Ech Chargui
+Kensington and Chelsea
+Békéscsaba
+Uroševac/ferizaj
+Arunachal Pradesh
+Sonsonate
+Vendée
+Craigavon
+Sud-Comoé
+Veliko Tarnovo
+Azua
+Central Greece
+Emirate of Umm Al Quwain
+As-Suwayda
+Sila
+Bubanza
+Pasco
+Kamphaeng Phet
+Glogovac
+Matabeleland South
+Benevento
+Chaiyaphum
+Uttaradit
+Melaky
+Trenčín
+Korçë
+Archipelago of Saint Andréws
+Aerodrom
+Nikšić
+Morbihan
+Savanes
+Southland
+Veles
+Eure
+Putumayo
+Lopburi
+Ávila
+Västernorrland
+Kaffrine
+Nugal
+Presidente Hayes
+Veszprém
+Houaphanh
+Kitgum
+Cordillera
+West Lothian
+Tierra del Fuego
+Castlereagh
+Menabe
+Potenza
+San Fernando
+Honiara
+
+Pčinja
+Northern
+South Aegean
+Cerro Largo
+Cuneo
+Heredia
+Chumphon
+Central
+Jowzjan
+Bururi
+Rezina
+Hiran
+Aisne
+Ouham Prefecture
+Pazardzhik
+Tiris Zemmour
+Mačva
+Kalasin
+Nana-Grébizi Economic Prefecture
+Luang Prabang
+Jinotega
+Fife
+Cuenca
+Jelgava
+
+Caaguazú
+Knowsley
+Vale of Glamorgan
+Denguélé
+Deux-Sèvres
+Leyte
+Territoire de Belfort
+Giurgiu
+
+Nelson
+Corse-du-Sud
+Burgenland
+Teramo
+Atakora
+Kwun Tong
+Mandoul
+Peloponnese
+Diffa
+Mbomou Prefecture
+East Macedonia and Thrace
+Huesca
+Siena
+Eger
+Guéra
+Loir-et-Cher
+Bam
+Kef
+Évora
+
+Corrèze
+Zealand
+Dorset
+Suphan Buri
+Oise
+Pingtung
+Indre
+São Tomé
+Kabale
+Thái Bình
+South Caribbean Coast
+Côtes-d'Armor
+Møre og Romsdal
+Western
+Pursat
+Tarn-et-Garonne
+Ardennes
+Tarn
+Jafara
+Sălaj
+Margibi
+Istria
+Sar-e Pol
+Hautes-Pyrénées
+South Pemba
+Jūrmala
+Central Bedfordshire
+Gnjilane
+Usulután
+Essonne
+Sa'dah
+Mahdia
+Sissili
+Saint John
+Segovia
+Southern Savonia
+Maha Sarakham
+Jendouba
+Lac
+Kapchorwa
+Gostivar
+Northland
+Phra Nakhon Si Ayutthaya
+Aude
+Kanem
+Phetchabun
+Saint Croix
+Telemark
+North Lanarkshire
+Dečani
+Mayenne
+Mashonaland Central
+Ma'an
+Kgatleng
+Rovigo
+Vysočina
+Dunaújváros
+Covasna
+San Martín
+Ali Sabieh
+
+Kayin State
+Santarém
+Chontales
+Putrajaya
+Afar
+Pordenone
+Nimruz
+Jämtland
+Zaječar
+Chachoengsao
+Kyenjojo
+Bridgend
+Carmarthenshire
+Huancavelica
+Vratsa
+Mpigi
+Charente
+Phetchaburi
+Gabú
+Vorarlberg
+Plateau
+Haute-Savoie
+Campobasso
+Alytus
+Luwero
+Port of Spain
+Eastern Equatoria
+Greenwich
+Peja
+Likouala
+Mandaue
+West Virginia
+Ilocos Sur
+Torfaen
+Tororo
+West Bačka
+Cuscatlán
+Kunar
+
+Central Ostrobothnia
+Abra
+Valverde
+Štip
+Loroum
+Saipan
+Orellana
+
+Gabrovo
+Concepción
+Avellino
+Bayburt
+Southern
+Phang Nga
+Santa Bárbara
+Armavir
+Wadi Fira
+
+Ratnapura
+Samangan
+Highland
+Durham
+Narathiwat
+Ouham-Pendé Prefecture
+Yumbe
+Sidi Bouzid
+Badulla
+Alajuela
+Masbate
+Montana
+Perth and Kinross
+Nagykanizsa
+Saône-et-Loire
+Mono
+Haute-Kotto Prefecture
+Viterbo
+Manchester
+Santa Rosa
+Middle Shebelle
+Imperia
+East Ayrshire
+Viti/Vitina
+Kyustendil
+Vatovavy-Fitovinany
+Surin
+Moyen-Ogooué
+Mohale's Hoek
+Lecco
+West Grand Bahama
+Séno
+Dumfries and Galloway
+Zeeland
+South Ayrshire
+Neath Port Talbot
+Gash-Barka
+Sacatepéquez
+Kufra
+Gaoual Prefecture
+Vercelli
+Ascoli Piceno
+Aysén
+districts of Republican Subordination
+Puttalam
+Tindouf
+Karlovy Vary
+Centar Župa
+Guanacaste
+Sololá
+Veraguas
+Ain
+Hermanas Mirabal
+Mafeteng
+Poni
+Northeast Vietnam
+Brod-Posavina
+
+Allier
+Guam
+Lewisham
+Dornod
+Lower Austria
+Clarendon
+Si Sa Ket
+Wiltshire
+Upper Takutu-Upper Essequibo
+Viana do Castelo
+Tak
+Frosinone
+Chieti
+Badakhshan
+
+Louth
+Kardzhali
+Borkou
+Hódmezővásárhely
+Nièvre
+Helmand
+Artigas
+Eure-et-Loir
+Merthyr Tydfil
+Svay Rieng
+Bushenyi
+Middle Juba
+Pattani
+Tameside
+Farah
+Hajjah
+Soriano
+Phatthalung
+Amoron'i Mania
+Kumi
+Ngounié
+Oshana
+Lamphun
+Biella
+Lai Châu
+Hautes-Alpes
+Cornwall
+Newham
+Goychay
+Selebi-Phikwe
+Vermont
+Pallisa
+Macerata
+Ohrid
+Dalarna
+North Banat
+Shida Kartli
+Troms
+Ihorombe
+Karlovac
+Braničevo
+Sánchez Ramírez
+Barda
+Ialomița
+Yonne
+San Vicente
+Salima
+Nebbi
+Central Bosnia Canton
+Kouffo
+Shamkir
+Inverclyde
+Aghjabadi
+Naryn
+Samegrelo-Zemo Svaneti
+Guairá
+Wokingham
+Balaka
+Haute-Corse
+Gjorče Petrov
+Atsimo-Atsinanana
+Fingal
+Lodi
+South Gloucestershire
+Pirot
+Sangha
+Tillabéri
+Agrigento
+Sofia
+Mukdahan
+Tuamasaga
+Teleorman
+Western Equatoria
+Kiribati
+Talas
+Shamakhi
+Durazno
+of Bougainville
+Pärnu
+Sukhothai
+Zondoma
+Guarda
+Ionian Islands
+Kidal
+Istok
+Hadjer-Lamis
+Matabeleland North
+Cartago
+La Paz
+Vosges
+Khövsgöl
+Bor
+Fatick
+Roi Et
+Pest
+Mantua
+Gümüşhane
+Soria
+Srem
+Rieti
+Rapti Zone
+Posavina Canton
+Trat
+Prince Edward Island
+Kavadarci
+Passoré
+Lavalleja
+Phrae
+South Sinai
+Kalmar
+Fribourg
+Grand Gedeh
+Collines
+Kingston upon Thames
+Gisborne
+Celje
+Berea
+Kranj
+Neuchâtel
+Batha
+Stirling
+Lempira
+Al Bayda'
+L'Aquila
+Absheron
+Bács-Kiskun
+Agdam
+Bijeljina
+Walloon Brabant
+Xiangkhouang
+Kinmen
+Ladakh
+Struga
+Tozeur
+Northumberland
+Antique
+Shabwah
+Salford
+Rukungiri
+Adjumani
+Kalutara
+Redcar and Cleveland
+Cibitoke
+Ninh Bình
+Kiryandongo
+Schaffhausen
+Salyan
+Harghita
+West Macedonia
+Florida
+Kainuu
+Cañar
+Kouroussa Prefecture
+Jalilabad
+Teruel
+Landes
+Varaždin
+Western al-Samadania
+Kukës
+Mizdah
+Nyanga
+Bugiri
+Hato Mayor
+Kep
+Paphos
+North Pemba
+Nuoro
+Shefa
+San José
+Mannar
+Phichit
+Cuvette
+Mayaro-Rio Claro
+Puntarenas
+Pomoravski
+Maryland
+Ganzourgou
+Ida-Viru
+Grisons
+Siu Ma Shan
+Bragança
+Falkirk
+Loei
+Aosta
+East Riding of Yorkshire
+Bahr el Gazel
+Samut Songkhram
+Central Darfur
+Mahaica-Berbice
+Carazo
+Štimlje
+Podujevo/Podujeva
+Dragaš
+Arima
+Marijampolė
+Dedza
+Sinop
+Vidin
+Targovishte
+Dordogne
+Amnat Charoen
+Beja
+Cantal
+Valais
+Salgótarján
+Nakhon Phanom
+Satun
+Cahul
+
+Ungheni
+Nong Bua Lam Phu
+Lot-et-Garonne
+Kočani
+Kebili
+Batken
+Hardap
+Imishli
+Szekszárd
+North Ayrshire
+Ahuachapán
+Nordland
+Nueva Segovia
+Quthing
+Sanguié
+Meath
+María Trinidad Sánchez
+Strumica
+Kayanza
+North Caribbean Coast
+Western Highlands
+Zambezi
+Wadi al Hayaa
+Dún Laoghaire–Rathdown
+Bafatá
+Otjozondjupa
+Castelo Branco
+Kénédougou
+Oubritenga
+South-East
+Kam
+Trebinje
+Koh Kong
+Lékoumou
+Prey Veng
+Blaenau Gwent
+West Berkshire
+Monaco
+Heves
+Syunik
+Iganga
+North Bank
+Călărași
+Ñeembucú
+Dikhil
+Ventspils
+Guidimaka
+Basse-Kotto Prefecture
+Telšiai
+Cankuzo
+Kossi
+Borsod-Abaúj-Zemplén
+Békés
+Zaqatala
+Colonia
+Lakes
+St. Paul's Bay
+Amazonas
+Kémo Prefecture
+Nkhotakota
+Sangha-Mbaéré
+Haute-Marne
+Oristano
+Mchinji
+
+Sédhiou
+Siliana
+Krabi
+Banwa
+Belait
+Adrar
+Kičevo
+Šibenik-Knin
+Verbano-Cusio-Ossola
+Caerphilly
+Lofa
+Bayankhongor
+Aust-Agder
+Ogooué-Lolo
+Orne
+Petén
+Unguja North
+Quirino
+Smolyan
+Vučitrn
+Sabirabad
+Zug
+Ntungamo
+Gorno-Badakhshan
+Murzuq
+Győr-Moson-Sopron
+Télimélé Prefecture
+Nsanje
+Uvs
+Urozgan
+Kédougou
+Kayunga
+Badghis
+Rivas
+Aruba
+Windward Islands
+Vaupés
+Khovd
+Marlborough
+Ennedi
+Lobatse
+Buyende
+Wong Tai Sin District
+Silistra
+Hedmark
+South Tyneside
+Dabola Prefecture
+Mzimba
+Övörkhangai
+Kyegegwa
+Umm Salal
+Cayman Islands
+Ards
+Conwy
+Carrickfergus
+Budaka
+Boaco
+Camden
+Oppland
+Rakai
+Bafing
+Mullaitivu
+Ballymena
+Razgrad
+Komárom-Esztergom
+Nwoya
+Bazèga
+Zoundwéogo
+Kurunegala
+Sa Kaeo
+East Dunbartonshire
+Ghadames
+Bayan-Ölgii
+Aveyron
+North Aegean
+Buri Ram
+East Renfrewshire
+Yukon
+Oro
+Hodh El Gharbi
+Vukovar-Syrmia
+Lipkovo
+Nahouri
+Kibaale
+Jersey
+Northern
+Clare
+Lovech
+Csongrád-Csanád
+Karuzi
+Sisak-Moslavina
+Newry and Mourne
+Matam
+Dowa
+Toplica
+Chukha
+Ismayilli
+Nuwara Eliya
+Betsiboka
+Jász-Nagykun-Szolnok
+Soroca
+Madang
+Carlow
+Doboj
+
+Trarza
+Bamingui-Bangoran Prefecture
+Jerash
+Kérouané Prefecture
+
+Baranya
+Dubrovnik-Neretva
+Dibër
+La Unión
+Rocha
+Jonglei
+Sofia
+Plateaux
+Gorizia
+Manche
+
+Pando
+
+Tawi-Tawi
+Saint Ann
+Ziro
+Al Wakrah
+Rēzekne
+Sourou
+Anjouan
+Ialoveni
+Río Negro
+East New Britain
+Southern Highlands
+Isle of Man
+Luxembourg
+Kerry
+Guadalcanal
+Ioba
+Siyazan
+Treinta y Tres
+Jura
+Denbighshire
+Artvin
+Unguja South
+Koper
+
+Bougouriba
+Coleraine
+West Dunbartonshire
+Thurgau
+Kalungu
+
+Tougué Prefecture
+Tafilah
+Želino
+Ratak Chain
+Utena
+Diego Martin Regional Corporation
+Pita Prefecture
+Ash Sharqiyah North
+Mali Prefecture
+Rumphi
+Gros Islet Quarter
+Fuzuli
+Zaghouan
+Belluno
+Moray
+Kourwéogo
+
+Oudomxay
+Stung Treng
+Radoviš
+Chin State
+Orhei
+Isle of Wight
+Pastaza
+Ömnögovi
+
+El Progreso
+Ogooué-Ivindo
+Nan
+Ranong
+Saint George
+Sal
+Gers
+Novo Mesto
+Jufra
+Abim
+Bjelovar-Bilogora
+Preah Vihear
+Pamplemousses
+Birkirkara
+Velenje
+Al Jahra
+Sucumbíos
+Namentenga
+Butaleja
+Caazapá
+Vichada
+Ntcheu
+Kamwenge
+Phayao
+Hajdú-Bihar
+Providenciales and West Caicos
+Dokolo
+Morona-Santiago
+Angus
+East Lothian
+El Seibo
+Agdash
+Luang Namtha
+Laois
+Mosta
+Mountain
+Gjirokastër
+Gotland
+Lahij
+Forécariah Prefecture
+Lot
+Dhaulagiri Zone
+Transnistria
+Shabran
+Wanica
+Ararat
+Hajigabul
+Debub
+Tearce
+Karas
+Somogy
+Enna
+Ohangwena
+Ardahan
+Nenets Autonomous Okrug
+Comrat
+Flores
+Bel Air
+Edineț
+Westmeath
+Oshikoto
+Valmiera
+Ogre
+Karak
+Kildare
+Selenge
+Khentii
+Haute-Loire
+Kampot
+Carbonia-Iglesias
+Omaheke
+Namutumba
+Sliema
+Donegal
+Nakaseke
+Quba
+Kiboga
+Tongatapu
+Tsirang
+Portalegre
+Koundara Prefecture
+Mehedinți
+Logar
+Bundibugyo
+Agsu
+Valle
+Koprivnica-Križevci
+Fermo
+Uthai Thani
+Bolívar
+Orahovac
+Wicklow
+Bomi
+Bobonaro
+Bolikhamsai
+Lobaye Prefecture
+Kanungu
+Meuse
+Kampong Thom
+Căușeni
+Yasothon
+Intibucá
+Arkhangai
+Cova Lima
+Wexford
+Aargau
+Punakha
+Richmond upon Thames
+Gnagna
+
+Alpes-de-Haute-Provence
+Nord-Est
+Nakhon Nayok
+Salavan
+Southern Red Sea
+Santa Catarina
+Cayo
+Tauragė
+San José de Ocoa
+Rivière du Rempart
+Omagh
+Monte Plata
+Jēkabpils
+Dinguiraye Prefecture
+Monaragala
+
+Kriva Palanka
+Qazax
+Čučer-Sandevo
+
+Tolna
+Ilfov
+Gevgelija
+Sligo
+Kaliro
+Balé
+Andorra la Vella
+Tartar
+Clackmannanshire
+Cabañas
+Mwanza
+Northwest Territories
+Madriz
+Saatly
+Brakna
+Isla de la Juventud
+Famagusta
+Sinoe
+
+Nord-Trøndelag
+Sekong
+Azores
+Sing Buri
+Castries Quarter
+Saint Thomas
+Tasman
+Boquerón
+Haute-Saône
+Dornogovi
+Abyan
+Kakheti
+Mališevo
+Beyla Prefecture
+Koulpélogo
+Goygol
+Southern Peninsula
+Antrim
+Gegharkunik
+
+Herceg Novi
+Tadjourah
+
+Negotino
+Tavush
+Pljevlja
+Shusha
+Chari-Baguirmi
+Chalatenango
+Sironko
+Vibo Valentia
+Strășeni
+Northeastern
+Basel-Landschaft
+Sondrio
+Ratanakiri
+Zamboanga Sibugay
+Tutong
+Ang Thong
+Ifugao
+Mandiana Prefecture
+Kurdamir
+Aberdeenshire
+Point Fortin
+Ghanzi
+Leposavić
+Liquiçá
+Al Khor
+West New Britain
+Moyo
+Kyankwanzi
+Jwaneng
+Ceredigion
+Szabolcs-Szatmár-Bereg
+Lezhë
+Oddar Meanchey
+Baoruco
+Neftchala
+Centre
+Eastern Highlands
+Outer Hebrides
+Ardèche
+Larne
+Tipperary
+Solothurn
+Gwynedd
+Midlothian
+Southern Leyte
+Al Jawf
+East Sepik
+Vinica
+Sükhbaatar
+Bilasuvar
+Bujumbura Rural
+Debar
+
+Flacq
+Budva
+Noumbiel
+comarca Ngäbe-Buglé
+Ptuj
+Kegalle
+Musandam
+Pailin
+Haut-Mbomou Prefecture
+Unity
+Salaspils
+Rivière Noire
+Maekel
+Tunapuna-Piarco Regional Corporation
+Bar
+Ngora
+Kisoro
+Bosnian Podrinje Canton
+Govi-Altai
+Aragatsotn
+
+La Paz
+Vila Real
+Vrapčište
+Mechi Zone
+Arta
+Samtskhe–Javakheti
+Delčevo
+Viljandi
+Aileu
+Bulgan
+Laghman
+Namayingo
+Kayah State
+Mohéli
+Babek
+Lautém
+Tungurahua
+Grand Port
+Monte Cristi
+Zvečan
+Tobago
+Ariège
+Töv
+Isernia
+Hîncești
+Požega-Slavonia
+Qormi
+Ma'rib
+Thaba-Tseka
+Florești
+Moka
+Mulanje
+Butambala
+Misiones
+Saint George
+
+Westmoreland
+Resen
+Bueng Kan
+Sark
+Tapoa
+Ilinden
+Dajabón
+Santiago Rodríguez
+Ermera
+Napak
+Lyantonde
+Zavkhan
+Coclé
+Ash Shati
+Tukums
+Banbridge
+Obiliq
+Morazán
+Caloocan
+Drochia
+Lwengo
+
+Baucau
+Manafwa
+Ocotepeque
+Sangre Grande Regional Corporation
+Ghōr
+Schwyz
+Creuse
+Escaldes-Engordany
+Nayala
+Inchiri
+Appenzell Ausserrhoden
+Port Louis
+Żabbar
+Chukotka Autonomous Okrug
+Tovuz
+Beylagan
+Offaly
+Kirundo
+Bokeo
+Sîngerei
+Chai Nat
+Obock
+Bijelo Polje
+Bogovinje
+Vas
+Romblon
+Orange Walk
+Zamora Chinchipe
+Western
+Lower River
+Astara
+Komondjari
+Trbovlje
+Cetinje
+Finnmark
+Međimurje
+Kompienga
+Cēsis
+Upper River
+Amudat
+Tinian
+Ralik Chain
+Lääne-Viru
+Zubin Potok
+Naxxar
+Muyinga
+Lozère
+Armagh
+Balakan
+Pader
+Sermersooq
+Ad Dali'
+Sigulda
+San Ġwann
+Fejér
+Brokopondo
+Ghat
+Foča
+
+Pembrokeshire
+Makamba
+Gadabay
+New Ireland
+Kandal
+Fermanagh
+Mokhotlong
+Pembroke
+Portland
+Fălești
+Leova
+Nógrád
+Thyolo
+Strabane
+Dondușeni
+Călărași
+
+Koror
+
+Guria
+Polonnaruwa
+Gorgol
+Pemagatshel
+Chuuk State
+Berovo
+St. Julian's
+Paktika
+Msida
+
+Monmouthshire
+Cacheu
+Kamnik
+Buliisa
+
+Taraclia
+Scottish Borders
+Phongsaly
+Sainyabuli
+Virovitica-Podravina
+Tarrafal
+Tagant
+Río San Juan
+Independencia
+Sanma
+Rarotonga
+Sveti Nikole
+Jesenice
+Argyll and Bute
+Gracias a Dios
+Domžale
+Eysturoy
+
+Mayo
+Nova Gorica
+Illizi
+Kilinochchi
+
+Saint George Basseterre
+
+Birżebbuġa
+Rîșcani
+Fgura
+Nickerie
+Aračinovo
+Medio Campidano
+Canindeyú
+Probištip
+Saare
+Galápagos
+Oio
+Jura
+Dennery Quarter
+Bakool
+Cimișlia
+Savanne
+Cuyuni-Mazaruni
+Bosilovo
+Glarus
+Pool
+Commewijne
+North-East
+Vasilevo
+Võru
+Dundgovi
+Penal-Debe Regional Corporation
+Zajas
+Biliran
+Agstafa
+
+Zabul
+La Estrelleta
+Kunene
+Ainaro
+Western Sahara
+Qakh
+Rabat
+Dungannon and South Tyrone
+Kingston
+Qabala
+Novo Selo
+Herrera
+Valga
+Cuvette-Ouest
+Livno
+Cavan
+Nisporeni
+Kgalagadi
+Škofja Loka
+Agago
+
+Żejtun
+San Pedro
+Dolneni
+Eastern District
+Pomeroon-Supenaam
+Paro
+Samaná
+Anglesey
+
+Mellieħa
+Attard
+Powys
+Guaviare
+Yagha
+Limavady
+Encamp
+Izola
+Lakshadweep
+Sandaun
+Wele-Nzas
+Pembroke Parish
+Gnaviyani Atoll
+Porto Novo
+Murska Sobota
+Samukh
+Mid Ulster
+Żebbuġ Gozo
+Berane
+Camenca
+Pedernales
+Ruyigi
+Żurrieq
+Longford
+Al Mahrah
+Boa Vista
+Rutland
+Marowijne
+Ulcinj
+
+Ordubad
+Bolama
+Mariehamn
+
+Zardab
+Dashkasan
+
+Al Mahwit
+Ntchisi
+Down
+Geylegphug
+Waterford
+
+Loyalty Islands
+Obwalden
+Sogn og Fjordane
+Hanover
+Kratovo
+Siquijor
+
+Glodeni
+Gobustan
+São Filipe
+Paraguarí
+Camiguin
+Santa Cruz
+Milne Bay
+Marsaskala
+Boffa Prefecture
+Mtskheta-Mtianeti
+Federally Administered Tribal Areas
+Princes Town
+
+West Herzegovina Canton
+Addu Atoll
+Stann Creek
+Dalaba Prefecture
+Couva-Tabaquite-Talparo
+Koubia Prefecture
+Briceni
+Tombali
+Kuldīga
+Marinduque
+
+Corozal
+Kačanik
+Oudalan
+Ħamrun
+Bauska
+Kosrae
+Olaine
+Batanes
+Ballymoney
+Postojna
+Masally
+Khojavend
+Lääne
+Saldus
+Preiļi
+Central River
+Haa Dhaalu Atoll
+Emberá-Wounaan Comarca
+Kisela Voda
+Grigoriopol
+West Coast
+Uri
+
+Chimbu
+Saint Thomas
+Ocnița
+
+Kosovo-Pomoravlje
+Palauli
+Telenești
+Serravalle
+Goranboy
+
+Magherafelt
+Mavrovo and Rostuša
+Rožaje
+
+Mae Hong Son
+
+Rubirizi
+Southern
+Reading
+Rutana
+Karnali Zone
+Lipljan
+Shiselweni
+Southern
+Wangdue Phodrang
+Quinara
+Logatec
+Los Santos
+Sarajevo-Romanija
+Siġġiewi
+Marsa
+Yomou Prefecture
+Talsi
+Bioko Sur
+Lubombo
+Bogdanci
+Tarxien
+Warwick
+Naftalan
+Kouilou
+Siparia Regional Corporation
+Aurora
+Dobele
+Sint Maarten
+Centro Sur
+Vakaga Prefecture
+Šentilj
+British Virgin Islands
+Muramvya
+Vrhnika
+North Abaco
+Kalbajar
+Zala
+Nidwalden
+Eastern
+Rodrigues
+Demerara-Mahaica
+Guimaras
+Anenii Noi
+Saint Elizabeth
+Vlasenica
+Saint Paul
+Makedonska Kamenica
+Kočevje
+Aizpute
+London
+Saint George
+Klina
+Sant Julià de Lòria
+
+Western District
+Gaga'emauga
+Mondulkiri
+Chikwawa
+Saint Mary
+Monaghan
+Ogliastra
+
+North Andros
+Järva
+Trelawny
+Ștefan Vodă
+Likoma
+
+Sandys Parish
+Omusati
+Yardimli
+Santa Venera
+Bay Islands
+Sharur
+Manufahi
+Saint George
+Zangilan
+
+Slovenska Bistrica
+Ikskile
+Nunavut
+Western
+Kapisa
+Criuleni
+Yap State
+Saint Mary
+Ludza
+Devonshire
+Exuma
+River Gee
+
+Maidan Wardak
+Vayots Dzor
+Guainía
+Diekirch
+Cascade
+Federal Dependencies
+Slovenj Gradec
+Plaines Wilhems
+La Massana
+Western
+Orkney Islands
+Grosuplje
+Léraba
+Phalombe
+Malaita
+
+Domagnano
+Ravne na Koroškem
+Pohnpei State
+Nakasongola
+Štrpce
+Qubadli
+Krško
+Brežice
+Ajdovščina
+Krāslava
+Valletta
+Līvāni
+Ķekava
+Shetland Islands
+Laâyoune-Boujdour-Sakia El Hamra
+Ādaži
+Gulbene
+Laborie Quarter
+Aizkraukle
+Gaga'ifomauga
+Southampton
+Biombo
+Oghuz
+Madona
+Roscommon
+Limbaži
+Šmartno pri Litiji
+Kangarli
+Zagorje ob Savi
+Jõgeva
+Jomala
+Gaafu Dhaalu Atoll
+Barima-Waini
+Lika-Senj
+Annobón
+Saint Martin
+São Miguel
+Tuvalu
+Tivat
+Toledo
+Bumthang
+La Rivière Anglaise
+Saint Pierre and Miquelon
+Alūksne
+Luqa
+Șoldănești
+Mengeš
+
+Choiseul Quarter
+Birgu
+Viqueque
+Piran
+Sežana
+Vaduz
+Saint Barthélemy
+Saramacca
+Idrija
+Leeward Islands
+Radovljica
+Krivogaštani
+Stopiņi
+
+Lielvārde
+Hamilton
+Oued Ed-Dahab
+Kié-Ntem
+Khojali
+Manus
+Paget Parish
+Saint George
+Balvi
+Appenzell Innerrhoden
+Gulf
+Hrastnik
+Makedonski Brod
+Cantemir
+Moyle
+Črnomelj
+Kotor
+Smith's Parish
+Samtse
+Medvode
+Gibraltar
+Lélouma Prefecture
+Saint Philip
+Central Abaco
+Grand Cape Mount
+
+Quneitra
+Madinat ash Shamal
+
+Triesen
+Qeqqata
+Kruševo
+Danilovgrad
+
+Bled
+Saint Andrew
+Rapla
+Kārsava
+Põlva
+Rogaška Slatina
+Skenderaj/Srbica
+Baie Sainte Anne
+Lhaviyani Atoll
+Ascension
+North
+
+Žalec
+Šentjur
+Ta' Xbiex
+Slovenske Konjice
+Għaxaq
+Baie Lazare
+Leitrim
+Brvenica
+Oe-Cusse Ambeno
+Grand Kru
+Iklin
+Anse-aux-Pins
+Sevnica
+Prevalje
+Balzers
+Mont Fleuri
+Valka
+Shahbuz
+Plasnica
+Vieux Fort Quarter
+Ilirska Bistrica
+Aloja
+A'ana
+Ruše
+Borgo Maggiore
+Glacis
+Maio
+Eschen
+Demir Kapija
+Qaasuitsup
+Mauren
+Alto Paraguay
+Gbarpolu
+Mogila
+Tarrafal de São Nicolau
+Grand'Anse Praslin
+Sembabule
+Attapeu
+
+Apayao
+Krapina-Zagorje
+Potaro-Siparuni
+Anse Boileau
+Bel Ombre
+Transnistria
+Beau Vallon
+Mojkovac
+Staro Nagoričane
+Rosoman
+Mosteiros
+Tibesti
+Rankovce
+Zelenikovo
+Cerknica
+Iecava
+Temburong
+Enga
+La Digue
+Nadur
+Trzin
+Karbinci
+Miklavž na Dravskem Polju
+Plaisance
+Vavaʻu
+Anse Royale
+Mġarr
+Valandovo
+Pointe La Rue
+East Grand Bahama
+Gradsko
+Grand Turk
+Mwaro
+Dingli
+Šempeter–Vrtojba
+Xagħra
+Jegunovce
+Grobiņa
+Tržič
+Baldone
+Marsaxlokk
+Preddvor
+Saint Peter
+Saint John
+
+Plav
+River Cess
+Ribnica
+Žiri
+Tolmin
+
+Trebnje
+Konče
+Ljutomer
+Laško
+Mārupe
+Micoud Quarter
+Ozolnieki
+Khizi
+Saint John
+Dojran
+Mqabba
+Ribeira Grande de Santiago
+Xewkija
+Ribeira Grande
+Canillo
+Dravograd
+Lenart
+Tērvete
+Mežica
+Port Glaud
+Studeničani
+Zrnovci
+Kandava
+Kujalleq
+Brezovica
+Metlika
+Lija
+Inčukalns
+Santa Luċija
+Hiiu
+Gornja Radgona
+Šenčur
+Drugovo
+Qrendi
+Saint Anne Sandy Point
+South Eleuthera
+Lendava
+Saulkrasti
+Nīca
+Grevenmacher
+Amazonas
+Železniki
+Ngöbe-Buglé Comarca
+Kalkara
+Haa Alif Atoll
+
+Babīte
+Trashiyangtse
+
+
+
+British Indian Ocean Territory
+Kaafu Atoll
+Malampa
+
+Kolašin
+Mongar
+São Domingos
+Zreče
+Għajnsielem
+Gaafu Alif Atoll
+Saint John Figtree
+Soufrière Quarter
+Sowa
+Koknese
+Shaviyani Atoll
+Šoštanj
+Čaška
+Pļaviņas
+Tristan da Cunha
+Għargħur
+Ribeira Brava
+Lozovo
+Brocēni
+Radlje ob Dravi
+Baa Atoll
+Trongsa
+Debarca
+Saint John
+
+Westfjords
+Senglea
+Isabel
+Viļāni
+Rače–Fram
+Vevčani
+Saint Andrew
+Triesenberg
+
+Northwestern
+Saint Patrick
+Austurland
+Saint George Gingerland
+Hoče-Slivnica
+Aknīste
+Guna Yala
+Fiorentino
+Salacgrīva
+Racha-Lechkhumi and Kvemo Svaneti
+Saint Andrew
+Saint Paul Capisterre
+Pehčevo
+Škofljica
+Skrīveri
+Črna na Koroškem
+Kirkop
+Beltinci
+Aiwo
+Češinovo-Obleševo
+Saint Paul
+
+Novaci
+Braslovče
+Saint Thomas Middle Island
+Muta
+Darién
+Ruggell
+Vojnik
+Christ Church
+Demir Hisar
+Safi
+Ig
+Štore
+Saint Mark
+Dagana
+
+Brava
+Isles of Scilly
+Falkland Islands
+Ivančna Gorica
+Radenci
+Saint Joseph
+Ormož
+Radeče
+Borovnica
+Alif Dhaal Atoll
+Auce
+Coronie
+Makira-Ulawa
+Para
+Vecumnieki
+Stepanakert
+Pivka
+Thaa Atoll
+Christ Church Nichola Town
+Mozirje
+São Salvador do Mundo
+Ilūkste
+The Farrington
+Haʻapai
+Gżira
+Gasa
+Semič
+Qacha's Nek
+Lovrenc na Pohorju
+Jaunjelgava
+Žabljak
+Lhuntse
+Qala
+Manatuto
+Praslin Quarter
+Zilupe
+Mislinja
+Mērsrags
+Julfa
+Sadarak
+Atua
+Priekule
+Xgħajra
+Lemland
+
+Roja
+Dagda
+Laamu Atoll
+Vipava
+Skrunda
+Bohinj
+Saint John
+Marquesas Islands
+Qusar
+Šmarje pri Jelšah
+Long Island
+Central
+
+
+Naklo
+Cerklje na Gorenjskem
+Prebold
+Duplek
+Dundaga
+Sannat
+Charlotte
+Saint Patrick
+Gamprin
+Sheki
+
+Odranci
+Barbuda
+Bovec
+Kerċem
+
+Engure
+Cerkno
+Vodice
+Chiradzulu
+Noonu Atoll
+Vuzenica
+Saraj
+Raa Atoll
+Central
+Oslomej
+Dhaalu Atoll
+Rogatec
+Saint Paul Charlestown
+North Eleuthera
+
+Turnišče
+Harbour Island
+Plužine
+Gazi Baba
+North Caicos
+Viesīte
+ʻEua
+Miren–Kostanjevica
+Haa
+Paracel Islands
+Kranjska Gora
+Tafea
+Šentjernej
+Machinga
+Saint Mark
+Planken
+Meneng
+Eckerö
+Saint David
+Zhemgang
+Divača
+Oplotnica
+Saint James
+Selnica ob Dravi
+Horjul
+Saint David
+Saint Patrick
+Għarb
+Al Wusta
+Nereta
+Kanal ob Soči
+
+Dornava
+Vraneštica
+Anse la Raye Quarter
+Kidričevo
+Komenda
+
+Saint John Capisterre
+Saint Luke
+Uvea
+Občina Gorenja vas-Poljane
+Črenšovci
+Cat Island
+Torba
+
+Paul
+Saint Andrew
+Príncipe
+Miquelon-Langlade
+Viļaka
+Kobarid
+Ljubno
+Tuamotu Archipelago
+Yaren
+
+Skopje
+Saint David
+São Lourenço dos Órgãos
+Andrijevica
+Aglona
+Žužemberk
+Choiseul
+Gornji Grad
+Austral Islands
+Saint Helena
+Jaunpils
+Lumparland
+Meemu Atoll
+Saint Philip
+Nuristan
+Carriacou and Petite Martinique
+Saint Peter
+Mirna Peč
+
+Ropaži
+Markovci
+Dobrovnik
+Moravče
+Polzela
+Benedikt
+Chiesanuova
+Boe
+Bimini
+
+Blowing Point
+Alsunga
+Aiga-i-le-Tai
+Ordino
+Kungota
+Dobrova–Polhov Gradec
+Pesnica
+Videm
+Veržej
+Rundāle
+Saint Peter
+
+Dolenjske Toplice
+Norfolk Island
+Sandy Hill Bay
+Fa'asaleleaga
+Manu'a Islands
+Trashigang
+Nazarje
+Velika Polana
+Loška Dolina
+Vitanje
+Pāvilosta
+Hajdina
+Munxar
+
+Grenadines
+Sodražica
+San Salvador Island
+
+South Caicos and East Caicos
+Baiti
+Vransko
+
+Starše
+Ijuw
+Hrpelje-Kozina
+Gorišnica
+Saint Mary Cayon
+Satupa'itea
+Carnikava
+Vaisigano
+Dol pri Ljubljani
+Litija
+
+Moravske Toplice
+Velike Lašče
+Saint Lucy
+Lukovica
+Upper Demerara-Berbice
+Peleliu
+
+Grad
+Buada
+Garkalne
+Žirovnica
+Cankova
+
+Samdrup Jongkhar
+Komen
+
+Šmartno ob Paki
+Kozje
+Šavnik
+Puconci
+Föglö
+Għasri
+Križevci
+Niue
+Saint Joseph
+Sopište
+Majšperk
+Sipaliwini
+Rota
+Saint Peter Basseterre
+Trinity Palmetto Point
+Dobrepolje
+Ngaraard
+Bistrica ob Sotli
+Saint Peter
+Jezersko
+Temotu
+Dobrna
+Jervis Bay Territory
+Apače
+Kobilje
+Vaavu Atoll
+Sveta Ana
+Rogašovci
+Tokelau
+Saint Lawrence
+Brändö
+Durbe
+
+Rucava
+Saint James Windward
+Ngarchelong
+Sigave
+Inagua
+Šalovci
+Gornji Petrovci
+Luče
+Vårdö
+Tabor
+Ribnica na Pohorju
+Žetale
+Kumlinge
+Juršinci
+Saint Thomas Lowland
+Podlehnik
+Kuzma
+Anibare
+Loški Potok
+Trnovska Vas
+Kökar
+Podvelka
+Brda
+Nibok
+Sveti Andraž v Slovenskih Goricah
+Niuas
+Ngchesar
+Bloke
+Melekeok
+Aimeliik
+Razkrižje
+Agaléga
+Škocjan
+Crooked Island
+Alo
+Mount Athos
+Podčetrtek
+Mayaguana
+Ngiwal
+Ngardmau
+Solčava
+Sveti Jurij ob Ščavnici
+Mtarfa
+Angaur
+Kayangel
+Destrnik
+Sottunga
+Chatham Islands
+Cerkvenjak
+Ngeremlengui
+
+Dobje
+Rum Cay
+Va'a-o-Fonoti
+Kostel
+Ragged Island
+Airai
+Pitcairn Islands
+Kerguelen Islands
+Hatohobei
+Swains Island
+Sonsorol
+
+South Georgia and the South Sandwich Islands
+Raymah
+Zombo
+Serere
+Ntoroko
+Buhweju
+Mitooma
+Maracha
+Kibuku
+Katakwi
+Gomba
+Kalangala
+Kaberamaido
+Kaabong
+Bulambuli
+Bukwo
+Bukomansimbi
+Bukedea
+Bududa
+Kween
+Amuria
+Amolatar
+Alebtong
+
+Nakapiripirit
+Vaiņode
+Sala
+Riebiņi
+Krimulda
+
+Neno
+
+Ngatpang
+Rotuma
+Saint Thomas
+Acklins
+Moore's Island
+Central Eleuthera
+Black Point
+West End
+The Quarter
+Stoney Ground
+Saint Anthony
+
+
+
+
+Oyam
+Amuru
+Buvuma
+Otuke
+Lamwo
+Penama
+Faafu Atoll
+	
+1	Beijing
+3	Guangzhou
+7	Ho Chi Minh City
+10	Mumbai
+12	Mexico City
+17	Moscow
+18	Dhaka
+19	Seoul
+22	Cairo
+23	Xi’an
+24	Johannesburg
+25	Nanjing
+28	London
+29	New York City
+31	Bengaluru
+32	Hanoi
+35	Bogotá
+38	Baghdad
+41	Tehran
+51	Singapore
+53	Dar es Salaam
+54	Saint Petersburg
+55	Alexandria
+62	Cape Town
+65	Jeddah
+67	Kolkata
+69	Surat
+70	Yangon
+72	Kabul
+75	Giza
+80	Riyadh
+84	Chattogram
+85	Addis Ababa
+92	Dubai
+107	Busan
+122	Kyiv
+123	İzmir
+149	Haiphong
+152	Mogadishu
+165	Algiers
+167	Baku
+183	Brasília
+188	Havana
+198	Aleppo
+209	Tashkent
+213	Hamburg
+223	Hyderabad
+224	Beirut
+228	Bucharest
+236	Omdurman
+245	Abu Dhabi
+247	Sharjah
+260	Tai’an
+264	Warsaw
+268	Vienna
+269	Barcelona
+271	Mosul
+282	Lu’an
+286	Novosibirsk
+291	Manila
+296	León de los Aldama
+297	Makkah
+298	Philadelphia
+301	Damascus
+307	Isfahan
+316	Kobe
+321	Khulna
+327	Nashik
+333	Adelaide
+344	Karaj
+345	Kathmandu
+353	Agra
+365	Rājkot
+369	Huế
+373	N'Djamena
+393	Madinah
+398	Xiangyang
+402	Da Nang
+410	Kalyān
+412	Nizhniy Novgorod
+419	Shiraz
+420	Heshan
+437	Karbala
+446	Chelyabinsk
+449	Shymkent
+452	Ghāziābād
+457	Fes
+462	Aurangabad
+471	Varanasi
+477	Copenhagen
+480	Yerevan
+487	Rostov-on-Don
+491	Ufa
+502	Krasnoyarsk
+510	Ciudad Nezahualcoyotl
+515	Goyang-si
+518	Gwalior
+520	Gqeberha
+521	Tbilisi
+522	Voronezh
+527	Tangier
+536	Kirkuk
+537	Ashgabat
+543	Köln
+547	Brussels
+554	Odesa
+566	San Jose
+567	Sholapur
+568	Marrakesh
+586	Jerusalem
+589	Cebu City
+603	Kitakyushu
+604	Taiz
+611	Nay Pyi Taw
+613	Mysuru
+616	Seongnam-si
+617	Cartagena
+629	Bahawalpur
+635	Bishkek
+643	Gurugram
+648	Sulaymaniyah
+667	Cheongju-si
+670	Bucheon-si
+673	Al Ain City
+676	Ulan Bator
+693	Valencia
+699	Kraków
+713	Muscat
+714	Zarqa
+734	Tyumen
+738	Rajshahi
+745	Alīgarh
+750	Andijon
+751	Bareilly
+758	Cagayan de Oro
+769	Al Ḩudaydah
+787	Morādābād
+792	Zaporizhzhya
+795	Latakia
+797	Warangal
+799	Tolyatti
+820	Ta’if
+827	Zaragoza
+828	Sevilla
+829	Baise
+837	Dushanbe
+855	Athens
+863	Acapulco de Juárez
+865	Puducherry
+877	Frankfurt am Main
+879	Palermo
+880	Izhevsk
+884	Detroit
+887	Bikaner
+897	Al Aḩmadī
+899	Chisinau
+901	Jambi City
+909	Barnaul
+915	Ulyanovsk
+920	Irkutsk
+921	Ansan-si
+922	Al Mansurah
+940	Yaroslavl
+941	Gothenburg
+944	Jhang Sadr
+945	Ha'il
+950	Tuxtla
+951	Kryvyy Rih
+962	Makhachkala
+965	Samarkand
+968	Mukalla
+973	Málaga
+988	Genoa
+1000	Herāt
+1012	Meknes
+1015	Dresden
+1016	Orenburg
+1051	Kolhāpur
+1055	Sevastopol
+1058	Bremen
+1065	Kalaburagi
+1076	Novokuznetsk
+1077	Ryazan’
+1078	Ji’an
+1086	Aqsu
+1094	Ar Raqqah
+1100	Antwerp
+1101	Assiut
+1102	Hamadān
+1114	Mazār-e Sharīf
+1115	Kandahār
+1124	Qui Nhon
+1128	Victoria de Durango
+1129	Lisbon
+1137	Hannover
+1138	Edinburgh
+1149	Heroica Matamoros
+1163	Kashgar
+1165	Najrān
+1172	Duisburg
+1173	Āsansol
+1174	Arāk
+1176	Homyel'
+1177	Aktobe
+1183	Mangaluru
+1198	Cheboksary
+1204	Belagavi
+1208	Port Sudan
+1218	Sahāranpur
+1223	Bhātpāra
+1224	Jijiga
+1225	Tula
+1226	Najaf
+1239	Hargeysa
+1250	The Hague
+1256	Murcia
+1261	Kenitra
+1262	Seeb
+1265	Mykolayiv
+1275	Gonder
+1278	Longshan
+1279	Ikare
+1281	Vũng Tàu
+1290	Ḩamāh
+1298	Ţarţūs
+1299	Mek'ele
+1300	Nazrēt
+1304	Al Hillah
+1306	Namp’o
+1322	Juba
+1329	Kursk
+1333	Patiāla
+1348	Mawlamyine
+1354	Bei’an
+1356	Ado-Ekiti
+1373	Vinnytsya
+1374	Ismailia
+1375	Ningde
+1378	Cusco
+1382	Bryansk
+1384	Sumgayit
+1389	Al Kharj
+1393	Xalapa de Enríquez
+1398	Al Ḩasakah
+1399	Luxor
+1401	Awasa
+1426	Zürich
+1435	Jhānsi
+1446	Ardabīl
+1447	Ballari
+1452	Kom Ombo
+1455	Gujangbagh
+1457	Panama City
+1470	Tarlac City
+1477	Bhāgalpur
+1487	Luhansk
+1495	Bologna
+1506	Pasto
+1533	Kākināda
+1546	Aswān
+1558	Rajamahendravaram
+1582	Puerto La Cruz
+1597	Kollam
+1602	Bilāspur
+1616	Al Qadarif
+1620	New Orleans
+1621	Keelung
+1632	Ulan-Ude
+1654	Brahmapur
+1658	Misratah
+1659	Cuíto
+1671	Mahilyow
+1675	Ras Al Khaimah
+1680	Tarsus
+1682	Bahir Dar
+1689	Arkhangel’sk
+1696	Chita
+1718	Toamasina
+1729	Cabanatuan City
+1743	Dihok
+1744	Kaluga
+1751	Makiyivka
+1771	Wŏnju
+1772	Wad Medani
+1774	Nukus
+1780	Kochi
+1785	Ganja
+1792	Oral
+1797	Tongshan
+1802	Wŏnsan
+1805	Chānda
+1808	Sochi
+1810	Vijayapura
+1812	Chongjin
+1817	Córdoba
+1834	Shivamogga
+1839	Osh
+1845	Shāhjānpur
+1853	Ust-Kamenogorsk
+1857	Al Diwaniyah
+1867	Constanţa
+1869	Thessaloníki
+1879	Cherepovets
+1882	Al-Kut
+1888	Kingston upon Hull
+1899	Catania
+1901	Nizāmābād
+1906	Sariwŏn-si
+1912	Kurgan
+1926	Tumkūr
+1931	Fīrozābād
+1935	Damietta
+1949	Orël
+1956	Karnāl
+1959	Rosetta
+1960	Barddhamān
+1965	Augsburg
+1971	Surgut
+1986	Fergana
+2001	Rāmpur
+2003	Panipat
+2007	Murmansk
+2022	Al Hufūf
+2025	Semey
+2032	Thanjavur
+2033	Kariega
+2037	Atyrau
+2043	Karīmnagar
+2049	Sonīpat
+2054	Sinŭiju
+2080	Haifa
+2081	Århus
+2091	Minya
+2099	Chernihiv
+2116	Bukhara
+2120	St. Louis
+2131	Qarshi
+2136	Khomeynī Shahr
+2138	Imphal
+2145	Komsomolsk-on-Amur
+2152	Saugor
+2156	Linxia Chengguanzhen
+2157	Khmelnytskyi
+2159	Saddiqabad
+2165	Istaravshan
+2166	Turpan
+2169	Banī Suwayf
+2177	Jalālābād
+2195	Cherkasy
+2207	Birgañj
+2208	Yoshkar-Ola
+2211	Shibīn al Kawm
+2238	Gent
+2241	Ratlām
+2251	Chernivtsi
+2261	Chiayi City
+2268	Fukui-shi
+2272	Zhytomyr
+2292	Qo‘qon
+2304	Verona
+2308	Etāwah
+2309	Gasteiz / Vitoria
+2324	Pachuca de Soto
+2326	Sumy
+2338	Oaxaca
+2340	Mossamedes
+2346	Mueang Nonthaburi
+2361	Braşov
+2366	Qina
+2367	Bharatpur
+2378	Borūjerd
+2381	İskenderun
+2390	Timişoara
+2394	A Coruña
+2443	Gorgān
+2444	Nizhnevartovsk
+2446	Groningen
+2448	Braunschweig
+2451	Sīkar
+2452	Bago
+2453	Magdeburg
+2457	Trabzon
+2472	Hāpur
+2483	Novorossiysk
+2487	Hải Dương
+2491	Alappuzha
+2502	Klang
+2532	Āmol
+2534	Freiburg
+2537	Al Jubayl
+2559	Yakutsk
+2568	Kismayo
+2575	Nizhnekamsk
+2580	Rāichūr
+2585	Granada
+2589	Dzerzhinsk
+2611	Marka
+2612	Pāli
+2614	Mariupol
+2644	Tanjung Pinang
+2650	Turkistan
+2653	Staryy Oskol
+2663	Chang-hua
+2678	Varāmīn
+2687	Blagoveshchensk
+2691	Kremenchuk
+2693	Nāgercoil
+2708	Tongchuanshi
+2713	Mainz
+2714	Velikiy Novgorod
+2733	Shakhty
+2739	Neyshābūr
+2740	Sāveh
+2748	Mirzāpur
+2752	Messina
+2761	Chon Buri
+2776	Galaţi
+2796	Bidar
+2798	Lutsk
+2800	San Cristóbal de las Casas
+2805	Biysk
+2817	Kŭlob
+2830	Cartagena
+2841	Târgu Mureş
+2845	Mallawī
+2860	Nandyāl
+2861	Santa Cruz de Tenerife
+2871	Burhānpur
+2872	Ternate
+2873	Burgas
+2880	Sidi Bel Abbes
+2883	Kostanay
+2897	Shashamane
+2900	Pamplona
+2906	Phan Rang-Tháp Chàm
+2928	Hosapete
+2948	Dhangaḍhi̇̄
+2976	Bandundu Province
+2987	Barishal
+2990	Al Khums
+2994	Geneva
+3013	Puri
+3015	Nicosia
+3052	Arīsh
+3056	Yuzhno-Sakhalinsk
+3061	Khūy
+3070	Taranto
+3078	Parma
+3086	Kassel
+3092	Bīrjand
+3099	İzmit
+3104	Laayoune
+3113	Bhiwāni
+3115	Ciudad Lázaro Cárdenas
+3131	Ambāla
+3165	Machilīpatnam
+3178	Bojnūrd
+3186	Zlatoust
+3192	Khujand
+3208	Al Fallūjah
+3209	Jinshanlu
+3211	Kofu
+3230	Tottori-shi
+3233	Hosa’ina
+3258	Batumi
+3260	Pābna
+3264	Beersheba
+3275	Zamora de Hidalgo
+3283	Donostia / San Sebastián
+3284	Poza Rica de Hidalgo
+3286	Roxas City
+3291	Modena
+3300	Al Qāmishlī
+3318	Saarbrücken
+3321	Tirmiz
+3328	Reggio Calabria
+3334	Banhā
+3335	Bahraigh
+3349	Petropavlovsk-Kamchatsky
+3359	Ploieşti
+3379	Obuase
+3388	Jizzax
+3419	Proddatūr
+3422	Basel
+3438	Marsá Maţrūḩ
+3476	Pathānkot
+3486	Cuddalore
+3492	Myeik
+3546	Malāyer
+3574	Pilsen
+3578	Hoshiārpur
+3587	Mahābād
+3597	Pátra
+3600	Jamālpur
+3617	Novocherkassk
+3634	Nepalgunj
+3638	Greater Sudbury
+3639	Ulanhot
+3647	Bushehr
+3668	Sītāpur
+3673	Ðông Hà
+3675	Ḩawallī
+3684	Piraeus
+3689	‘Ibrī
+3698	Şalālah
+3707	Chirchiq
+3721	Suleja
+3726	Kunduz
+3736	Baubau
+3743	Rubtsovsk
+3749	San Juan de los Morros
+3752	's-Hertogenbosch
+3762	Hebron
+3796	Oldenburg
+3799	Catamarca
+3804	Dīla
+3809	Sāmarrā’
+3834	Salzburg
+3840	Livorno
+3842	Harar
+3890	Port Louis
+3909	Fu’an
+3940	Musanze
+3941	Medinīpur
+3945	Valle de La Pascua
+3949	Fyzābād
+3954	As Samawah
+3961	Baqubah
+3974	Gonbad-e Kāvūs
+3984	Regensburg
+4000	Kokshetau
+4043	Sabha
+4053	Kerch
+4082	Ciudad Delicias
+4084	Mbanza Kongo
+4106	Aktau
+4118	Lárisa
+4120	Debre Birhan
+4164	Urganch
+4171	Salamanca
+4192	Navoiy
+4232	Pyatigorsk
+4237	Shahrisabz
+4250	Nawābganj
+4261	Samālūţ
+4264	Maykop
+4281	Tarragona
+4282	Tobruk
+4289	Piteşti
+4301	Īlām
+4321	Buea
+4382	Sekondi-Takoradi
+4389	Kolār
+4393	Ksar El Kebir
+4404	Vĩnh Long
+4418	Bhisho
+4424	Irákleion
+4439	Dawei
+4478	Cẩm Phả Mines
+4484	Pyay
+4490	Kutaisi
+4497	Hinthada
+4533	Würzburg
+4546	Olmaliq
+4596	Ferrara
+4618	Limbe
+4628	Pīlibhīt
+4653	Nablus
+4733	Idlib
+4741	Kamyshin
+4753	Sakakah
+4755	Al Manāqil
+4809	Murom
+4812	Hāthras
+4864	Salerno
+4899	Bălţi
+4941	Salvaleón de Higüey
+4959	Manas
+4982	Behbahān
+4992	Xiulin
+4994	Cherkessk
+5011	Zābol
+5022	Bern
+5028	Siracusa
+5035	Ekibastuz
+5036	Algeciras
+5038	Lianhe
+5042	Bergamo
+5043	Ruse
+5055	Xilin Hot
+5063	Trento
+5083	Perugia
+5089	Nabatîyé et Tahta
+5092	Orekhovo-Zuyevo
+5142	Fujairah
+5144	Reykjavík
+5151	Lhasa
+5163	Brugge
+5165	Iguala de la Independencia
+5215	Achinsk
+5235	Heroica Guaymas
+5253	Cadiz
+5276	Taldykorgan
+5307	Noginsk
+5317	Sri Jayewardenepura Kotte
+5322	Banī Mazār
+5326	Yelets
+5338	Uzhhorod
+5349	Vlorë
+5356	Xiva
+5376	Aryanah
+5513	Dūmā
+5515	Novokuybyshevsk
+5564	Bokhtar
+5580	St. John's
+5597	Mbombela
+5603	Qingnian
+5613	Bataysk
+5614	Pisa
+5654	Leninsk-Kuznetsky
+5681	Baghlān
+5683	Trincomalee
+5698	An Nuhūd
+5705	As Salţ
+5732	Girardot City
+5733	Koblenz
+5744	Yevpatoriya
+5749	Taungoo
+5757	Sirte
+5773	Berdyansk
+5778	Novotroitsk
+5848	Puyang Chengguanzhen
+5862	Hidalgo del Parral
+5866	Jena
+5913	Edéa
+5929	Gardez
+5932	Teziutlan
+5990	Xincheng
+5995	Piatra Neamţ
+6002	Darnah
+6009	La Vega
+6029	Aurangābād
+6033	Ukhta
+6048	Novara
+6078	Khanty-Mansiysk
+6088	Ébolowa
+6152	Masjed Soleymān
+6160	Klagenfurt am Wörthersee
+6210	Hāgere Hiywet
+6237	Santiago de Compostela
+6242	Erie
+6245	Hualien City
+6283	Sarapul
+6291	Thimphu
+6316	Al Qaţīf
+6329	Balashov
+6334	Fasā
+6340	Dar‘ā
+6345	Kamyanets-Podilskyi
+6385	Naxçıvan
+6398	Magway
+6521	Zaxo
+6561	Aksum
+6617	Michurinsk
+6629	Dalai
+6653	Ozamiz City
+6664	Kineshma
+6667	Chīrāla
+6810	Lüleburgaz
+6814	Yulinshi
+6817	Thakhèk
+6842	Kuznetsk
+6846	Guliston
+6856	Kirovo-Chepetsk
+6878	Botoşani
+6890	Ancona
+6944	Gießen
+7023	Heroica Ciudad de Juchitán de Zaragoza
+7056	Surigao
+7060	Yeysk
+7068	Buzuluk
+7076	Kadugli
+7127	Ad Douiem
+7173	Paraiso
+7180	Toledo
+7222	Volos
+7245	Flensburg
+7250	Treviso
+7270	Birni N Konni
+7314	Gonaïves
+7322	Como
+7388	Timbuktu
+7413	Darhan
+7497	Yacuiba
+7513	Kelo
+7544	Cukai
+7551	Troitsk
+7600	Qal‘at Bīshah
+7607	Tamanghasset
+7616	Luzern
+7624	Yirga ‘Alem
+7633	Uman
+7644	Balqash
+7661	Reşiţa
+7665	Baudhuinville
+7690	Ravenna
+7694	Klin
+7769	Vorkuta
+7807	Kropotkin
+7819	Shadrinsk
+7829	Polotsk
+7867	Bistriţa
+7895	São João del Rei
+7962	Pakse
+7977	Hakkâri
+8026	Cozumel
+8069	Sarqant
+8152	Sakon Nakhon
+8189	Ciudad Choluteca
+8195	Sankt Gallen
+8306	Beidao
+8357	Bosaso
+8362	Ragusa
+8436	Birobidzhan
+8478	Fada N'gourma
+8520	Caserta
+8561	Beichengqu
+8568	Shumen
+8600	Nizwá
+8637	Saint John
+8697	Sopur
+8719	Sur
+8750	Panjim
+8807	Vol’sk
+8843	Châu Đốc
+8857	Chapayevsk
+8886	Izmayil
+8901	Rājbirāj
+8913	Āsosa
+8938	Dobrich
+9031	Borisoglebsk
+9038	Bouïra
+9113	Calbayog City
+9145	Ishim
+9152	Santo Domingo Tehuantepec
+9220	Oum el Bouaghi
+9252	Târgovişte
+9261	Aleksin
+9331	Kungur
+9367	I‘zāz
+9397	Lesosibirsk
+9456	Ioánnina
+9476	Sokhumi
+9499	Kumertau
+9506	Urgut Shahri
+9661	Taloqan
+9664	Tuapse
+9732	Shendi
+9816	Gorno-Altaysk
+9833	Novaya Balakhna
+9834	Limón
+9860	Graaff Reinet
+9898	Belebey
+9946	Rzhev
+9975	Tikhvin
+9976	Sagua la Grande
+10023	Bāmyān
+10073	Sibay
+10097	Jianguang
+10139	Gaalkacyo
+10166	Svobodnyy
+10171	Sal’sk
+10187	Anuradhapura
+10233	Shuya
+10337	Laascaanood
+10344	Kuwait City
+10386	Heroica Caborca
+10462	Meïganga
+10500	Azua
+10502	Chalkída
+10511	Umm Al Quwain City
+10525	As-Suwayda
+10552	Torbat-e Jām
+10560	Mikhaylovka
+10561	Solnechnogorsk
+10642	Benevento
+10658	Sérres
+10743	Lop Buri
+10794	Myaydo
+10809	Garoowe
+10824	Villa Hayes
+10839	Suiling
+10874	Roslavl’
+10887	Xam Nua
+10901	Ushuaia
+10935	Borovichi
+10948	Açu
+10970	Pul-e Khumrī
+11009	Ródos
+11059	Chumphon
+11196	Zouérat
+11209	Biel/Bienne
+11409	Kavála
+11441	Chaniá
+11442	Siena
+11487	Safaga
+11496	El Kef
+11512	Buguruslan
+11621	Ciudad de Huajuapan de León
+11633	Alexandroupoli
+11708	Zabīd
+11741	Pursat
+11838	Chake Chake
+11862	Nioro
+11908	Saint John’s
+11993	Tulun
+11998	Venice
+12067	Tadmur
+12107	Phra Nakhon Si Ayutthaya
+12121	Gelendzhik
+12194	Taxco de Alarcón
+12228	Chusovoy
+12246	Otradnyy
+12277	Ali Sabih
+12299	Hpa-An
+12345	Kanash
+12350	Monchegorsk
+12456	An Nabk
+12458	Gabú
+12503	Coeur d'Alene
+12518	Port of Spain
+12528	Verkhnyaya Salda
+12593	Megion
+12622	Gyzylarbat
+12627	Torzhok
+12686	Mao
+12855	San Lorenzo
+12884	Belaya Kalitva
+12924	Cutral-Có
+13003	Jawhar
+13032	Amursk
+13138	Middelburg
+13212	Pechora
+13368	Yefremov
+13538	Choibalsan
+13567	Si Sa Ket
+13615	Kamen’-na-Obi
+13704	Villa Constitución
+13793	Hlotse
+13908	Farah
+13918	Ḩajjah
+13928	Phatthalung
+14006	Bellinzona
+14034	Krasnoufimsk
+14098	Balykchy
+14197	Famagusta
+14204	Göyçay
+14210	Tikrīt
+14301	Alatyr’
+14381	Coburg
+14425	Lesozavodsk
+14442	Dzhankoy
+14453	Dover
+14477	Gay
+14571	Zelenokumsk
+14857	Apsheronsk
+14870	Al Mijlad
+14975	Luga
+14996	Corfu
+15225	Cape Girardeau
+15250	Guajará Mirim
+15253	Changyŏn
+15400	Letpandan
+15467	Nizhneudinsk
+15725	San José de los Cerrillos
+15730	Umm Hājar
+15740	Andkhoy
+15771	Al Bayda
+15806	Uglich
+15868	Batī
+16030	Köneürgenç
+16072	Tokār
+16094	Sukhothai
+16233	Schaffhausen
+16321	Saint Charles
+16416	Al Qunayţirah
+16718	Zorgo
+16728	Chur
+16740	Kasimov
+16769	Aosta
+16789	Shumerlya
+17030	Sitten
+17150	Zharkent
+17406	Zuwarah
+17420	Ceerigaabo
+17526	Puerto Cabezas
+17614	Ayagoz
+17631	Voznesensk
+17722	Kerki
+17726	Kampong Speu
+17794	Ciudad Sabinas Hidalgo
+17949	Babanūsah
+18000	Sélibaby
+18420	Anbyŏn-ŭp
+18524	Kudymkar
+18807	Rostov Veliky
+18975	New Iberia
+19098	Zug
+19122	Khorugh
+19175	Borzya
+19502	Sasovo
+19506	Yemanzhelinsk
+19515	Shiyeli
+19530	Bregenz
+19545	Mandalī
+19990	Chŏngju
+20269	Karasuk
+20365	Ölgii
+20417	Mytilene
+20440	Buri Ram
+20497	Kandyagash
+20505	Ayoun El Atrous
+20536	Bezhetsk
+20604	Aleysk
+20670	Eséka
+20681	Lovech
+20985	Sol’-Iletsk
+21022	Macau
+21055	Quesada
+21135	Boutilimitt
+21136	Kupyansk
+21148	Nikolayevsk-on-Amure
+21196	Asino
+21269	Kérouané
+21503	Gubakha
+21538	Trípoli
+21719	Kebili
+22056	Krasnoarmeysk
+22079	Severobaykal’sk
+22114	Tecax
+22257	Qacha’s Nek
+22416	Omutninsk
+22858	Dalandzadgad
+22886	Ebebiyin
+23211	Abong Mbang
+23331	Al Jahrā’
+23369	Ob’
+23531	Kalachinsk
+23922	Dudinka
+23986	Santa Cruz de El Seibo
+24035	L’govskiy
+24134	Laḩij
+24161	Forécariah
+24217	Bāgluṅ
+24369	Vel’sk
+24388	Massawa
+24675	Artashat
+24718	Sühbaatar
+24719	Undurkhaan
+24838	Sarandë
+25024	Nuku‘alofa
+25025	Pýrgos
+25601	Camabatela
+25625	Musan-ŭp
+25682	Karak City
+25859	Shimanovsk
+25906	Atoyac de Álvarez
+26302	Burunday
+27089	San Lorenzo de Esmeraldas
+27264	Sing Buri
+27422	Kratié
+27440	Kampong Thom
+27504	Saynshand
+27723	Petrovsk-Zabaykal’skiy
+27770	Bikin
+27886	Tadjoura
+27921	Ijevan
+27959	Sil-li
+28044	Ivdel’
+28188	Balykshi
+28465	Amargaḍhi̇̄
+28760	Embi
+29526	Coalcomán de Vázquez Pallares
+29806	Kurtamysh
+29944	Zemio
+29953	Wahiawā
+30221	Altai
+30241	Ashtarak
+30243	Zaysan
+30311	Heroica Ciudad de Tlaxiaco
+30379	Ilām
+30389	Karukh
+30403	Bu’aale
+30422	Tembedgha
+30586	Polyarnyy
+30853	Pallasovka
+31035	Nevel’sk
+31107	Dzuunmod
+31128	Puerto Aysén
+31352	Solothurn
+31410	Mizdah
+31674	As Sallūm
+31880	San Ignacio de Sabaneta
+32076	Sparta
+32123	Brak
+32180	San Francisco
+32468	Karusi
+32516	Bodaybo
+32928	Uzhur
+33201	Chai Nat
+33223	Winnie Mandela
+33349	Nerchinsk
+33523	Udachny
+33664	Schwyz
+33778	Técpan de Galeana
+34825	Gadabay
+34940	Ascensión
+35561	Maqat
+35974	Guapí
+36023	Kem’
+36674	Mŭynoq
+36675	Phôngsali
+36731	Tidjikja
+37301	Zhangaarqa
+37674	Champasak
+37744	Okondja
+38229	Gorē
+38256	Librazhd-Qendër
+38308	Uglegorsk
+38371	Mogocha
+38672	Ban Houayxay
+39152	Nazyvayevsk
+39332	Qalāt
+39509	Ghadames
+39860	Tepelenë
+40065	Nacozari Viejo
+40303	Santa Rosalía
+40465	Cambanugoy
+40571	Tshabong
+40903	Zmeinogorsk
+41033	Fort Liberté
+41083	Valdez
+41105	Samaná
+41307	Ermoúpolis
+42271	Waku Kungo
+42333	Al Ghayz̧ah
+43917	Ingeniero Guillermo N. Juárez
+44847	Ciudad Tula
+44965	Polýgyros
+44990	Jiangzi
+44998	Klyuchi
+45197	Vilyuysk
+45479	Cuencamé de Ceniceros
+45515	Qarabalyq
+46051	Ypacarai
+46231	Nowra
+47401	Irtyshsk
+47638	Ust-Nera
+47844	Shar
+48148	Qala i Naw
+48646	Ak’ordat
+49145	Sitia
+49225	Qamīnis
+49610	Miguel Ahumada
+49692	Hadibu
+51142	San Pablo Villa de Mitla
+51456	Aguelhok
+52035	Sen Monorom
+53950	Saint George's
+54381	Al ‘Alamayn
+54554	Susuman
+54849	Yeghegnadzor
+55572	Sémbé
+56610	Apía
+57080	Peace River
+57353	Valletta
+57437	Kishkenekol’
+61074	Caluula
+62055	Port Saint John’s
+63886	Bella Vista
+64476	Voss
+64890	The Pas
+65357	Tura
+66568	Torghay
+69434	Nieuw Amsterdam
+71366	28 de Noviembre
+72914	San Marino
+74081	Saryshaghan
+75025	Batagay
+78375	Karmah an Nuzul
+79230	Puerto Cortés
+80530	Teeli
+81246	Mezen’
+82000	River Cess
+86863	Luang Namtha
+89874	Taoudenni
+90497	Saranpaul’
+94289	Hlathikhulu
+98155	Provideniya
+104436	Marādah
+104784	Stanley
+108413	Baker Lake
+113166	Malè
+116135	Cambridge Bay
+120308	Bîr Mogreïn
+121479	Chornobyl
+127938	Kinngait
+128229	Verkhoyansk
+131511	Kingston South East
+132464	Mazatán
+134375	Lavrentiya
+136379	Capitán Pablo Lagerenza
+171569	Uelen
+177430	Grey Town
+191160	Deline
+192418	Atafu Village
+204414	Tall ‘Afar
+204495	Chitato
+205398	Algha
+212369	Dadukou
+212596	Wenlan
+218127	Ning’an
+218835	Capenda Camulemba
+221001	Cuíto Cuanavale
+228470	Wenquan

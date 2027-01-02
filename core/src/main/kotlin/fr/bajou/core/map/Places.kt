@@ -7,11 +7,14 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sqrt
 
-/** A town or village. [region] is a French department, a state, a province... and can be empty. */
-data class Place(val name: String, val region: String, val countryCode: String, val point: GeoPoint, val population: Int)
+/** A town or village. [region] is a French department, a state, a province... and can be empty. [name] and [region] are in French. */
+data class Place(
+    val name: String, val region: String, val countryCode: String, val point: GeoPoint, val population: Int,
+    val englishName: String = name, val englishRegion: String = region,
+)
 
 /** The towns and villages of the world, largest first, bundled in the app. Source: GeoNames. */
-class Places(bytes: ByteArray) {
+class Places(bytes: ByteArray, english: String = "") {
     private val latitudes: IntArray
     private val longitudes: IntArray
     private val populations: IntArray
@@ -19,6 +22,12 @@ class Places(bytes: ByteArray) {
     private val regions: List<String>
     private val names: Lines
     private val keys: Lines
+
+    /** Of every region, or nothing. */
+    private val englishRegions: List<String>
+
+    /** Only of the towns that have another name in French. */
+    private val englishNames: Map<Int, String>
 
     init {
         val b = ByteBuffer.wrap(bytes)
@@ -33,13 +42,19 @@ class Places(bytes: ByteArray) {
         regions = text().split('\n')
         names = Lines(text(), count)
         keys = Lines(text(), count)
+        englishRegions = english.substringBefore("\n\t\n").split('\n')
+        englishNames = english.substringAfter("\n\t\n", "").lineSequence().filter { it.isNotEmpty() }.associate { it.substringBefore('\t').toInt() to it.substringAfter('\t') }
     }
 
     val size get() = names.size
 
     operator fun get(i: Int): Place {
         val region = regions[regionOf[i].toInt()]
-        return Place(names[i], region.drop(2), region.take(2), GeoPoint(latitudes[i] / 1e5, longitudes[i] / 1e5), populations[i])
+        val name = names[i]
+        return Place(
+            name, region.drop(2), region.take(2), GeoPoint(latitudes[i] / 1e5, longitudes[i] / 1e5), populations[i],
+            englishNames[i] ?: name, englishRegions.getOrNull(regionOf[i].toInt()).orEmpty().ifEmpty { region.drop(2) },
+        )
     }
 
     /** Places whose name starts with [text], then those with a word that starts with it, largest first. */
@@ -117,7 +132,7 @@ class Places(bytes: ByteArray) {
         private const val KM_PER_UNIT = 111.195 / 1e5
 
         /** Reads the bundled list. Slow the first time: not on the main thread. */
-        fun bundled() = Places(resource("places.bin"))
+        fun bundled() = Places(resource("places.bin"), resource("english.txt").toString(Charsets.UTF_8))
 
         /** Same rule as `key` in `tools/map/build.py`: no accents, no capitals, words separated by spaces. */
         fun searchKey(text: String): String {

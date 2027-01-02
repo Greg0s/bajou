@@ -23,7 +23,7 @@ import kotlin.math.max
 
 /** Everything in the room. Without [life], a still picture. */
 @Composable
-internal fun RoomScene(art: RoomArt, state: RoomState, wall: List<MediaItem>, frames: FrameChange?, view: RoomView, life: RoomLife?, opening: () -> Float, modifier: Modifier) {
+internal fun RoomScene(art: RoomArt, state: RoomState, wall: List<MediaItem>, frames: FrameChange?, view: RoomView, life: RoomLife?, opening: () -> Float, modifier: Modifier, falls: () -> Float = { 0f }, sleeps: Boolean = false) {
     val resources = LocalResources.current
     val painter = remember(art, resources) { RoomPainter(art, resources) }
     val books = appearing(art.books, state.books)
@@ -51,7 +51,7 @@ internal fun RoomScene(art: RoomArt, state: RoomState, wall: List<MediaItem>, fr
             canvas.translate(framing.x, framing.y)
             canvas.scale(framing.scale, framing.scale)
             canvas.scale(zoom, zoom, art.width / 2, art.bottom * 0.7f)
-            painter.paint(canvas, life, books, boxes, floor, hung, bajou)
+            painter.paint(canvas, life, books, boxes, floor, hung, bajou, falls(), sleeps)
             canvas.restore()
         }
     }

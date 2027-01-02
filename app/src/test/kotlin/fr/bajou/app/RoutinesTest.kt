@@ -193,6 +193,7 @@ class RoutinesTest {
         }
     }
     @Test fun screenWhileTheOriginalsAreKept() = check("routines-keeping") { RoutinesScreen(state.copy(keepsOriginals = true), { _, _ -> }, {}, {}) }
+    @Test fun screenWithNightsOff() = check("routines-awake") { RoutinesScreen(state.copy(on = emptySet()), { _, _ -> }, {}, {}) }
     @Test fun screenLargeText() = check("routines-large-text", 2f) { RoutinesScreen(state.copy(on = emptySet(), noSpace = true), { _, _ -> }, {}, {}) }
 
     private fun checkTimeDialog(name: String) {

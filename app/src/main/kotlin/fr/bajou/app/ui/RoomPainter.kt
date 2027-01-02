@@ -23,6 +23,7 @@ import kotlin.math.sin
 /** Draws the room in the pixels of its picture. Keeps its buffers: it works for each frame. */
 internal class RoomPainter(private val art: RoomArt, private val resources: Resources) {
     private val room = Mesh(34, 76)
+    private val night by lazy { NightLight(art) }
     private val leaves = Mesh(6, 12)
     private val bodies = HashMap<BajouArt, Mesh>()
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
@@ -38,9 +39,9 @@ internal class RoomPainter(private val art: RoomArt, private val resources: Reso
 
     private fun picture(id: Int) = RoomPictures.get(resources, id)
 
-    fun paint(canvas: Canvas, life: RoomLife?, books: Appearing, boxes: Appearing, floor: Appearing, hung: List<Hung>, bajou: BajouArt) {
+    fun paint(canvas: Canvas, life: RoomLife?, books: Appearing, boxes: Appearing, floor: Appearing, hung: List<Hung>, bajou: BajouArt, falls: Float = 0f, sleeps: Boolean = false) {
         val time = life?.time ?: 0f
-        outside(canvas, time)
+        outside(canvas, time, falls)
         room(canvas, life)
         plant(canvas, life)
         floor(canvas)
@@ -50,18 +51,24 @@ internal class RoomPainter(private val art: RoomArt, private val resources: Reso
         pieces(canvas, boxes, 60f, life, backwards = false, ::boxAnswer)
         pieces(canvas, floor, 60f, life, backwards = false, ::photoAnswer)
         val petting = life?.petting
-        val pose = pose(time, life?.pokes().orEmpty(), bajou.smiling, petting?.level ?: 0f, if (petting == null) Offset.Zero else lean(bajou, petting.at))
+        // At night, closed eyes mean asleep.
+        val pose = pose(time, life?.pokes().orEmpty(), bajou.smiling && falls < 0.5f, petting?.level ?: 0f, if (petting == null) Offset.Zero else lean(bajou, petting.at), sleeps)
         canvas.save()
         // What sits in the armchair goes along with it.
         if (bajou.smiling) canvas.translate(0f, armchair(life, bajou.x + picture(bajou.rest).width / 2, SEAT))
         bajou.shade?.let { shade(canvas, it, 1f) }
         bajou(canvas, bajou, pose, petting)
         canvas.restore()
+        if (falls > 0f) {
+            night.darken(canvas, falls)
+            if (sleeps) night.dreams(canvas, falls, time, bajou.x + picture(bajou.rest).width * 0.80f, bajou.y + picture(bajou.rest).height * 0.10f)
+            night.shine(falls) { x, y, radius, strength -> glow(canvas, x, y, radius, strength, shine) }
+        }
         if (life == null || time <= 0f) return
         val flash = life.felt(Spot.Lamp, 1.2f) { 1.5f * exp(-1.6f * it) * min(1f, it * 2.5f) }
         // The lamp stands at the same place in both lights.
         if (flash > 0) eveningRoom.lights!!.lamp.let { glow(canvas, it.x, it.y, 430f, flash, shine) }
-        lights(canvas, life, steams = bajou.smiling)
+        lights(canvas, life, steams = bajou.smiling && !sleeps)
     }
 
     /** The end of the floor, stretched over [MORE_FLOOR]. */
@@ -88,17 +95,19 @@ internal class RoomPainter(private val art: RoomArt, private val resources: Reso
         canvas.drawBitmap(picture, null, onto, with)
     }
 
-    private fun outside(canvas: Canvas, time: Float) {
+    private fun outside(canvas: Canvas, time: Float, falls: Float) {
         val outside = art.outside
         val window = outside.window
         canvas.save()
         canvas.clipRect(window.left - 40, window.top - 40, window.right + 40, window.bottom + 40)
         layer(canvas, outside.sky)
+        if (falls > 0f) night.sky(canvas, time, falls)
         outside.clouds.forEachIndexed { i, id ->
             val cloud = picture(id)
             // From one side of the window to the other, then again.
             val way = window.width + cloud.width + 40
             val x = window.left - cloud.width - 20 + (way * (0.62f - 0.37f * i) + time * (9f - 3 * i)) % way
+            paint.alpha = (255 * (1 - 0.8f * falls)).toInt()
             canvas.drawBitmap(cloud, x, window.top + 40 + 95 * i, paint)
         }
         layer(canvas, outside.hills)

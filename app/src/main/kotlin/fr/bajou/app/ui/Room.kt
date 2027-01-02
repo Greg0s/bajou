@@ -83,7 +83,7 @@ internal val LocalRoomView = staticCompositionLocalOf { RoomView() }
  */
 @Composable
 fun RoomBackground(
-    state: RoomState, wall: List<MediaItem>, opening: () -> Float = { 1f }, frames: FrameChange? = FrameChange(LocalEmptyFrame.current),
+    state: RoomState, wall: List<MediaItem>, opening: () -> Float = { 1f }, frames: FrameChange? = FrameChange(LocalEmptyFrame.current), night: Night? = null,
     content: @Composable BoxScope.(HazeState) -> Unit,
 ) {
     val haze = rememberHazeState()
@@ -93,14 +93,16 @@ fun RoomBackground(
     val curtain = LocalCurtain.current
     SideEffect { curtain?.landing = { art.earsOnScreen(state.cheeks, it.width, it.height, view) } }
     val light = animateFloatAsState(if (state.lit) 1f else 0f, tween(900), label = "light")
+    val falls = animateFloatAsState(if (night != null) 1f else 0f, tween(1_200), label = "night")
+    val sleeps = night?.sleeps == true
     // Both lights are drawn only while one fades into the other.
     val showsDay by remember { derivedStateOf { light.value < 1f } }
     val showsEvening by remember { derivedStateOf { light.value > 0f } }
 
     @Composable
     fun Scene(life: RoomLife?) {
-        if (showsDay) RoomScene(dayRoom, state, wall, frames, view, life, opening, Modifier.fillMaxSize())
-        if (showsEvening) RoomScene(eveningRoom, state, wall, frames, view, life, opening, Modifier.fillMaxSize().graphicsLayer { alpha = light.value })
+        if (showsDay) RoomScene(dayRoom, state, wall, frames, view, life, opening, Modifier.fillMaxSize(), falls::value, sleeps)
+        if (showsEvening) RoomScene(eveningRoom, state, wall, frames, view, life, opening, Modifier.fillMaxSize().graphicsLayer { alpha = light.value }, falls::value, sleeps)
     }
     Box(Modifier.fillMaxSize().background(Palette.Wall).answersTouch(art, state, wall.size, frames, view, life)) {
         CountRoom()

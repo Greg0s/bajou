@@ -39,6 +39,7 @@ import fr.bajou.app.ui.Glass
 import fr.bajou.app.ui.GlassSwitch
 import fr.bajou.app.ui.Loading
 import fr.bajou.app.ui.Motion
+import fr.bajou.app.ui.Night
 import fr.bajou.app.ui.RoomBackground
 import fr.bajou.app.ui.RoomPage
 import fr.bajou.app.ui.Scenes
@@ -78,7 +79,7 @@ private fun Routines(state: RoutinesState, onTurn: (Routine, Boolean) -> Unit, o
     val opening = rememberOpening()
     val glass = Glass.Evening
     var choosing by rememberSaveable { mutableStateOf(false) }
-    RoomBackground(state.room, state.wall) { haze ->
+    RoomBackground(state.room, state.wall, night = Night(sleeps = Routine.Night in state.on)) { haze ->
         RoomPage(
             { ScreenHeader(stringResource(R.string.routines_title), onBack) },
             {

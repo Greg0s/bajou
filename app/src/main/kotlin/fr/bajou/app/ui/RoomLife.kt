@@ -194,19 +194,22 @@ internal fun stillPose(smiling: Boolean) = Pose(if (smiling) Face.Joy else Face.
  * [smiling] is the Bajou whose work is over: eyes closed with a smile, opened from time to time.
  * [pokes] are the seconds since each touch: they add up. Bajou closes its eyes under a hand, [petted] from 0 to 1, and leans its head towards it: [lean] goes from -1 to 1 both ways.
  */
-internal fun pose(time: Float, pokes: List<Float>, smiling: Boolean, petted: Float = 0f, lean: Offset = Offset.Zero): Pose {
-    if (time <= 0f) return stillPose(smiling)
+internal fun pose(time: Float, pokes: List<Float>, smiling: Boolean, petted: Float = 0f, lean: Offset = Offset.Zero, sleeps: Boolean = false): Pose {
+    if (time <= 0f) return if (sleeps) stillPose(smiling).copy(face = Face.Blink, nod = 1f) else stillPose(smiling)
     val poked = pokes.any { it > 0.05f && it <= POKED_SECONDS }
     val face = when {
         poked || petted > 0.25f -> Face.Joy
+        sleeps -> Face.Blink
         smiling && !awake(time) -> Face.Joy
         blinks(time) -> Face.Blink
         else -> Face.Rest
     }
+    // Asleep, only its breath and its ears move.
+    val looks = if (sleeps) 0f else 1f
     val wobble = softly(pokes.fold(0f) { sum, since -> sum + if (since in 0f..TOUCHED_SECONDS) 0.8f * exp(-2.8f * since) * sin(9f * since) else 0f }, 0.6f)
     return Pose(
-        face, breath = sin(time * 2 * PI.toFloat() / 3.8f), 
-        turn = glance(time, 3.7f, 0f).towards(1.5f * lean.x, petted), nod = (glance(time, 5.3f, 40f) * 0.5f).towards(1.2f * lean.y, petted),
+        face, breath = sin(time * 2 * PI.toFloat() / if (sleeps) 5.6f else 3.8f) * if (sleeps) 1.5f else 1f, 
+        turn = (looks * glance(time, 3.7f, 0f)).towards(1.5f * lean.x, petted), nod = (looks * glance(time, 5.3f, 40f) * 0.5f + 1 - looks).towards(1.2f * lean.y, petted),
         leftEar = flick(time, 6.1f, 1f) + wobble, rightEar = flick(time, 7.9f, 9f) - wobble, squash = wobble * 0.09f,
     )
 }

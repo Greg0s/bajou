@@ -69,7 +69,7 @@ class RoutinesTest {
 
     private fun await(what: String, seconds: Int = 30, ready: () -> Boolean) {
         repeat(seconds * 5) { if (ready()) return; Thread.sleep(200) }
-        throw AssertionError("Still waiting for: $what")
+        throw AssertionError("Still waiting for: $what. Notifications: ${texts()}")
     }
 
     private fun scan(): Uri? {

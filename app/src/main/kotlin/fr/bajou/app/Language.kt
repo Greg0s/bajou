@@ -54,5 +54,15 @@ fun Context.languageChange(): Configuration? {
     return spoken(current).takeIf { it != current }?.let { locale -> Configuration().apply { setLocale(locale) } }
 }
 
-/** For texts shown outside of a screen, such as notifications. */
-fun Context.inAppLanguage(): Context = languageChange()?.let(::createConfigurationContext) ?: this
+/**
+ * For texts shown outside of a screen, such as notifications. The choice is asked for each time: once every screen is closed,
+ * Android may give the rest of the app the language of the phone again. Numbers and sizes around these texts take their [locale].
+ */
+fun Context.inAppLanguage(): Context {
+    val current = locale
+    val tag = LanguageChoice(this).value.tag
+    val wanted = if (tag == null || tag == current.language) spoken(current) else Locale.forLanguageTag(tag)
+    return if (wanted == current) this else createConfigurationContext(Configuration().apply { setLocale(wanted) })
+}
+
+val Context.locale: Locale get() = resources.configuration.locales[0]

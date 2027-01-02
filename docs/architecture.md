@@ -60,7 +60,7 @@ Bajou speaks French and English, and follows the phone until the person picks on
 - Since Android 13 the system keeps the choice and restarts the screens. On Android 12, `LanguageChoice` keeps it and `MainActivity` applies it. It stays out of the backup: a new phone has its own language.
 - A text that exists in one language only fails `lintDebug`.
 - Dates, sizes and numbers go through `Format.kt` and `DatesFormat.kt`, which follow the same language as the texts. Never format one with the phone's own locale: a phone in Spanish would mix both.
-- Outside of a screen, such as in a notification, read texts from `inAppLanguage()`.
+- Outside of a screen, such as in a notification, read texts from `inAppLanguage()` and format with its `locale`: with every screen closed, the app may be back in the language of the phone.
 - `places.bin` holds the French names of towns and regions, `english.txt` what reads differently in English. A search finds both.
 - Names already given by the person, such as folders and presets, are never translated.
 

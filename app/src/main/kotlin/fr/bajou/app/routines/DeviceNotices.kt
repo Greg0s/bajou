@@ -12,6 +12,7 @@ import androidx.annotation.StringRes
 import fr.bajou.app.MainActivity
 import fr.bajou.app.R
 import fr.bajou.app.inAppLanguage
+import fr.bajou.app.locale
 import fr.bajou.app.ui.formatCount
 import fr.bajou.app.ui.formatSize
 import fr.bajou.core.routines.NightBlock
@@ -29,7 +30,7 @@ class DeviceNotices(private val context: Context) : Notices {
 
     override fun freshFiles(count: Int, gain: Long?) = show(
         FRESH, R.string.notice_fresh_title,
-        if (gain == null) plural(R.plurals.notice_fresh_copies, count) else plural(R.plurals.notice_fresh, count, formatSize(gain)), LightenActivity::class.java,
+        if (gain == null) plural(R.plurals.notice_fresh_copies, count) else plural(R.plurals.notice_fresh, count, formatSize(gain, texts.locale)), LightenActivity::class.java,
     )
 
     override fun nightBlocked(block: NightBlock, count: Int) = show(
@@ -39,7 +40,7 @@ class DeviceNotices(private val context: Context) : Notices {
 
     fun clearFresh() = manager.cancel(FRESH)
 
-    private fun plural(@PluralsRes id: Int, count: Int, vararg more: Any) = texts.resources.getQuantityString(id, count, formatCount(count), *more)
+    private fun plural(@PluralsRes id: Int, count: Int, vararg more: Any) = texts.resources.getQuantityString(id, count, formatCount(count, texts.locale), *more)
 
     private fun show(id: Int, @StringRes title: Int, text: String, target: Class<out Activity>, importance: Int = NotificationManager.IMPORTANCE_LOW) {
         // One channel per kind, so that the person can cut a single one in Android's settings. It has the name of its routine.

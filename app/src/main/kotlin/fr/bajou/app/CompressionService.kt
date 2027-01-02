@@ -64,7 +64,7 @@ class CompressionService : Service() {
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_shrink)
             .setContentTitle(texts.getString(R.string.working_title))
-            .setContentText(state?.let { texts.getString(R.string.working_position, formatCount(it.done), formatCount(it.total)) })
+            .setContentText(state?.let { texts.getString(R.string.working_position, formatCount(it.done, texts.locale), formatCount(it.total, texts.locale)) })
             .setProgress(1_000, ((state?.progress ?: 0f) * 1_000).toInt(), false)
             .setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true)
             .build()

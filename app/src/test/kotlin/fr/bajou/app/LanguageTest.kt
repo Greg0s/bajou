@@ -1,5 +1,6 @@
 package fr.bajou.app
 
+import android.app.NotificationManager
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import fr.bajou.app.routines.DeviceNotices
 import fr.bajou.app.ui.AppTheme
 import fr.bajou.app.ui.Navigation
 import fr.bajou.app.ui.formatSize
@@ -57,6 +59,15 @@ class LanguageTest {
         opensWith(FRENCH, "2,5 Mo")
         LanguageChoice(app).value = Language.Phone
         opensWith(ENGLISH, "2.5 MB")
+    }
+
+    /** With every screen closed, Android gives the app the language of the phone again. Routines often notify at that moment. */
+    @Test @Config(sdk = [32, 36], qualifiers = "en-rUS") fun aNotificationWithoutAnyScreenKeepsTheChoice() {
+        LanguageChoice(app).value = Language.French
+        assertEquals("the phone", "en", app.resources.configuration.locales[0].language)
+        DeviceNotices(app).freshFiles(1_200, 2_500_000)
+        val shown = app.getSystemService(NotificationManager::class.java).activeNotifications.single().notification
+        assertEquals("1 200 fichiers, 2,5 Mo à gagner. Touche pour alléger.", shown.extras.getCharSequence("android.text").toString().replace(Regex("[\u00A0\u202F]"), " "))
     }
 
     @Test @Config(sdk = [32, 36], qualifiers = "fr-w412dp-h915dp-420dpi") fun isPickedInTheSettings() {

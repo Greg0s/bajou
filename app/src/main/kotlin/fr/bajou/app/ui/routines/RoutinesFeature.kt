@@ -36,6 +36,7 @@ import fr.bajou.app.ui.Feature
 import fr.bajou.app.ui.formatDay
 import fr.bajou.app.ui.formatSize
 import fr.bajou.app.ui.formatTime
+import fr.bajou.app.ui.is24Hour
 import fr.bajou.app.ui.rememberSystemQuestion
 import fr.bajou.core.compress.Originals
 import fr.bajou.core.routines.NightBlock
@@ -145,7 +146,7 @@ private fun tileText(memory: RoutineMemory): String {
     val night = memory.lastNight?.takeIf { Routine.Night in memory.active && it.endedAt > Instant.now() - Duration.ofHours(18) }
     return when {
         night != null -> stringResource(R.string.routines_tile_gained, formatSize(night.gained))
-        Routine.Weekly in memory.active -> stringResource(R.string.routines_tile_weekly, formatDay(memory.weeklyAt.day), formatTime(memory.weeklyAt.time))
+        Routine.Weekly in memory.active -> stringResource(R.string.routines_tile_weekly, formatDay(memory.weeklyAt.day), formatTime(memory.weeklyAt.time, is24Hour()))
         Routine.Night in memory.active -> stringResource(R.string.routines_tile_night)
         Routine.RightAfter in memory.active -> stringResource(R.string.routines_tile_right_after)
         else -> stringResource(R.string.routines_tile_none)

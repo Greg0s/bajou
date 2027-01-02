@@ -81,7 +81,7 @@ class MemoryFlowTest {
         val notes = FakeMemoryNoteStore()
         open(services(sorted(), notes))
         waitFor("Tout est bon.")
-        compose.onNodeWithContentDescription("À propos").performClick()
+        compose.onNodeWithContentDescription("Réglages").performClick()
         tap("Mémoire de Bajou")
         waitFor("Le fichier ne contient aucune photo.")
         place.full = true
@@ -126,7 +126,7 @@ class MemoryFlowTest {
         phone.setContent { AppTheme { Meeting(services) { Navigation(services, false) {} } } }
         tap("Commencer")
         waitFor("3 éléments")
-        compose.onNodeWithContentDescription("À propos").performClick()
+        compose.onNodeWithContentDescription("Réglages").performClick()
         waitFor("Mémoire de Bajou")
         phone.emulateSavedInstanceStateRestore()
         waitFor("Mémoire de Bajou")

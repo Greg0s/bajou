@@ -83,18 +83,18 @@ class HomeViewModel(triage: Triage, wall: Wall, storage: PhoneStorage) : ViewMod
 @Composable
 fun HomeScreen(
     state: HomeState?, partialAccess: Boolean, features: List<FeatureTile>,
-    onSort: (LotId) -> Unit, onLots: () -> Unit, onReview: () -> Unit, onChangeAccess: () -> Unit, frames: FrameActions, onAbout: () -> Unit,
+    onSort: (LotId) -> Unit, onLots: () -> Unit, onReview: () -> Unit, onChangeAccess: () -> Unit, frames: FrameActions, onSettings: () -> Unit,
 ) {
     // The room comes into focus once the photos are known.
     Scenes(state, key = { it == null }) {
-        if (it == null) BlurredRoom { Loading() } else Home(it, partialAccess, features, onSort, onLots, onReview, onChangeAccess, frames, onAbout)
+        if (it == null) BlurredRoom { Loading() } else Home(it, partialAccess, features, onSort, onLots, onReview, onChangeAccess, frames, onSettings)
     }
 }
 
 @Composable
 private fun Home(
     state: HomeState, partialAccess: Boolean, features: List<FeatureTile>,
-    onSort: (LotId) -> Unit, onLots: () -> Unit, onReview: () -> Unit, onChangeAccess: () -> Unit, frames: FrameActions, onAbout: () -> Unit,
+    onSort: (LotId) -> Unit, onLots: () -> Unit, onReview: () -> Unit, onChangeAccess: () -> Unit, frames: FrameActions, onSettings: () -> Unit,
 ) {
     val overview = state.overview
     val room = overview.room
@@ -113,7 +113,7 @@ private fun Home(
                             stringResource(if (!room.lit) R.string.home_messy else if (!room.tidy) R.string.home_fresh else R.string.home_tidy),
                             Modifier.weight(1f).padding(top = 4.dp).semantics { heading() }, style = MaterialTheme.typography.headlineLarge,
                         )
-                        IconButton(onAbout, Modifier.springy(to = 0.92f)) { Icon(painterResource(R.drawable.ic_info), stringResource(R.string.about)) }
+                        IconButton(onSettings, Modifier.springy(to = 0.92f)) { Icon(painterResource(R.drawable.ic_sliders), stringResource(R.string.settings)) }
                     }
                 },
                 {

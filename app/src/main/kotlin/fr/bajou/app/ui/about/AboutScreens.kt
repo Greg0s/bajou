@@ -10,26 +10,40 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import fr.bajou.app.Language
 import fr.bajou.app.R
 import fr.bajou.app.ui.BlurredRoom
 import fr.bajou.app.ui.Glass
@@ -57,15 +71,18 @@ enum class Work(val file: String, @StringRes val text: Int, @StringRes private v
 }
 
 @Composable
-fun AboutScreen(
-    version: String, room: RoomState, wall: List<MediaItem>, noMailApp: Boolean,
-    onMemory: () -> Unit, onPrivacy: () -> Unit, onWrite: () -> Unit, onLicenses: () -> Unit, onBack: () -> Unit,
-) = PanelPage(R.string.about, room, wall, onBack) { glass ->
+fun SettingsScreen(
+    version: String, room: RoomState, wall: List<MediaItem>, language: Language, noMailApp: Boolean,
+    onLanguage: (Language) -> Unit, onMemory: () -> Unit, onPrivacy: () -> Unit, onWrite: () -> Unit, onLicenses: () -> Unit, onBack: () -> Unit,
+) = PanelPage(R.string.settings, room, wall, onBack) { glass ->
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    if (choosing) LanguageDialog(language, onDismiss = { choosing = false }) { choosing = false; if (it != language) onLanguage(it) }
     Column(Modifier.padding(8.dp, 4.dp), Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.about_promise), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.about_promise_text), color = glass.softText, style = MaterialTheme.typography.bodyMedium)
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Line(glass, R.drawable.ic_language, stringResource(R.string.language), stringResource(language.label)) { choosing = true }
         Line(glass, R.drawable.ic_box, stringResource(R.string.memory_title), stringResource(R.string.memory_row), onClick = onMemory)
         Line(glass, R.drawable.ic_lock, stringResource(R.string.about_privacy), stringResource(R.string.about_privacy_row), onClick = onPrivacy)
         Line(
@@ -76,6 +93,28 @@ fun AboutScreen(
     }
     Text(stringResource(R.string.about_version, version), Modifier.padding(8.dp, 0.dp, 8.dp, 4.dp), color = glass.softText, style = MaterialTheme.typography.bodySmall)
 }
+
+@Composable
+private fun LanguageDialog(chosen: Language, onDismiss: () -> Unit, onChoose: (Language) -> Unit) = AlertDialog(
+    onDismiss,
+    confirmButton = {},
+    dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
+    title = { Text(stringResource(R.string.language)) },
+    text = {
+        Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.selectableGroup()) {
+                for (language in Language.entries) Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).selectable(language == chosen, role = Role.RadioButton) { onChoose(language) }.heightIn(min = 56.dp),
+                    Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+                ) {
+                    RadioButton(language == chosen, null, Modifier.padding(start = 4.dp))
+                    Text(stringResource(language.label), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium)
+                }
+            }
+            Text(stringResource(R.string.language_why), style = MaterialTheme.typography.bodyMedium)
+        }
+    },
+)
 
 private val privacy = listOf(
     R.string.privacy_short to R.string.privacy_short_text,

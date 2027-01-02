@@ -151,6 +151,7 @@ class MainApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        LanguageChoice(this).apply()
         // Android forgets part of the plan when the phone restarts or the app is stopped by force.
         scope.launch { routineStore.memory.map { it.active to it.weeklyAt }.distinctUntilChanged().collect { (active, at) -> scheduler.match(active, at) } }
     }

@@ -1,0 +1,48 @@
+<resources>
+    <string name="choose_tile">Doublons</string>
+    <plurals name="choose_tile_left">
+        <item quantity="one">%1$s série</item>
+        <item quantity="other">%1$s séries</item>
+    </plurals>
+    <string name="choose_tile_done">Rien en double</string>
+
+    <string name="choose_title">Lesquelles garder ?</string>
+    <string name="choose_position">%1$d / %2$d</string>
+    <string name="choose_comparing">Je cherche les différences…</string>
+    <string name="choose_one_face">Le même visage sur %1$d photos prises à la suite. Touche toutes celles que tu gardes.</string>
+    <string name="choose_no_face">%1$d photos presque identiques. Touche toutes celles que tu gardes.</string>
+    <string name="choose_everyone_changes">Une ligne par personne, une colonne par photo. Touche toutes celles que tu gardes.</string>
+    <plurals name="choose_some_change">
+        <item quantity="one">%1$s visage sur %2$d change d’une photo à l’autre. Garde une ou plusieurs des %3$d photos.</item>
+        <item quantity="other">%1$s visages sur %2$d changent d’une photo à l’autre. Garde une ou plusieurs des %3$d photos.</item>
+    </plurals>
+    <string name="choose_nobody_changes">Les visages ne changent presque pas. Garde une ou plusieurs des %1$d photos.</string>
+    <plurals name="choose_unfold">
+        <item quantity="one">Voir le visage qui ne change pas</item>
+        <item quantity="other">Voir les %1$s visages qui ne changent pas</item>
+    </plurals>
+    <plurals name="choose_fold">
+        <item quantity="one">Replier l’autre visage</item>
+        <item quantity="other">Replier les %1$s autres</item>
+    </plurals>
+    <string name="choose_whole_photo">Voir la photo entière</string>
+    <string name="choose_whole_label">Photo %1$d en entier</string>
+    <string name="choose_photo">Photo %1$d</string>
+    <string name="choose_shown">Photo %1$d sur %2$d</string>
+    <string name="choose_keep_this">Garder cette photo</string>
+    <string name="choose_kept">Gardée</string>
+
+    <string name="choose_none_yet">Touche les photos à garder</string>
+    <string name="choose_keep_all">Tout garder</string>
+    <string name="choose_discard_all">Tout jeter</string>
+    <string name="choose_confirm">Garder %1$d, jeter %2$d</string>
+    <string name="choose_later">Plus tard</string>
+
+    <string name="choose_finished">C’est choisi</string>
+    <plurals name="choose_left_for_later">
+        <item quantity="one">%1$s série t’attend, tu pourras la reprendre depuis l’accueil.</item>
+        <item quantity="other">%1$s séries t’attendent, tu pourras les reprendre depuis l’accueil.</item>
+    </plurals>
+    <string name="choose_nothing">Rien en double</string>
+    <string name="choose_nothing_detail">Aucune copie identique, ni série de photos presque identiques à trier.</string>
+</resources>

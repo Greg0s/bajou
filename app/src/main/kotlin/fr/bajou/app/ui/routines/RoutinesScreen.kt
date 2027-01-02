@@ -47,6 +47,7 @@ import fr.bajou.app.ui.formatCount
 import fr.bajou.app.ui.formatDay
 import fr.bajou.app.ui.formatSize
 import fr.bajou.app.ui.formatTime
+import fr.bajou.app.ui.is24Hour
 import fr.bajou.app.ui.glass
 import fr.bajou.app.ui.rememberOpening
 import fr.bajou.app.ui.rises
@@ -131,7 +132,7 @@ private fun ChosenTime(at: WeeklyTime, onClick: () -> Unit) = Row(
     Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
 ) {
     Icon(painterResource(R.drawable.ic_clock), null)
-    Text(stringResource(R.string.weekly_at, formatDay(at.day), formatTime(at.time)), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(R.string.weekly_at, formatDay(at.day), formatTime(at.time, is24Hour())), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
     Icon(painterResource(R.drawable.ic_next), null, tint = Glass.Evening.softText)
 }
 

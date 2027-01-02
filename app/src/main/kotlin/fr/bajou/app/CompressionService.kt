@@ -33,7 +33,7 @@ class CompressionService : Service() {
     @OptIn(FlowPreview::class)
     override fun onCreate() {
         super.onCreate()
-        getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.working_channel), NotificationManager.IMPORTANCE_LOW))
+        getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(CHANNEL, inAppLanguage().getString(R.string.working_channel), NotificationManager.IMPORTANCE_LOW))
         val type = if (Build.VERSION.SDK_INT >= 35) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING else ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
         startForeground(ID, notification(job.state.value), type)
         awake = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "bajou:compression").apply { acquire(LIMIT_MS) }
@@ -59,11 +59,12 @@ class CompressionService : Service() {
     }
 
     private fun notification(state: CompressionProgress?): Notification {
+        val texts = inAppLanguage()
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_shrink)
-            .setContentTitle(getString(R.string.working_title))
-            .setContentText(state?.let { getString(R.string.working_position, formatCount(it.done), formatCount(it.total)) })
+            .setContentTitle(texts.getString(R.string.working_title))
+            .setContentText(state?.let { texts.getString(R.string.working_position, formatCount(it.done, texts.locale), formatCount(it.total, texts.locale)) })
             .setProgress(1_000, ((state?.progress ?: 0f) * 1_000).toInt(), false)
             .setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true)
             .build()

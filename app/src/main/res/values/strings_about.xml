@@ -1,40 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="about">À propos</string>
+    <string name="settings">Settings</string>
+    <string name="language">Language</string>
+    <string name="language_phone">Same as the phone</string>
+    <string name="language_why">If your phone uses a language Bajou doesn’t speak, Bajou speaks English.</string>
+    <!-- A language is written in itself, so that anyone finds their own. -->
+    <string name="language_french" translatable="false">Français</string>
+    <string name="language_english" translatable="false">English</string>
     <string name="about_version">Bajou %1$s</string>
-    <string name="about_promise">Tes photos restent chez toi</string>
-    <string name="about_promise_text">Bajou n’a pas accès à Internet. Rien ne quitte ton téléphone : ni compte, ni publicité, ni statistiques.</string>
-    <string name="about_privacy">Confidentialité</string>
-    <string name="about_privacy_row">Ce que Bajou lit, et pourquoi</string>
-    <string name="about_write">Nous écrire</string>
-    <string name="about_write_row">Une question, un souci, une idée</string>
-    <string name="about_licenses">Licences</string>
-    <string name="about_licenses_row">Les projets libres qui aident Bajou</string>
+    <string name="about_promise">Your photos stay with you</string>
+    <string name="about_promise_text">Bajou has no internet access. Nothing leaves your phone: no account, no ads, no statistics.</string>
+    <string name="about_privacy">Privacy</string>
+    <string name="about_privacy_row">What Bajou reads, and why</string>
+    <string name="about_write">Write to us</string>
+    <string name="about_write_row">A question, a problem, an idea</string>
+    <string name="about_licenses">Licenses</string>
+    <string name="about_licenses_row">The open projects that help Bajou</string>
     <string name="about_address" translatable="false">mintymoon.app@gmail.com</string>
     <!-- Shown in place of the row when the phone has no mail app. -->
-    <string name="about_write_to">Écris à %1$s</string>
+    <string name="about_write_to">Write to %1$s</string>
 
-    <string name="privacy_short">En bref</string>
-    <string name="privacy_short_text">Bajou ne collecte et n’envoie aucune donnée. Il n’a pas l’autorisation d’accéder à Internet.</string>
-    <string name="privacy_reads">Ce que Bajou lit</string>
-    <string name="privacy_reads_text">Tes photos et tes vidéos, leur date et leur lieu, pour les trier, les alléger et les ranger. Tout est lu sur ton téléphone.</string>
-    <string name="privacy_faces">Les visages</string>
-    <string name="privacy_faces_text">Pour comparer des photos presque identiques, Bajou repère les visages. Il ne reconnaît personne et n’en garde aucune trace.</string>
-    <string name="privacy_keeps">Ce que Bajou retient</string>
-    <string name="privacy_keeps_text">Tes choix de tri, tes dossiers, tes réglages, les lieux de tes photos et de quoi reconnaître les copies identiques. Désinstaller Bajou efface cette mémoire, jamais tes photos.</string>
-    <string name="privacy_backup">Le fichier de mémoire</string>
-    <string name="privacy_backup_text">Si tu l’enregistres, il contient le nom, la date et la taille de tes fichiers, tes choix et tes réglages, sans photo ni lieu. Il n’est pas chiffré, et c’est toi qui choisis où il va.</string>
-    <string name="privacy_trash">Tes originaux</string>
-    <string name="privacy_trash_text">Les photos jetées restent 30 jours dans la corbeille d’Android. Les originaux remplacés par leur version allégée aussi. Si tu actives « Garder les originaux », ils ne bougent pas.</string>
-    <string name="privacy_write">Si tu nous écris</string>
-    <string name="privacy_write_text">Ton message sert seulement à te répondre. Il est supprimé un an au plus tard après notre dernier échange. Pour toute question : %1$s.</string>
+    <string name="privacy_short">In short</string>
+    <string name="privacy_short_text">Bajou collects and sends no data. It doesn’t have permission to access the internet.</string>
+    <string name="privacy_reads">What Bajou reads</string>
+    <string name="privacy_reads_text">Your photos and videos, with their date and place, to sort, compress and organize them. Everything is read on your phone.</string>
+    <string name="privacy_faces">Faces</string>
+    <string name="privacy_faces_text">To compare near-identical photos, Bajou finds the faces in them. It recognizes no one and keeps no trace of them.</string>
+    <string name="privacy_keeps">What Bajou remembers</string>
+    <string name="privacy_keeps_text">Your sorting choices, folders, settings, the places of your photos and what it takes to recognize identical copies. Uninstalling Bajou erases this memory, never your photos.</string>
+    <string name="privacy_backup">The memory file</string>
+    <string name="privacy_backup_text">If you save it, it contains the name, date and size of your files, your choices and your settings, without any photo or place. It is not encrypted, and you choose where it goes.</string>
+    <string name="privacy_trash">Your originals</string>
+    <string name="privacy_trash_text">Discarded photos stay in Android’s trash for 30 days. So do originals replaced by their compressed version. If you turn on “Keep originals”, they don’t move.</string>
+    <string name="privacy_write">If you write to us</string>
+    <string name="privacy_write_text">Your message is only used to answer you. It is deleted one year after our last exchange at the latest. For any question: %1$s.</string>
 
-    <string name="work_mozjpeg">Allège les photos. Ce logiciel repose en partie sur le travail de l’Independent JPEG Group. Licences IJG et BSD.</string>
-    <string name="work_kvazaar">Allège les photos HEIC. Université de Tampere. Licence BSD.</string>
-    <string name="work_yunet">Repère les visages. Shiqi Yu. Licence BSD.</string>
-    <string name="work_map_name">GeoNames et Natural Earth</string>
-    <string name="work_map">Villes et carte du monde. Licence CC BY 4.0 et domaine public.</string>
-    <string name="work_font">Une police de l’application. Licence SIL OFL 1.1.</string>
-    <string name="work_android_name">Bibliothèques Android</string>
-    <string name="work_android">AndroidX, Jetpack Compose, Media3, Kotlin, Guava et Haze. Licence Apache 2.0.</string>
+    <string name="work_mozjpeg">Compresses photos. This software is based in part on the work of the Independent JPEG Group. IJG and BSD licenses.</string>
+    <string name="work_kvazaar">Compresses HEIC photos. Tampere University. BSD license.</string>
+    <string name="work_yunet">Finds faces. Shiqi Yu. BSD license.</string>
+    <string name="work_map_name">GeoNames and Natural Earth</string>
+    <string name="work_map">Towns and world map. CC BY 4.0 license and public domain.</string>
+    <string name="work_font">A font used in the app. SIL OFL 1.1 license.</string>
+    <string name="work_android_name">Android libraries</string>
+    <string name="work_android">AndroidX, Jetpack Compose, Media3, Kotlin, Guava and Haze. Apache 2.0 license.</string>
 </resources>

@@ -44,8 +44,8 @@ class AboutFlowTest {
 
     private fun open() {
         compose.setContent { AppTheme { Navigation(testServices(FakeMediaLibrary(photo(1)), FakeDecisionStore(), noRequest), false) {} } }
-        compose.waitUntil(PATIENCE) { compose.onAllNodes(hasContentDescription("À propos")).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithContentDescription("À propos").performClick()
+        compose.waitUntil(PATIENCE) { compose.onAllNodes(hasContentDescription("Réglages")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("Réglages").performClick()
         waitFor("Tes photos restent chez toi")
     }
 

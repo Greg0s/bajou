@@ -1,0 +1,242 @@
+<resources>
+    <string name="compress">Alléger</string>
+    <string name="compress_kept_files">Alléger ce que je garde</string>
+    <string name="compress_tile_gain">%1$s à gagner</string>
+    <string name="compress_tile_done">Rien à alléger</string>
+    <plurals name="compress_files">
+        <item quantity="one">%1$s fichier</item>
+        <item quantity="other">%1$s fichiers</item>
+    </plurals>
+    <string name="compress_action">Alléger, gagner %1$s</string>
+    <string name="compress_nothing">Rien à alléger avec ce réglage.</string>
+    <string name="compress_estimate">Tailles estimées. Le vrai gain s’affiche pendant le travail.</string>
+
+    <string name="preset_optimal">Optimal</string>
+    <string name="preset_optimal_tag">Conseillé</string>
+    <string name="preset_optimal_why">Aucune différence visible, même en zoomant.</string>
+    <string name="preset_light">Plus léger</string>
+    <string name="preset_light_why">Un peu plus de grain dans les zones sombres.</string>
+    <string name="preset_mine_tag">Perso</string>
+    <string name="preset_mine_why">Le réglage que tu as enregistré.</string>
+    <string name="preset_delete">Supprimer ce réglage</string>
+    <string name="preset_photos">Photos</string>
+    <string name="preset_videos">Vidéos</string>
+    <string name="preset_kept">Conservé</string>
+    <string name="preset_detail">%1$s. %2$s</string>
+    <string name="preset_photo_optimal">Qualité ajustée à chaque photo, taille d’image inchangée</string>
+    <string name="preset_photo_light">Environ 65 % de poids en moins, taille d’image inchangée</string>
+    <string name="preset_video_optimal">%1$s, même définition, mêmes images par seconde</string>
+    <string name="preset_video_light">%1$s, même définition, débit réduit de 40 %%</string>
+
+    <plurals name="pick_everything">
+        <item quantity="one">%1$s fichier à alléger</item>
+        <item quantity="other">%1$s fichiers à alléger</item>
+    </plurals>
+    <string name="pick_or_some">Tout ce qui peut s’alléger</string>
+    <string name="pick_only_these">Le reste ne sera pas touché</string>
+    <string name="pick_open">Choisir</string>
+    <string name="pick_change">Modifier</string>
+    <string name="pick_take_all">Tout</string>
+    <string name="pick_title">Quoi alléger ?</string>
+    <string name="pick_all">Tout choisir</string>
+    <string name="pick_none">Aucun</string>
+    <string name="pick_kind">Type</string>
+    <string name="pick_kind_all">Tout</string>
+    <string name="pick_order">Classement</string>
+    <string name="pick_by_month">Par mois</string>
+    <string name="pick_by_folder">Par dossier</string>
+    <string name="pick_heaviest">Plus gros gains</string>
+    <string name="pick_group">Choisir tout : %1$s</string>
+    <string name="pick_folded">Replié</string>
+    <string name="pick_unfolded">Déplié</string>
+    <string name="pick_gain">−%1$s</string>
+    <string name="pick_hint">Seuls les fichiers qui peuvent s’alléger sont affichés. Gains estimés.</string>
+    <string name="pick_nothing">Choisis au moins un fichier</string>
+    <plurals name="pick_keep">
+        <item quantity="one">Prendre %1$s fichier</item>
+        <item quantity="other">Prendre %1$s fichiers</item>
+    </plurals>
+    <string name="pick_keep_gain">, gagner %1$s</string>
+    <plurals name="pick_done">
+        <item quantity="one">%1$s fichier choisi</item>
+        <item quantity="other">%1$s fichiers choisis</item>
+    </plurals>
+    <plurals name="pick_never">
+        <item quantity="one">Ne plus proposer ce fichier</item>
+        <item quantity="other">Ne plus proposer ces %1$s fichiers</item>
+    </plurals>
+    <plurals name="pick_dropped">
+        <item quantity="one">%1$s fichier ne sera plus proposé</item>
+        <item quantity="other">%1$s fichiers ne seront plus proposés</item>
+    </plurals>
+    <plurals name="pick_bring_back">
+        <item quantity="one">Reproposer le fichier laissé tel quel</item>
+        <item quantity="other">Reproposer les %1$s fichiers laissés tels quels</item>
+    </plurals>
+    <string name="effort">Rapidité</string>
+    <string name="effort_hint">photos, à qualité égale</string>
+    <string name="effort_fast">Rapide</string>
+    <string name="effort_thorough">Soigné</string>
+    <string name="effort_fast_why">2 à 3 fois plus rapide, mais des photos un peu plus lourdes.</string>
+    <string name="effort_thorough_why" formatted="false">Des photos environ 13 % plus légères, mais 2 à 3 fois plus long.</string>
+    <string name="originals_keep">Garder les originaux</string>
+    <string name="originals_removed">Remplacés, puis 30 jours dans la corbeille</string>
+    <string name="originals_kept_elsewhere">Copies : environ %1$s de plus</string>
+    <string name="originals_kept">Copies à côté : environ %1$s de plus</string>
+    <plurals name="compress_copies">
+        <item quantity="one">Créer %1$s copie allégée</item>
+        <item quantity="other">Créer %1$s copies allégées</item>
+    </plurals>
+    <string name="output">Dossier de sortie</string>
+    <string name="output_same">Dossier d’origine</string>
+    <string name="output_same_photos">Chaque photo reste où elle est.</string>
+    <string name="output_same_videos">Chaque vidéo reste où elle est.</string>
+    <string name="output_title_photos">Où mettre les photos ?</string>
+    <string name="output_title_videos">Où mettre les vidéos ?</string>
+    <string name="output_all_photos">Toutes les photos allégées iront ici, même celles déjà rangées ailleurs.</string>
+    <string name="output_all_videos">Toutes les vidéos allégées iront ici, même celles déjà rangées ailleurs.</string>
+    <string name="output_copies">Les copies allégées iront ici. Les originaux restent où ils sont.</string>
+    <string name="output_apps">Celles de WhatsApp ou d’une autre messagerie ne s’afficheront plus dans tes conversations.</string>
+    <string name="output_backup">Si tu sauvegardes tes photos, ajoute ce dossier dans les réglages d’Immich ou de Google Photos.</string>
+    <string name="see_effect">Voir l’effet</string>
+    <string name="pro_mode">Mode pro</string>
+    <string name="see">Voir</string>
+    <string name="save">Enregistrer</string>
+    <string name="cancel">Annuler</string>
+    <string name="delete">Supprimer</string>
+
+    <string name="pro_fix">Je fixe</string>
+    <string name="pro_fix_hint">le reste s’adapte</string>
+    <string name="pro_jpeg_hint">de 0 à 100, la même pour toutes</string>
+    <string name="pro_quality">Qualité</string>
+    <string name="pro_weight">Poids</string>
+    <string name="pro_bitrate">Débit</string>
+    <string name="pro_jpeg">Valeur JPEG</string>
+    <string name="quality_low">Basse</string>
+    <string name="quality_light">Légère</string>
+    <string name="quality_optimal">Optimale</string>
+    <string name="quality_max">Maximale</string>
+    <string name="pro_mbits">%1$d Mb/s</string>
+    <string name="pro_resolution">Définition</string>
+    <string name="pro_short_side">%1$dp</string>
+    <string name="pro_fps">Images par seconde</string>
+    <string name="pro_format">Format</string>
+    <string name="pro_format_av1">le plus léger</string>
+    <string name="pro_format_hevc">lisible presque partout</string>
+    <string name="pro_format_h264">lisible partout, sauf vidéos HDR</string>
+    <string name="pro_sound">Son</string>
+    <string name="sound_intact">Intact</string>
+    <string name="sound_lighter">Allégé</string>
+    <string name="sound_removed">Retiré</string>
+    <string name="pro_size">Taille d’image</string>
+    <string name="pro_size_hint">en mégapixels</string>
+    <string name="pro_original">original : %1$s</string>
+    <string name="pro_megapixels">%1$d mégapixels</string>
+    <string name="pro_unchanged">Intacte</string>
+    <string name="pro_unchanged_plural">Intactes</string>
+    <string name="pro_hdr">HDR</string>
+    <string name="pro_hdr_hint">les hautes lumières éclatantes</string>
+    <string name="pro_motion">Animation</string>
+    <string name="pro_motion_hint">la courte vidéo de la photo</string>
+    <string name="pro_date_place">Date et lieu</string>
+    <string name="pro_without_place">Sans lieu</string>
+    <string name="pro_without_all">Tout retirer</string>
+    <string name="pro_remove">Retirer</string>
+    <string name="pro_choice">%1$s : %2$s</string>
+    <string name="pro_estimate">≈ %1$s</string>
+    <string name="pro_estimate_photo">par photo, au lieu de %1$s</string>
+    <string name="pro_estimate_video">pour %1$d s, au lieu de %2$s</string>
+    <string name="loss_none">Aucune différence visible attendue.</string>
+    <string name="loss_slight">Légère différence si tu zoomes.</string>
+    <string name="loss_visible">Différence visible. Regarde un aperçu avant.</string>
+    <string name="loss_strong_photo">Forte perte. Réduis plutôt la taille d’image.</string>
+    <string name="loss_strong_video">Forte perte. Réduis plutôt la définition.</string>
+    <string name="pro_name_title">Comment l’appeler ?</string>
+    <string name="pro_name_label">Nom du réglage</string>
+
+    <string name="detail_quality">qualité %1$s</string>
+    <string name="detail_weight">%1$s au maximum</string>
+    <string name="detail_jpeg">valeur JPEG %1$d</string>
+    <string name="detail_fps">%1$d images par seconde</string>
+    <string name="detail_sound_lighter">son allégé</string>
+    <string name="detail_sound_removed">sans son</string>
+    <string name="detail_date">date</string>
+    <string name="detail_place">lieu</string>
+    <string name="detail_hdr">HDR</string>
+    <string name="detail_motion">animation</string>
+    <string name="detail_nothing">seulement l’image</string>
+
+    <string name="effect_zoom">Zoom %1$s×</string>
+    <string name="effect_closer">Zoomer davantage</string>
+    <string name="effect_other">Autre exemple</string>
+    <string name="effect_original">Originale</string>
+    <string name="effect_lighter">Allégée</string>
+    <string name="effect_tag">%1$s · %2$s</string>
+    <string name="effect_preset">Réglage</string>
+    <string name="effect_none">Passe de l’une à l’autre : tu ne devrais voir aucune différence.</string>
+    <string name="effect_slight">Le grain change un peu si tu zoomes. Invisible sur un écran de téléphone.</string>
+    <string name="effect_visible">Passe de l’une à l’autre pour voir ce que tu perds.</string>
+    <string name="effect_keep">Garder ce réglage</string>
+    <string name="effect_back">Revenir au réglage</string>
+    <string name="effect_searching">Ce fichier ne gagnerait pas de place. J’en cherche un autre…</string>
+    <string name="effect_nothing_yet">Je n’ai encore rien trouvé qui s’allège avec ce réglage. Touche « Autre exemple » pour chercher plus loin.</string>
+    <string name="effect_left_alone">Avec ce réglage, aucun de tes fichiers ne gagnerait de place.</string>
+    <string name="effect_failed">Impossible de préparer un exemple avec tes fichiers.</string>
+    <string name="effect_same">La même zone</string>
+    <string name="effect_picture">La même zone, %1$s</string>
+
+    <string name="working_title">J’allège tout ça</string>
+    <string name="working_expected">déjà gagnés sur environ %1$s</string>
+    <string name="working_position">%1$s sur %2$s</string>
+    <string name="working_help">Tu peux fermer l’application, je continue. Chaque original n’est remplacé qu’après vérification.</string>
+    <string name="working_help_copies">Tu peux fermer l’application, je continue. Tes originaux ne changent pas.</string>
+    <string name="working_copies">copies créées sur %1$s</string>
+    <string name="working_stop">Arrêter</string>
+    <string name="working_progress">%1$d %% terminé</string>
+    <string name="working_channel">Allègement en cours</string>
+
+    <string name="result_gained">%1$s gagnés</string>
+    <string name="result_nothing">Rien n’a changé</string>
+    <string name="result_full">Il manque de la place</string>
+    <plurals name="result_copies">
+        <item quantity="one">%1$s copie créée</item>
+        <item quantity="other">%1$s copies créées</item>
+    </plurals>
+    <string name="result_copies_where">Elles sont à côté des originaux, qui n’ont pas changé.</string>
+    <string name="result_copies_elsewhere">Elles sont dans les dossiers que tu as choisis. Les originaux n’ont pas changé.</string>
+    <plurals name="result_unmoved">
+        <item quantity="one">%1$s fichier est allégé, mais n’a pas pu changer de dossier.</item>
+        <item quantity="other">%1$s fichiers sont allégés, mais n’ont pas pu changer de dossier.</item>
+    </plurals>
+    <plurals name="result_files">
+        <item quantity="one">%1$s fichier allégé.</item>
+        <item quantity="other">%1$s fichiers allégés.</item>
+    </plurals>
+    <plurals name="result_skipped">
+        <item quantity="one">%1$s laissé tel quel :</item>
+        <item quantity="other">%1$s laissés tels quels :</item>
+    </plurals>
+    <string name="result_reason">%1$s : %2$s</string>
+    <string name="skip_already_light">déjà assez léger</string>
+    <string name="skip_unsupported">format pas encore pris en charge</string>
+    <string name="skip_unreadable">illisible</string>
+    <string name="skip_would_lose">la copie aurait perdu une information</string>
+    <string name="skip_weight">poids voulu impossible à atteindre</string>
+    <string name="skip_place_access">accès au lieu refusé dans les réglages d’Android</string>
+    <string name="skip_failed">échec, original intact</string>
+    <string name="result_trash">Les originaux restent 30 jours dans la corbeille. La place se libère quand elle est vidée.</string>
+    <string name="result_full_help">Je garde chaque original 30 jours dans la corbeille, et le téléphone est plein. Libère leur place, puis je continue.</string>
+    <string name="result_free">Libérer %1$s maintenant</string>
+    <string name="result_continue">Continuer</string>
+    <string name="freed_title">%1$s libérés</string>
+    <string name="freed_text">Tes versions allégées sont bien là. Bajou se sent plus léger, lui aussi.</string>
+    <string name="free_title">Supprimer les originaux ?</string>
+    <string name="free_text">Les versions allégées restent. Tu ne pourras plus revenir aux originaux.</string>
+    <string name="kept_in_trash">%1$s d’originaux dans la corbeille</string>
+    <string name="kept_free">Libérer</string>
+
+    <string name="cut_title">Un fichier à réparer</string>
+    <string name="cut_text">Bajou a été arrêté pendant qu’il allégeait %1$s, qui est peut-être abîmé. L’original est à l’abri dans ta galerie : Bajou peut le remettre à sa place.</string>
+    <string name="cut_repair">Réparer</string>
+    <string name="cut_later">Plus tard</string>
+</resources>

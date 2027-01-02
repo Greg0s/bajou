@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import fr.bajou.app.R
+import fr.bajou.app.ui.is24Hour
 import fr.bajou.core.details.Change
 import java.time.Instant
 import java.time.LocalDateTime
@@ -41,7 +42,7 @@ internal fun DateDialogs(draft: Draft, onDismiss: () -> Unit, onRemove: () -> Un
     }
     // The picker counts days at midnight, universal time.
     val day = rememberDatePickerState(start.toLocalDate().atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli())
-    val time = rememberTimePickerState(start.hour, start.minute, is24Hour = true)
+    val time = rememberTimePickerState(start.hour, start.minute, is24Hour = is24Hour())
     var isDayChosen by remember { mutableStateOf(false) }
     if (!isDayChosen) DatePickerDialog(
         onDismiss,

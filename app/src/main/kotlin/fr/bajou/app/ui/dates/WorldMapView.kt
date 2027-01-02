@@ -172,7 +172,7 @@ fun WorldMapView(
                 val left = v[0].mod(1.0)
                 places.within(left, v[1].coerceAtLeast(0.0), left + v[2] - v[0], v[3].coerceAtMost(1.0), LABELS)
             }
-            labels = found.map { Label(it, measurer.measure(it.name, style, maxLines = 1)) }
+            labels = found.map { Label(it, measurer.measure(formatTown(it), style, maxLines = 1)) }
         }
     }
 

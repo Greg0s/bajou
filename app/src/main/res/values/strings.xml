@@ -1,0 +1,103 @@
+<resources>
+    <string name="app_name" translatable="false">Bajou</string>
+
+    <string name="opening">Finding your photos…</string>
+    <string name="back">Back</string>
+    <string name="undo">Undo</string>
+    <string name="keep">Keep</string>
+    <string name="discard">Discard</string>
+    <string name="done">Done</string>
+
+    <string name="welcome_title">Tidy up your photos and videos</string>
+    <string name="welcome_text">Everything happens on your phone. Nothing is sent, and nothing is thrown away without your say.</string>
+    <string name="welcome_allow">Allow access to photos</string>
+    <string name="welcome_refused">Access was denied. You can allow it in the settings, under Permissions.</string>
+    <string name="welcome_settings">Open settings</string>
+
+    <string name="home_messy">Time for a tidy-up?</string>
+    <string name="home_fresh">Something new</string>
+    <string name="home_tidy">All good.</string>
+    <plurals name="home_items">
+        <item quantity="one">%1$s item</item>
+        <item quantity="other">%1$s items</item>
+    </plurals>
+    <plurals name="home_pending">
+        <item quantity="one">%1$s to sort</item>
+        <item quantity="other">%1$s to sort</item>
+    </plurals>
+    <plurals name="home_sorted_months">
+        <item quantity="one">%1$s month already sorted</item>
+        <item quantity="other">%1$s months already sorted</item>
+    </plurals>
+    <string name="tile_counting">Looking…</string>
+    <string name="home_nothing_to_do">Nothing to do for now.</string>
+    <plurals name="home_arrived">
+        <item quantity="one">%1$s new item, the rest is tidy.</item>
+        <item quantity="other">%1$s new items, the rest is tidy.</item>
+    </plurals>
+    <string name="home_share_media">Photos and videos %1$s</string>
+    <string name="home_share_other">Other %1$s</string>
+    <string name="home_share_free">%1$s free</string>
+    <string name="home_all_sorted">All sorted</string>
+    <string name="home_empty">No photos or videos on this phone.</string>
+    <string name="home_partial">You only gave access to some of your photos. The others don’t show here.</string>
+    <string name="home_partial_action">Change access</string>
+    <plurals name="home_review">
+        <item quantity="one">Check %1$s item to discard</item>
+        <item quantity="other">Check %1$s items to discard</item>
+    </plurals>
+
+    <string name="lots_title">Sort</string>
+    <string name="lot_heavy_videos">Large videos</string>
+    <string name="lot_screenshots">Screenshots</string>
+    <string name="sort_heavy_videos">Sort large videos</string>
+    <string name="sort_screenshots">Sort screenshots</string>
+    <!-- "August 2026". In French the month comes with its article. -->
+    <string name="sort_month">Sort photos from %1$s</string>
+    <string name="lot_detail">%1$s, %2$s</string>
+
+    <plurals name="sort_left">
+        <item quantity="one">%1$s item left</item>
+        <item quantity="other">%1$s items left</item>
+    </plurals>
+    <string name="sort_undo_last">Back to the last one</string>
+    <string name="sort_play">Play the video</string>
+    <string name="sort_no_player">No app can play this video.</string>
+    <string name="sort_photo_description">Photo from %1$s</string>
+    <string name="sort_video_description">Video from %1$s</string>
+    <string name="sort_finished">All sorted</string>
+    <string name="sort_month_finished">%1$s is tidy</string>
+    <string name="sort_book">One more book on the shelf.</string>
+    <string name="sort_light">Everything older is sorted: the room lights up.</string>
+    <plurals name="sort_kept">
+        <item quantity="one">%1$s item kept</item>
+        <item quantity="other">%1$s items kept</item>
+    </plurals>
+    <plurals name="sort_discarded">
+        <item quantity="one">%1$s item to discard, still on the phone</item>
+        <item quantity="other">%1$s items to discard, still on the phone</item>
+    </plurals>
+    <string name="sort_review">Check before discarding</string>
+
+    <string name="review_title">To discard</string>
+    <string name="review_help">Tap an item to keep it.</string>
+    <plurals name="review_confirm">
+        <item quantity="one">Move %1$s item to the trash</item>
+        <item quantity="other">Move %1$s items to the trash</item>
+    </plurals>
+    <string name="review_trash_info">%1$s. You can get them back for 30 days, then the space is freed.</string>
+    <string name="review_nothing">There is nothing to discard.</string>
+    <plurals name="review_trashed">
+        <item quantity="one">%1$s item is in the trash. You can get it back for 30 days.</item>
+        <item quantity="other">%1$s items are in the trash. You can get them back for 30 days.</item>
+    </plurals>
+    <string name="review_trashed_size">%1$s in the trash</string>
+
+    <string name="frame_change">Change</string>
+    <string name="frame_change_title">Change this photo</string>
+    <string name="frame_hang_title">Hang a photo</string>
+    <string name="frame_take_down">Take down</string>
+    <string name="frame_empty">Empty frame</string>
+    <string name="frame_holds">%1$s, on the wall</string>
+    <string name="close">Close</string>
+</resources>

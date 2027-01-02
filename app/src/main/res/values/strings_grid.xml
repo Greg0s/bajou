@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grid_one_by_one">One by one</string>
+    <string name="grid_all">Grid</string>
+    <string name="grid_hint">Tap what you want to discard. Press and hold to enlarge.</string>
+    <plurals name="grid_marked">
+        <item quantity="one">%1$s to discard. Everything else will be kept.</item>
+        <item quantity="other">%1$s to discard. Everything else will be kept.</item>
+    </plurals>
+    <string name="grid_more">See more, %1$s left</string>
+    <string name="grid_keep_all">Keep all</string>
+    <string name="grid_discard_all">Discard all</string>
+    <string name="grid_done">Keep %1$s, discard %2$s</string>
+    <string name="grid_back">Back to the grid</string>
+    <string name="large_close">Close</string>
+    <string name="grid_enlarge">Enlarge</string>
+    <string name="grid_keep_after_all">Keep after all</string>
+    <string name="video_pause">Pause</string>
+    <string name="video_position">Position in the video</string>
+    <string name="video_mute">Mute</string>
+    <string name="video_unmute">Unmute</string>
+</resources>

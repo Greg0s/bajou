@@ -1,16 +1,4 @@
 <resources>
-    <string name="app_name">Bajou</string>
-    <style name="Theme.App" parent="android:Theme.Material.Light.NoActionBar">
-        <!-- What Android shows while the app starts. `Curtain` goes on from there: same color, same picture. -->
-        <item name="android:windowSplashScreenBackground">@color/icon_background</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/app_icon_foreground</item>
-        <item name="android:windowBackground">@color/icon_background</item>
-    </style>
-    <style name="Theme.Invisible" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowIsTranslucent">true</item>
-        <item name="android:windowBackground">@android:color/transparent</item>
-    </style>
-
     <string name="opening">Je retrouve tes photos…</string>
     <string name="back">Retour</string>
     <string name="undo">Annuler</string>

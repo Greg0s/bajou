@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="about">À propos</string>
+    <string name="settings">Réglages</string>
+    <string name="language">Langue</string>
+    <string name="language_phone">Comme le téléphone</string>
+    <string name="language_why">Si ton téléphone est dans une langue que Bajou ne parle pas, Bajou parle anglais.</string>
     <string name="about_version">Bajou %1$s</string>
     <string name="about_promise">Tes photos restent chez toi</string>
     <string name="about_promise_text">Bajou n’a pas accès à Internet. Rien ne quitte ton téléphone : ni compte, ni publicité, ni statistiques.</string>
@@ -10,7 +13,6 @@
     <string name="about_write_row">Une question, un souci, une idée</string>
     <string name="about_licenses">Licences</string>
     <string name="about_licenses_row">Les projets libres qui aident Bajou</string>
-    <string name="about_address" translatable="false">mintymoon.app@gmail.com</string>
     <!-- Shown in place of the row when the phone has no mail app. -->
     <string name="about_write_to">Écris à %1$s</string>
 

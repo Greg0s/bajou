@@ -1,0 +1,84 @@
+<resources>
+    <string name="folders_title">My folders</string>
+    <plurals name="folders_left">
+        <item quantity="one">%1$s to file</item>
+        <item quantity="other">%1$s to file</item>
+    </plurals>
+    <string name="folders_all_good">All in order</string>
+    <string name="folders_empty">Create your folders, such as Family or Trips. You’ll find them under each photo while sorting.</string>
+    <string name="folders_to_order">To put in order</string>
+    <string name="folders_others">Elsewhere on the phone</string>
+    <plurals name="folders_unsorted">
+        <item quantity="one">%1$s item to sort</item>
+        <item quantity="other">%1$s items to sort</item>
+    </plurals>
+    <string name="folders_old_screenshots">%1$s, %2$s of them over 6 months old</string>
+    <plurals name="folders_small">
+        <item quantity="one">%1$s small folder</item>
+        <item quantity="other">%1$s small folders</item>
+    </plurals>
+    <plurals name="folders_small_detail">
+        <item quantity="one">%1$s item to group together</item>
+        <item quantity="other">%1$s items to group together</item>
+    </plurals>
+    <string name="folders_camera">Camera</string>
+    <string name="folders_root">No folder</string>
+
+    <plurals name="planned_title">
+        <item quantity="one">%1$s item is waiting to be filed</item>
+        <item quantity="other">%1$s items are waiting to be filed</item>
+    </plurals>
+    <!-- "Family: 3" -->
+    <string name="planned_folder">%1$s: %2$s</string>
+    <plurals name="planned_move">
+        <item quantity="one">File %1$s item</item>
+        <item quantity="other">File %1$s items</item>
+    </plurals>
+    <string name="after_sorting_file">File in my folders</string>
+
+    <string name="move_progress">Filing: %1$s of %2$s. Stay on this screen.</string>
+    <plurals name="move_done">
+        <item quantity="one">%1$s item is filed.</item>
+        <item quantity="other">%1$s items are filed.</item>
+    </plurals>
+    <plurals name="move_failed">
+        <item quantity="one">%1$s item couldn’t be moved. It stayed where it was.</item>
+        <item quantity="other">%1$s items couldn’t be moved. They stayed where they were.</item>
+    </plurals>
+
+    <string name="folder_select_all">Select all</string>
+    <string name="folder_select_none">Select none</string>
+    <string name="folder_help">Tap what you want to file elsewhere or discard.</string>
+    <string name="folder_nothing">This folder is empty. Tap its name under a photo while sorting to fill it.</string>
+    <string name="folder_sort">Sort this folder</string>
+    <string name="folder_adopt">Add to my folders</string>
+    <string name="folder_release">Remove from my folders</string>
+    <string name="folder_app_warning">These files belong to another app. If you file them elsewhere or discard them, it will no longer show them, for example in your chats.</string>
+    <string name="folders_small_title">Small folders</string>
+    <plurals name="folder_move">
+        <item quantity="one">File %1$s item elsewhere</item>
+        <item quantity="other">File %1$s items elsewhere</item>
+    </plurals>
+    <string name="folder_delete">Delete this folder</string>
+    <string name="folder_delete_title">Delete the folder %1$s?</string>
+    <plurals name="folder_delete_files">
+        <item quantity="one">%1$s photo or video (%2$s) goes to the trash. You can get it back for 30 days. The space is freed after that.</item>
+        <item quantity="other">%1$s photos and videos (%2$s) go to the trash. You can get them back for 30 days. The space is freed after that.</item>
+    </plurals>
+    <string name="folder_delete_app">Another app uses it: it will no longer show them, for example in your chats.</string>
+    <string name="folder_delete_rest">I only see photos and videos. If there is anything else in this folder, such as a PDF, it stays there.</string>
+    <string name="folder_deleted">The folder %1$s is deleted</string>
+    <plurals name="folder_trash_failed">
+        <item quantity="one">%1$s item couldn’t go to the trash. It stayed where it was.</item>
+        <item quantity="other">%1$s items couldn’t go to the trash. They stayed where they were.</item>
+    </plurals>
+    <string name="folder_choose">File in</string>
+
+    <string name="new_folder">New folder</string>
+    <string name="new_folder_name">Folder name</string>
+    <string name="new_folder_backup">If an app backs up your photos, such as Google Photos or Immich, remember to turn on this folder there.</string>
+    <string name="new_folder_invalid">This name won’t work. Avoid the characters / \\ : * ? &lt; &gt; | and a period at the start or end.</string>
+    <string name="new_folder_create">Create</string>
+    <string name="new_folder_close">Close</string>
+    <string name="file_in">File in %1$s</string>
+</resources>

@@ -74,6 +74,7 @@ import fr.bajou.app.ui.SelectableTile
 import fr.bajou.app.ui.Steps
 import fr.bajou.app.ui.formatCount
 import fr.bajou.app.ui.glass
+import fr.bajou.app.ui.is24Hour
 import fr.bajou.app.ui.plural
 import fr.bajou.app.ui.springy
 import fr.bajou.core.details.Change
@@ -290,10 +291,10 @@ private fun DateRow(draft: Draft, onEdit: () -> Unit) {
     val length = Duration.between(current.first().takenAt, current.last().takenAt)
     val (label, value) = when (val date = draft.date) {
         Change.Remove -> R.string.dates_date_new to stringResource(R.string.dates_date_removed)
-        is Change.To -> R.string.dates_date_new to formatDays(date.value.toLocalDateTime(), (date.value + length).toLocalDateTime())
+        is Change.To -> R.string.dates_date_new to formatDays(date.value.toLocalDateTime(), (date.value + length).toLocalDateTime(), is24Hour())
         Change.Keep -> R.string.dates_date_current to
             if (current.all { it.key in draft.undated }) stringResource(R.string.dates_date_none)
-            else formatDays(current.first().takenAt.atZone(zone).toLocalDateTime(), current.last().takenAt.atZone(zone).toLocalDateTime())
+            else formatDays(current.first().takenAt.atZone(zone).toLocalDateTime(), current.last().takenAt.atZone(zone).toLocalDateTime(), is24Hour())
     }
     DetailRow(R.drawable.ic_calendar, stringResource(label), value, stringResource(R.string.dates_edit_date), onEdit)
 }
@@ -344,7 +345,7 @@ internal fun placeName(point: GeoPoint?, atlas: Atlas?): String? {
     val (at, place) = found?.takeIf { it.first == point } ?: return null
     return when {
         place == null -> formatCoordinates(at)
-        place.point.distanceKm(at) > 12 -> stringResource(R.string.dates_near, place.name)
-        else -> place.name
+        place.point.distanceKm(at) > 12 -> stringResource(R.string.dates_near, formatTown(place))
+        else -> formatTown(place)
     }
 }

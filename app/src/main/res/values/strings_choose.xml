@@ -1,0 +1,48 @@
+<resources>
+    <string name="choose_tile">Duplicates</string>
+    <plurals name="choose_tile_left">
+        <item quantity="one">%1$s series</item>
+        <item quantity="other">%1$s series</item>
+    </plurals>
+    <string name="choose_tile_done">No duplicates</string>
+
+    <string name="choose_title">Which ones to keep?</string>
+    <string name="choose_position">%1$d / %2$d</string>
+    <string name="choose_comparing">Looking for the differences…</string>
+    <string name="choose_one_face">The same face in %1$d photos taken in a row. Tap all the ones you keep.</string>
+    <string name="choose_no_face">%1$d near-identical photos. Tap all the ones you keep.</string>
+    <string name="choose_everyone_changes">One row per person, one column per photo. Tap all the ones you keep.</string>
+    <plurals name="choose_some_change">
+        <item quantity="one">%1$s face out of %2$d changes from one photo to the next. Keep one or more of the %3$d photos.</item>
+        <item quantity="other">%1$s faces out of %2$d change from one photo to the next. Keep one or more of the %3$d photos.</item>
+    </plurals>
+    <string name="choose_nobody_changes">The faces hardly change. Keep one or more of the %1$d photos.</string>
+    <plurals name="choose_unfold">
+        <item quantity="one">See the face that doesn’t change</item>
+        <item quantity="other">See the %1$s faces that don’t change</item>
+    </plurals>
+    <plurals name="choose_fold">
+        <item quantity="one">Hide the other face</item>
+        <item quantity="other">Hide the %1$s others</item>
+    </plurals>
+    <string name="choose_whole_photo">See the whole photo</string>
+    <string name="choose_whole_label">Whole photo %1$d</string>
+    <string name="choose_photo">Photo %1$d</string>
+    <string name="choose_shown">Photo %1$d of %2$d</string>
+    <string name="choose_keep_this">Keep this photo</string>
+    <string name="choose_kept">Kept</string>
+
+    <string name="choose_none_yet">Tap the photos to keep</string>
+    <string name="choose_keep_all">Keep all</string>
+    <string name="choose_discard_all">Discard all</string>
+    <string name="choose_confirm">Keep %1$d, discard %2$d</string>
+    <string name="choose_later">Later</string>
+
+    <string name="choose_finished">All chosen</string>
+    <plurals name="choose_left_for_later">
+        <item quantity="one">%1$s series is waiting, you can pick it up again from the home screen.</item>
+        <item quantity="other">%1$s series are waiting, you can pick them up again from the home screen.</item>
+    </plurals>
+    <string name="choose_nothing">No duplicates</string>
+    <string name="choose_nothing_detail">No identical copies, and no series of near-identical photos to sort.</string>
+</resources>

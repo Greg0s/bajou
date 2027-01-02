@@ -1,0 +1,55 @@
+<resources>
+    <string name="routines">Routines</string>
+    <string name="routines_title">While you sleep</string>
+    <string name="routines_tile_none">None active</string>
+    <string name="routines_tile_night">Every night</string>
+    <string name="routines_tile_weekly">%1$s, %2$s</string>
+    <string name="routines_tile_right_after">After your photos</string>
+    <string name="routines_tile_gained">%1$s freed</string>
+    <string name="routine_night">Compress at night</string>
+    <string name="routine_night_text">Files older than 30 days, while the phone charges.</string>
+    <string name="routine_weekly">The little weekly sort</string>
+    <string name="routine_weekly_text">One reminder a week, only if there is something to sort.</string>
+    <string name="weekly_at">%1$s around %2$s</string>
+    <string name="weekly_change">Change the day and time</string>
+    <string name="weekly_title">When should I remind you?</string>
+    <string name="weekly_about">%1$s around %2$s. Android may shift the reminder a little.</string>
+    <string name="weekly_save">Save</string>
+    <string name="routine_right_after">Compress right away</string>
+    <string name="routine_right_after_text">A notification shortly after your photos. One tap, and it’s done.</string>
+    <plurals name="routines_last_night">
+        <item quantity="one">Last night: %1$s file compressed, %2$s freed.</item>
+        <item quantity="other">Last night: %1$s files compressed, %2$s freed.</item>
+    </plurals>
+    <string name="routines_no_space">Nights are paused: there is little space left. Free up the originals kept, in Compress.</string>
+    <string name="routines_keeping">Nights are paused: you chose to keep originals, so compressing would take up space instead of freeing it.</string>
+    <string name="routines_never_replaced">Nothing is ever discarded automatically. Your originals stay where they are, with a compressed copy next to them.</string>
+    <string name="routines_never_discard">Nothing is ever discarded automatically. Compressed originals stay in the trash for 30 days.</string>
+
+    <string name="ask_media_title">Let Bajou work on its own?</string>
+    <string name="ask_media_text">On the next screen, turn on the permission for Bajou. Android will no longer ask you to confirm when Bajou compresses, files or moves to the trash. Bajou will still always let you choose what you discard.</string>
+    <string name="ask_notifications_title">Notifications are off</string>
+    <string name="ask_notifications_text">This routine relies on a notification. You can turn them on in Android’s settings.</string>
+    <string name="ask_open_settings">Open settings</string>
+
+    <string name="notice_sort_title">The little weekly sort</string>
+    <plurals name="notice_sort">
+        <item quantity="one">%1$s item to sort, whenever you like.</item>
+        <item quantity="other">%1$s items to sort, whenever you like.</item>
+    </plurals>
+    <string name="notice_fresh_title">Compress what you just took?</string>
+    <plurals name="notice_fresh">
+        <item quantity="one">%1$s file, %2$s to free up. Tap to compress.</item>
+        <item quantity="other">%1$s files, %2$s to free up. Tap to compress.</item>
+    </plurals>
+    <plurals name="notice_fresh_copies">
+        <item quantity="one">%1$s file. Tap to add a compressed copy, the original stays.</item>
+        <item quantity="other">%1$s files. Tap to add compressed copies, the originals stay.</item>
+    </plurals>
+    <string name="notice_night_title">Nights are paused</string>
+    <plurals name="notice_night_access">
+        <item quantity="one">Open Bajou once, and %1$s file will be compressed next night.</item>
+        <item quantity="other">Open Bajou once, and %1$s files will be compressed from next night on.</item>
+    </plurals>
+    <string name="notice_night_space">There is little space left. Free up the originals kept, in Compress.</string>
+</resources>

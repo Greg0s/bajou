@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="memory_title">Bajou’s memory</string>
+    <string name="memory_row">Save it, or bring it back</string>
+    <string name="memory_why">So you never start over</string>
+    <string name="memory_text">Your sorted months, compressed files, folders and settings fit in one small file. Save it before you change phones or reinstall Bajou.</string>
+    <string name="memory_save">Save my memory</string>
+    <string name="memory_restore">Bring back my memory</string>
+    <string name="memory_restore_row">From a file you already saved</string>
+    <string name="memory_no_photo">The file contains no photos.</string>
+    <string name="memory_saved_today">Saved today. The file contains no photos.</string>
+    <string name="memory_saved_on">Saved on %1$s. The file contains no photos.</string>
+    <string name="memory_file">Bajou %1$s.bajou</string>
+    <string name="memory_not_saved">I couldn’t write this file. Try another place.</string>
+    <string name="memory_not_opened">I couldn’t open this file. Try copying it to this phone.</string>
+    <string name="memory_other_file">This file is not a Bajou memory.</string>
+    <string name="memory_damaged">This file is damaged, so I brought nothing back. Try another one.</string>
+    <string name="memory_too_recent">This file comes from a newer version. Update Bajou, then try again.</string>
+    <string name="meeting_title">Have you met Bajou before?</string>
+    <string name="meeting_text">If you saved a memory file, Bajou picks up where you left off.</string>
+    <string name="meeting_start">Get started</string>
+    <string name="restored_title">I remember everything</string>
+    <string name="restored_nothing">I don’t recognize anything here</string>
+    <plurals name="restored_months">
+        <item quantity="one">%1$s month already sorted</item>
+        <item quantity="other">%1$s months already sorted</item>
+    </plurals>
+    <plurals name="restored_handled">
+        <item quantity="one">%1$s file already compressed</item>
+        <item quantity="other">%1$s files already compressed</item>
+    </plurals>
+    <plurals name="restored_folders">
+        <item quantity="one">%1$s folder</item>
+        <item quantity="other">%1$s folders</item>
+    </plurals>
+    <string name="restored_settings">Your settings and routines</string>
+    <plurals name="restored_missing">
+        <item quantity="one">%1$s file is no longer on this phone, or I don’t recognize it. I’m leaving it aside.</item>
+        <item quantity="other">%1$s files are no longer on this phone, or I don’t recognize them. I’m leaving them aside.</item>
+    </plurals>
+</resources>

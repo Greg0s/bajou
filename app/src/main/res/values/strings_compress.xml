@@ -1,0 +1,243 @@
+<resources>
+    <!-- "Compress" rather than "lighten": said of a photo, that would mean making it brighter. -->
+    <string name="compress">Compress</string>
+    <string name="compress_kept_files">Compress what I keep</string>
+    <string name="compress_tile_gain">%1$s to save</string>
+    <string name="compress_tile_done">Nothing to compress</string>
+    <plurals name="compress_files">
+        <item quantity="one">%1$s file</item>
+        <item quantity="other">%1$s files</item>
+    </plurals>
+    <string name="compress_action">Compress, free up %1$s</string>
+    <string name="compress_nothing">Nothing to compress with this setting.</string>
+    <string name="compress_estimate">Sizes are estimates. The real savings show as it works.</string>
+
+    <string name="preset_optimal">Optimal</string>
+    <string name="preset_optimal_tag">Our pick</string>
+    <string name="preset_optimal_why">No visible difference, even zoomed in.</string>
+    <string name="preset_light">Smaller</string>
+    <string name="preset_light_why">Slightly more grain in dark areas.</string>
+    <string name="preset_mine_tag">Mine</string>
+    <string name="preset_mine_why">The setting you saved.</string>
+    <string name="preset_delete">Delete this setting</string>
+    <string name="preset_photos">Photos</string>
+    <string name="preset_videos">Videos</string>
+    <string name="preset_kept">Kept</string>
+    <string name="preset_detail">%1$s. %2$s</string>
+    <string name="preset_photo_optimal">Quality adjusted to each photo, same image size</string>
+    <string name="preset_photo_light" formatted="false">About 65% smaller files, same image size</string>
+    <string name="preset_video_optimal">%1$s, same resolution, same frame rate</string>
+    <string name="preset_video_light">%1$s, same resolution, bitrate cut by 40%%</string>
+
+    <plurals name="pick_everything">
+        <item quantity="one">%1$s file to compress</item>
+        <item quantity="other">%1$s files to compress</item>
+    </plurals>
+    <string name="pick_or_some">Everything that can be compressed</string>
+    <string name="pick_only_these">The rest won’t be touched</string>
+    <string name="pick_open">Choose</string>
+    <string name="pick_change">Change</string>
+    <string name="pick_take_all">All</string>
+    <string name="pick_title">What to compress?</string>
+    <string name="pick_all">Select all</string>
+    <string name="pick_none">None</string>
+    <string name="pick_kind">Type</string>
+    <string name="pick_kind_all">All</string>
+    <string name="pick_order">Order</string>
+    <string name="pick_by_month">By month</string>
+    <string name="pick_by_folder">By folder</string>
+    <string name="pick_heaviest">Biggest savings</string>
+    <string name="pick_group">Select all: %1$s</string>
+    <string name="pick_folded">Collapsed</string>
+    <string name="pick_unfolded">Expanded</string>
+    <string name="pick_gain">−%1$s</string>
+    <string name="pick_hint">Only files that can be compressed are shown. Savings are estimates.</string>
+    <string name="pick_nothing">Choose at least one file</string>
+    <plurals name="pick_keep">
+        <item quantity="one">Take %1$s file</item>
+        <item quantity="other">Take %1$s files</item>
+    </plurals>
+    <string name="pick_keep_gain">, free up %1$s</string>
+    <plurals name="pick_done">
+        <item quantity="one">%1$s file chosen</item>
+        <item quantity="other">%1$s files chosen</item>
+    </plurals>
+    <plurals name="pick_never">
+        <item quantity="one">Stop suggesting this file</item>
+        <item quantity="other">Stop suggesting these %1$s files</item>
+    </plurals>
+    <plurals name="pick_dropped">
+        <item quantity="one">%1$s file won’t be suggested again</item>
+        <item quantity="other">%1$s files won’t be suggested again</item>
+    </plurals>
+    <plurals name="pick_bring_back">
+        <item quantity="one">Suggest the file left alone again</item>
+        <item quantity="other">Suggest the %1$s files left alone again</item>
+    </plurals>
+    <string name="effort">Speed</string>
+    <string name="effort_hint">photos, same quality</string>
+    <string name="effort_fast">Fast</string>
+    <string name="effort_thorough">Thorough</string>
+    <string name="effort_fast_why">2 to 3 times faster, but slightly larger photos.</string>
+    <string name="effort_thorough_why" formatted="false">Photos about 13% smaller, but 2 to 3 times slower.</string>
+    <string name="originals_keep">Keep originals</string>
+    <string name="originals_removed">Replaced, then 30 days in the trash</string>
+    <string name="originals_kept_elsewhere">Copies: about %1$s more</string>
+    <string name="originals_kept">Copies next to them: about %1$s more</string>
+    <plurals name="compress_copies">
+        <item quantity="one">Create %1$s compressed copy</item>
+        <item quantity="other">Create %1$s compressed copies</item>
+    </plurals>
+    <string name="output">Output folder</string>
+    <string name="output_same">Original folder</string>
+    <string name="output_same_photos">Each photo stays where it is.</string>
+    <string name="output_same_videos">Each video stays where it is.</string>
+    <string name="output_title_photos">Where should photos go?</string>
+    <string name="output_title_videos">Where should videos go?</string>
+    <string name="output_all_photos">All compressed photos will go here, even those already filed elsewhere.</string>
+    <string name="output_all_videos">All compressed videos will go here, even those already filed elsewhere.</string>
+    <string name="output_copies">Compressed copies will go here. Originals stay where they are.</string>
+    <string name="output_apps">Those from WhatsApp or another messaging app will no longer show in your chats.</string>
+    <string name="output_backup">If you back up your photos, add this folder in the settings of Immich or Google Photos.</string>
+    <string name="see_effect">See the effect</string>
+    <string name="pro_mode">Pro mode</string>
+    <string name="see">See</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+
+    <string name="pro_fix">I set</string>
+    <string name="pro_fix_hint">the rest adapts</string>
+    <string name="pro_jpeg_hint">from 0 to 100, the same for all</string>
+    <string name="pro_quality">Quality</string>
+    <string name="pro_weight">File size</string>
+    <string name="pro_bitrate">Bitrate</string>
+    <string name="pro_jpeg">JPEG value</string>
+    <string name="quality_low">Low</string>
+    <string name="quality_light">Light</string>
+    <string name="quality_optimal">Optimal</string>
+    <string name="quality_max">Maximum</string>
+    <string name="pro_mbits">%1$d Mbps</string>
+    <string name="pro_resolution">Resolution</string>
+    <string name="pro_short_side">%1$dp</string>
+    <string name="pro_fps">Frames per second</string>
+    <string name="pro_format">Format</string>
+    <string name="pro_format_av1">the smallest files</string>
+    <string name="pro_format_hevc">plays almost everywhere</string>
+    <string name="pro_format_h264">plays everywhere, except HDR videos</string>
+    <string name="pro_sound">Sound</string>
+    <string name="sound_intact">Intact</string>
+    <string name="sound_lighter">Compressed</string>
+    <string name="sound_removed">Removed</string>
+    <string name="pro_size">Image size</string>
+    <string name="pro_size_hint">in megapixels</string>
+    <string name="pro_original">original: %1$s</string>
+    <string name="pro_megapixels">%1$d megapixels</string>
+    <string name="pro_unchanged">Same</string>
+    <string name="pro_unchanged_plural">Same</string>
+    <string name="pro_hdr">HDR</string>
+    <string name="pro_hdr_hint">bright, vivid highlights</string>
+    <string name="pro_motion">Motion</string>
+    <string name="pro_motion_hint">the short video in the photo</string>
+    <string name="pro_date_place">Date and place</string>
+    <string name="pro_without_place">No place</string>
+    <string name="pro_without_all">Remove both</string>
+    <string name="pro_remove">Remove</string>
+    <string name="pro_choice">%1$s: %2$s</string>
+    <string name="pro_estimate">≈ %1$s</string>
+    <string name="pro_estimate_photo">per photo, instead of %1$s</string>
+    <string name="pro_estimate_video">for %1$d s, instead of %2$s</string>
+    <string name="loss_none">No visible difference expected.</string>
+    <string name="loss_slight">Slight difference if you zoom in.</string>
+    <string name="loss_visible">Visible difference. Check a preview first.</string>
+    <string name="loss_strong_photo">Heavy loss. Reduce the image size instead.</string>
+    <string name="loss_strong_video">Heavy loss. Reduce the resolution instead.</string>
+    <string name="pro_name_title">What should we call it?</string>
+    <string name="pro_name_label">Setting name</string>
+
+    <string name="detail_quality">%1$s quality</string>
+    <string name="detail_weight">%1$s at most</string>
+    <string name="detail_jpeg">JPEG value %1$d</string>
+    <string name="detail_fps">%1$d frames per second</string>
+    <string name="detail_sound_lighter">compressed sound</string>
+    <string name="detail_sound_removed">no sound</string>
+    <string name="detail_date">date</string>
+    <string name="detail_place">place</string>
+    <string name="detail_hdr">HDR</string>
+    <string name="detail_motion">motion</string>
+    <string name="detail_nothing">only the image</string>
+
+    <string name="effect_zoom">Zoom %1$s×</string>
+    <string name="effect_closer">Zoom in further</string>
+    <string name="effect_other">Another example</string>
+    <string name="effect_original">Original</string>
+    <string name="effect_lighter">Compressed</string>
+    <string name="effect_tag">%1$s · %2$s</string>
+    <string name="effect_preset">Setting</string>
+    <string name="effect_none">Switch between the two: you shouldn’t see any difference.</string>
+    <string name="effect_slight">The grain changes a little if you zoom in. Invisible on a phone screen.</string>
+    <string name="effect_visible">Switch between the two to see what you lose.</string>
+    <string name="effect_keep">Keep this setting</string>
+    <string name="effect_back">Back to the setting</string>
+    <string name="effect_searching">This file wouldn’t save any space. Looking for another one…</string>
+    <string name="effect_nothing_yet">I haven’t found anything that gets smaller with this setting yet. Tap “Another example” to look further.</string>
+    <string name="effect_left_alone">With this setting, none of your files would save any space.</string>
+    <string name="effect_failed">I couldn’t prepare an example with your files.</string>
+    <string name="effect_same">The same area</string>
+    <string name="effect_picture">The same area, %1$s</string>
+
+    <string name="working_title">Compressing it all</string>
+    <string name="working_expected">already freed out of about %1$s</string>
+    <string name="working_position">%1$s of %2$s</string>
+    <string name="working_help">You can close the app, I’ll keep going. Each original is only replaced once checked.</string>
+    <string name="working_help_copies">You can close the app, I’ll keep going. Your originals don’t change.</string>
+    <string name="working_copies">copies created out of %1$s</string>
+    <string name="working_stop">Stop</string>
+    <string name="working_progress">%1$d%% done</string>
+    <string name="working_channel">Compression in progress</string>
+
+    <string name="result_gained">%1$s freed</string>
+    <string name="result_nothing">Nothing changed</string>
+    <string name="result_full">Not enough space</string>
+    <plurals name="result_copies">
+        <item quantity="one">%1$s copy created</item>
+        <item quantity="other">%1$s copies created</item>
+    </plurals>
+    <string name="result_copies_where">They are next to the originals, which haven’t changed.</string>
+    <string name="result_copies_elsewhere">They are in the folders you chose. The originals haven’t changed.</string>
+    <plurals name="result_unmoved">
+        <item quantity="one">%1$s file is compressed, but couldn’t be moved to its folder.</item>
+        <item quantity="other">%1$s files are compressed, but couldn’t be moved to their folder.</item>
+    </plurals>
+    <plurals name="result_files">
+        <item quantity="one">%1$s file compressed.</item>
+        <item quantity="other">%1$s files compressed.</item>
+    </plurals>
+    <plurals name="result_skipped">
+        <item quantity="one">%1$s left as it is:</item>
+        <item quantity="other">%1$s left as they are:</item>
+    </plurals>
+    <string name="result_reason">%1$s: %2$s</string>
+    <string name="skip_already_light">already small enough</string>
+    <string name="skip_unsupported">format not supported yet</string>
+    <string name="skip_unreadable">unreadable</string>
+    <string name="skip_would_lose">the copy would have lost information</string>
+    <string name="skip_weight">requested size can’t be reached</string>
+    <string name="skip_place_access">access to the place denied in Android’s settings</string>
+    <string name="skip_failed">failed, original intact</string>
+    <string name="result_trash">Originals stay in the trash for 30 days. The space is freed when it is emptied.</string>
+    <string name="result_full_help">I keep each original in the trash for 30 days, and the phone is full. Free up their space, then I’ll continue.</string>
+    <string name="result_free">Free up %1$s now</string>
+    <string name="result_continue">Continue</string>
+    <string name="freed_title">%1$s freed</string>
+    <string name="freed_text">Your compressed versions are safe. Bajou feels lighter too.</string>
+    <string name="free_title">Delete the originals?</string>
+    <string name="free_text">The compressed versions stay. You won’t be able to get the originals back.</string>
+    <string name="kept_in_trash">%1$s of originals in the trash</string>
+    <string name="kept_free">Free up</string>
+
+    <string name="cut_title">A file to repair</string>
+    <string name="cut_text">Bajou was stopped while compressing %1$s, which may be damaged. The original is safe in your gallery: Bajou can put it back.</string>
+    <string name="cut_repair">Repair</string>
+    <string name="cut_later">Later</string>
+</resources>
